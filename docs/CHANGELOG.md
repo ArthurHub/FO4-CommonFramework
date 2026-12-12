@@ -14,20 +14,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`, as
   `workshopObjectActorScript.HandleRepair` on a workshop actor: `callPapyrusMethod` binds the form's own type, where the VM
   finds no function of an attached script ([game README](../src/core/game/README.md#papyrus)).
-- **FO4-CommonLib: companions**: `Actor::SetRelationshipRank` and `TESObjectREFR::MoveTo`, the engine calls behind
-  Papyrus `Actor.SetRelationshipRank` and `ObjectReference.MoveTo`, tested on VR with `TESQuest::GetAliasedRef`, which
-  reads the reference a quest's alias holds.
-- **FO4-CommonLib: workshops**: `ExtraLinkedRefChildren` (the references linked to one, by keyword), the workshop item repair
-  task (`TaskQueueInterface::QueueWorkshopItemRepair`), `ActorValueInfo::GetFlags` and `GetAVType`, which read where VR lays
-  them out (`0x40` lower than the members), and `TESObjectREFR::SetLinkedRef` for any reference; `FindNearestValidWorkshop`,
-  `SetLinkedRef` and `QueueWorkshopItemRepair` tested on VR.
-- **FO4-CommonLib: misc stats**: `MiscStatManager::QueryStat` and `ModVal`, the calls behind Papyrus `Game.QueryStat` and
-  `Game.IncrementStat`, read and change a misc stat by its name, as the "Survival Denied" lock; tested on VR.
-- **FO4-CommonLib: faction reactions and the player's standing**: `TESFaction::SetFactionFightReaction`, `SetPCAnEnemy`,
-  `GetPCAnEnemy`, `SetFlag` with `FACTION_DATA`'s `kPlayerExpelled` and `kPlayerEnemy`, `TESReactionForm::GetFightReaction`
-  (Friend read as Friend, which Papyrus reports as Neutral) and `ProcessLists::ClearCachedFactionFightReactions`, the
-  calls behind Papyrus `Faction.SetAlly`, `SetEnemy`, `SetPlayerEnemy` and `SetPlayerExpelled`, tested on VR.
-  `BSSimpleList`'s const `begin()` returns its iterator, so a loop over a const list works.
 - **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long,
   as a hit's damage where it landed ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
 - **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
@@ -39,10 +25,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **An action's second button disabled alone**: with `ActionAmount::secondDisabled`, a `labelledAction`'s second button
   is dimmed and pressed by nothing while its label, main button and slot stay enabled, as Stop beside Start on a quest
   that does not run ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
-- **FO4-CommonLib: quests**: a quest's stages and their log entries, its objectives and their states, the targets the
-  compass shows for it (`PlayerCharacter::GetQuestTargetArray`), its flags and types, and the calls the console's
-  `startquest`, `stopquest`, `completequest`, `resetquest` (with `BGSStoryTeller`) and objective commands make, tested
-  on VR. A stage is set as `setstage` sets it through Papyrus `Quest.SetStage`.
 
 ## 0.8.0 — 2026-12-10
 

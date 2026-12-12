@@ -131,6 +131,8 @@ namespace f4cf::vrui
 
     protected:
         virtual RE::NiTransform calculateTransform() const;
+        RE::NiTransform attachFrame() const;
+        std::optional<RE::NiTransform> calcWorldTransform() const;
 
         virtual void onPressEventFired(UIElement*, UIFrameUpdateContext*)
         {}
@@ -191,6 +193,10 @@ namespace f4cf::vrui
 
         // Game node the main node is attached to
         RE::NiPointer<RE::NiNode> _attachNode = nullptr;
+
+        // on a root: the scale its tree is placed and drawn at under the attach node, in place of the node's own, as
+        // for a root that stays in the world; none takes the node's
+        std::optional<float> _attachScale;
 
         // Used to allow hiding attachToNode, detachFromAttachedNode from public API
         friend class UIManager;

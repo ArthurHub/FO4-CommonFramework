@@ -39,19 +39,32 @@ namespace
         return (primaryHand ? vrui::UIUtils::getPrimaryWandAttachNode() : vrui::UIUtils::getOffhandWandAttachNode())->world;
     }
 
+    // the scale a root that stays in the world is placed and drawn at, its attach frame's: the scale of the HUD's info
+    // node in the game's own files, which the world UIs are sized and placed in. Not read from that node, which a HUD
+    // mod may scale, to 0 even, nor from UprightHmdNode, which a root of the world is attached to.
+    constexpr float HMD_WORLD_SCALE = 0.5f;
+
     /**
-     * Where the HMD is now, for a root that stays in the world, attached to the HMD's info node: the node's place
-     * and scale, turned as UprightHmdNode is, level where the head looks.
-     * The info node hangs off UprightHmdLagNode, which trails the head's turns while the HUD shows a message (the
-     * fHmdRotationLag*:VRUI settings), so the node's own rotation can face up to 45 degrees away from the head.
+     * Whether a root's attach frame can take its place this frame, with a warning, a few seconds apart, when it
+     * cannot: one with no usable transform would make the root's base of a division by 0. The warning has the node's
+     * own position and scale, as the frame's scale may be the root's in place of the node's.
      */
-    RE::NiTransform hmdPlace(const RE::NiNode& attachNode)
+    bool checkAttachFrame(const std::string& elementName, const RE::NiTransform& frame, const RE::NiNode& attachNode)
     {
-        RE::NiTransform place = attachNode.world;
-        if (const auto* upright = game::getVRPlayerNodes()->uprightHmdNode) {
-            place.rotate = upright->world.rotate;
+        if (vrui::isUsableTransform(frame)) {
+            return true;
         }
-        return place;
+        const RE::NiPoint3& position = attachNode.world.translate;
+        logger::sampleWarn(logger::SampleKey(elementName),
+            5000,
+            "UI Manager root element '{}' is not placed: its attach node '{}' has no usable transform (at ({}, {}, {}), scale {})",
+            elementName,
+            attachNode.name.c_str(),
+            position.x,
+            position.y,
+            position.z,
+            attachNode.world.scale);
+        return false;
     }
 
     /**
@@ -221,6 +234,8 @@ namespace f4cf::vrui
     void UIManager::attachElement(const std::shared_ptr<UIElement>& element, RE::NiNode* attachNode)
     {
         element->attachToNode(attachNode);
+        // the node's own scale, unless a preset sets another
+        element->_attachScale.reset();
         // only the root can exists in the manager collection
         if (!element->getParent()) {
             logger::info("UI Manager root element '{}' added and attached to '{}'", element->_name, attachNode->name.c_str());
@@ -299,10 +314,10 @@ namespace f4cf::vrui
 
     /**
      * Attach the UI where the HMD is now and leave it there: it stays in the world while the player walks and turns.
-     * The root's own position and rotation apply from that place as they do on the HMD's node: level, and from
-     * the way the head faced, not the way the HUD's lagging node faces (see hmdPlace).
-     * The root is attached to the HMD's node, and every frame it gets the base transform that moves it from the
-     * node back to where the node was.
+     * The root's own position and rotation apply from that place: level, from the way the head faced, at a fixed
+     * scale (HMD_WORLD_SCALE).
+     * The root is attached to UprightHmdNode, which no HUD mod moves, at that scale in place of the node's, and every
+     * frame it gets the base transform that moves it from the node back to that place.
      * @param recenterDistance when the player walks further than this from the UI, it is put where the HMD is
      * again, see updateWorldElements. 0 leaves it where it is at any distance.
      * @param walkedAway with one, the UI stays where it is past the distance and this is called instead, once
@@ -310,8 +325,9 @@ namespace f4cf::vrui
      */
     void UIManager::attachPresetToWorldAtHMD(const std::shared_ptr<UIElement>& element, const float recenterDistance, std::function<void()> walkedAway)
     {
-        attachElement(element, UIUtils::getHMDAttachNode());
-        _worldElements.push_back({ .element = element, .world = hmdPlace(*element->_attachNode), .recenterDistance = recenterDistance, .walkedAway = std::move(walkedAway) });
+        attachElement(element, UIUtils::getHMDWorldAttachNode());
+        element->_attachScale = HMD_WORLD_SCALE;
+        _worldElements.push_back({ .element = element, .world = element->attachFrame(), .recenterDistance = recenterDistance, .walkedAway = std::move(walkedAway) });
     }
 
     /**
@@ -326,10 +342,15 @@ namespace f4cf::vrui
         }
         // a hand that holds it lets go, or it would bring the root back
         letGoWorldElement(*found, "the root is put at the HMD again");
-        found->world = hmdPlace(*element->_attachNode);
+        const RE::NiTransform frame = element->attachFrame();
+        // a frame with no usable transform leaves the root where it was
+        if (!checkAttachFrame(element->_name, frame, *element->_attachNode)) {
+            return;
+        }
+        found->world = frame;
         // set here too: a press handler runs after this frame's bases were given, and the root would be drawn
         // at its old place for a frame
-        element->setBaseTransform(MatrixUtils::worldToLocalTransform(element->_attachNode->world, found->world));
+        element->setBaseTransform(MatrixUtils::worldToLocalTransform(frame, found->world));
     }
 
     /**
@@ -562,6 +583,8 @@ namespace f4cf::vrui
      * from the HMD's node, and not while a hand holds it. One with a walked-away callback stays and its callback
      * is called instead, here, while the roots are iterated, so it only asks. A hidden root is left where it is,
      * and a hand that held it has let go.
+     * A frame of the attach node with no usable transform gives no base, and the root is not drawn until it has one
+     * again. A place that is not usable, taken from such a frame, is put where the HMD is.
      * Call before the roots are laid out and drawn.
      */
     void UIManager::updateWorldElements()
@@ -574,25 +597,34 @@ namespace f4cf::vrui
 
         for (WorldElement& worldElement : _worldElements) {
             auto& [element, world, recenterDistance, walkedAway, walkedAwayTold, hold] = worldElement;
-            const RE::NiTransform& node = element->_attachNode->world;
+            const RE::NiTransform frame = element->attachFrame();
+            const bool frameUsable = checkAttachFrame(element->_name, frame, *element->_attachNode);
             if (!element->calcVisibility()) {
                 letGoWorldElement(worldElement, "the root is hidden");
             } else if (hold) {
                 moveHeldWorldElement(world, *hold, deltaSeconds);
-            } else if (recenterDistance > 0.0f) {
+            } else if (frameUsable && recenterDistance > 0.0f) {
                 const float distance = distanceFromPlayer(worldElement);
                 if (distance <= recenterDistance) {
                     walkedAwayTold = false;
                 } else if (!walkedAway) {
                     logger::info("UI Manager root element '{}' is {:.0f} from the player, put at the HMD again", element->_name, distance);
-                    world = hmdPlace(*element->_attachNode);
+                    world = frame;
                 } else if (!walkedAwayTold) {
                     logger::info("UI Manager root element '{}' is {:.0f} from the player, which its owner is told", element->_name, distance);
                     walkedAwayTold = true;
                     walkedAway();
                 }
             }
-            element->setBaseTransform(MatrixUtils::worldToLocalTransform(node, world));
+            if (!frameUsable) {
+                // its base stays as it was, and the draw, which composes it with the frame, skips the root
+                continue;
+            }
+            if (!vrui::isUsableTransform(world)) {
+                // a place taken from a frame that had no usable transform, as the one it was attached at
+                world = frame;
+            }
+            element->setBaseTransform(MatrixUtils::worldToLocalTransform(frame, world));
         }
     }
 

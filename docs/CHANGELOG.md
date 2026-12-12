@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **VR: a world UI under a HUD mod**: `attachPresetToWorldAtHMD` attaches to `UprightHmdNode` and places the UI at a
+  fixed scale of 0.5, where it took the place and scale of the HUD's `world_HMD_info.nif`: a mod that scaled that node
+  to 0 made every world panel and the keyboard invisible, with nothing in the log. The look is unchanged. An element
+  whose world transform is not usable is skipped, with a warning naming it and its attach node
+  ([vrui README](../src/vr/vrui/README.md)).
 - **Flat: a save while a panel takes the input**: the input menu allows saving (`kAllowSaving`), as the game drops a
   save asked for while a menu without it is open, so a panel's own Save, or the console's `save` over it, is written.
 - **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`, as

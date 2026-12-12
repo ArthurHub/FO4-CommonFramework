@@ -254,11 +254,13 @@ are 140x100, the activation icons 256x256).
   controller (FRIK); otherwise the UI sits at a fixed place by the controller. Power armor and
   left-handed mode have placements of their own, and a replaced skeleton needs nothing from the mod. The
   offset is a transform applied from that base, as are the dev layout's `Pos` and `Rot`.
-- **HMD:** `attachPresetToHMDBottom`.
+- **HMD:** `attachPresetToHMDBottom`. It follows the HUD's `world_HMD_info.nif` with that node's own scale, so a HUD
+  mod that scales the node to 0 hides it too.
 - **The world:** `attachPresetToWorldAtHMD(root)` puts the UI where the HMD is and leaves it there, level
-  and facing where the head faced: `root->setPosition(0, 120, -20)` is 120 units ahead and 20 below. It faces
-  as `UprightHmdNode` does, not as the HUD's `UprightHmdLagNode`, which trails the head by up to 45 degrees
-  while a HUD message shows.
+  and facing where the head faced. It is attached to `UprightHmdNode` and placed at a fixed scale of 0.5, the HUD's
+  own, so `root->setPosition(0, 120, -20)` is 60 game units ahead and 10 below. Nothing of the HUD's nodes is read,
+  which a HUD mod may scale or hide. A root whose attach node, or whose place, has no usable transform (a scale of
+  0, a value that is not finite) is not drawn, and the log says so a few seconds apart.
   `recenterWorldElement(root)` brings it back in front of the player. With a distance,
   `attachPresetToWorldAtHMD(root, 350)` does that by itself once the player walks further than that from
   it, or, given a callback, `attachPresetToWorldAtHMD(root, 350, onWalkedAway)` leaves it and calls that once,

@@ -465,7 +465,11 @@ namespace f4cf::imgui
             return false;
         }
 
-        out.transform = common::MatrixUtils::localToWorldTransform(_attachNode->world, calculateTransform());
+        const auto worldTransform = calcWorldTransform();
+        if (!worldTransform) {
+            return false;
+        }
+        out.transform = *worldTransform;
         // the composed scale carries both the element's own scale chain and the attach node's, so the
         // panel grows and shrinks with its neighbours instead of drifting out of the layout
         out.worldWidth = _size.width * out.transform.scale;

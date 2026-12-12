@@ -234,7 +234,15 @@ namespace f4cf::vrui
             return;
         }
 
-        const RE::NiTransform world = common::MatrixUtils::localToWorldTransform(_attachNode->world, calculateTransform());
+        const auto worldTransform = calcWorldTransform();
+        if (!worldTransform) {
+            // not drawn, as a hidden button: a half-done push snaps back
+            _pressYOffset = 0.0f;
+            _pressArmed = false;
+            _finger = {};
+            return;
+        }
+        const RE::NiTransform& world = *worldTransform;
         const RE::NiMatrix3 toWorld = world.rotate.Transpose(); // the codebase's local->world convention
         const RE::NiPoint3 forward = toWorld * RE::NiPoint3(0.0f, 1.0f, 0.0f);
 

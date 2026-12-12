@@ -151,7 +151,7 @@ target_compile_definitions(${PROJECT_NAME}_linked_tests PRIVATE F4CF_SOURCE_DIR=
 # the tests of the VR-only files, which the flat build does not have
 if(F4CF_RUNTIME STREQUAL "VR")
   target_sources(${PROJECT_NAME}_linked_tests PRIVATE linked/core/game/SphereStyleTests.cpp linked/vr/game/WandActivationSphereTests.cpp linked/vr/input/VRControllersHapticTests.cpp linked/vr/input/VRControllersSuppressorTests.cpp
-    linked/vr/vrui/BindingPromptTests.cpp linked/vr/vrui/UIContainerTests.cpp linked/vr/vrui/UIToggleGroupContainerTests.cpp)
+    linked/vr/vrui/BindingPromptTests.cpp linked/vr/vrui/UIContainerTests.cpp linked/vr/vrui/UIToggleGroupContainerTests.cpp linked/vr/vrui/UIUtilsTests.cpp)
   # openvr_api.dll is in the game's folder and not here, and the executable would not start without it. So it is
   # loaded on its first call, which no test makes. Release drops the unused import whole, hence the ignored warning.
   target_link_options(${PROJECT_NAME}_linked_tests PRIVATE /DELAYLOAD:openvr_api.dll /IGNORE:4199)

@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "UIManager.h"
+#include "UIUtils.h"
 #include "core/common/MatrixUtils.h"
 #include "core/game/PlayerNodes.h"
 #include "vr/game/VRPlayerNodes.h"
@@ -254,6 +255,48 @@ namespace f4cf::vrui
         calTransform.rotate = _transform.rotate * parentTransform.rotate;
         calTransform.scale *= parentTransform.scale;
         return calTransform;
+    }
+
+    /**
+     * The frame this attached element is placed in: its attach node's world transform, at the scale its root sets in
+     * place of the node's, where it sets one.
+     */
+    RE::NiTransform UIElement::attachFrame() const
+    {
+        const UIElement* root = this;
+        while (root->_parent) {
+            root = root->_parent;
+        }
+        RE::NiTransform frame = _attachNode->world;
+        if (root->_attachScale) {
+            frame.scale = *root->_attachScale;
+        }
+        return frame;
+    }
+
+    /**
+     * Where this attached element is in the world, which it is drawn and pressed at: its attach frame composed with
+     * its own transform. Nothing, with a warning a few seconds apart, where that is not finite or has no size, as
+     * under a node a mod scaled to 0: drawn, it would show nothing and say nothing.
+     */
+    std::optional<RE::NiTransform> UIElement::calcWorldTransform() const
+    {
+        RE::NiTransform world = common::MatrixUtils::localToWorldTransform(attachFrame(), calculateTransform());
+        if (isUsableTransform(world)) {
+            return world;
+        }
+        const RE::NiPoint3& nodePosition = _attachNode->world.translate;
+        logger::sampleWarn(logger::SampleKey(_name),
+            5000,
+            "UI element '{}' is not drawn: its world transform is not usable (scale {}; attach node '{}' at ({}, {}, {}), scale {})",
+            _name,
+            world.scale,
+            _attachNode->name.c_str(),
+            nodePosition.x,
+            nodePosition.y,
+            nodePosition.z,
+            _attachNode->world.scale);
+        return std::nullopt;
     }
 
     /**

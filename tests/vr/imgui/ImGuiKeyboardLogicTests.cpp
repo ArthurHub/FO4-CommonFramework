@@ -256,7 +256,7 @@ TEST_CASE("Enter does nothing on a one-line field, and Done leaves a field as Im
     CHECK(typing.isEnabled(enter));
 }
 
-TEST_CASE("the numeric page is a numpad's digits, 7 8 9 on top, with the editing keys at the right and the line on top", "[imgui][keyboard]")
+TEST_CASE("the numeric page is a phone keypad's digits, 1 2 3 on top, with the editing keys at the right and the line on top", "[imgui][keyboard]")
 {
     const auto rows = keyboardRows(KeyboardPage::Numeric);
     REQUIRE(rows.size() == 5);
@@ -270,9 +270,9 @@ TEST_CASE("the numeric page is a numpad's digits, 7 8 9 on top, with the editing
     CHECK(rows[0][0].action == KeyAction::Line);
     CHECK(rows[0][1].action == KeyAction::Left);
     CHECK(rows[0][2].action == KeyAction::Right);
-    CHECK(labels(rows[1]) == std::vector<std::string_view>{ "7", "8", "9", "Backspace" });
+    CHECK(labels(rows[1]) == std::vector<std::string_view>{ "1", "2", "3", "Backspace" });
     CHECK(labels(rows[2]) == std::vector<std::string_view>{ "4", "5", "6", "Clear" });
-    CHECK(labels(rows[3]) == std::vector<std::string_view>{ "1", "2", "3", "-" });
+    CHECK(labels(rows[3]) == std::vector<std::string_view>{ "7", "8", "9", "-" });
     CHECK(labels(rows[4]) == std::vector<std::string_view>{ "0", ".", "Done" });
     // every row as wide, so the columns line up
     for (const auto row : rows) {

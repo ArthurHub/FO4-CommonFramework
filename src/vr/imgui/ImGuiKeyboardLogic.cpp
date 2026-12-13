@@ -234,12 +234,12 @@ namespace f4cf::imgui::internal
             return { .label = label, .shifted = label, .units = units };
         }
 
-        // The numeric page, a PC numpad's digits, 7 8 9 on top: rows 8 units wide, a digit 2 units, the editing keys at
+        // The numeric page, a phone keypad's digits, 1 2 3 on top: rows 8 units wide, a digit 2 units, the editing keys at
         // the right, and the minus and the point where the field takes them.
         constexpr std::array NUMERIC_LINE_ROW = { action("", 6.0f, KeyAction::Line), LEFT, RIGHT };
-        constexpr std::array NUMERIC_0 = { digit("7"), digit("8"), digit("9"), BACKSPACE };
+        constexpr std::array NUMERIC_0 = { digit("1"), digit("2"), digit("3"), BACKSPACE };
         constexpr std::array NUMERIC_1 = { digit("4"), digit("5"), digit("6"), action("Clear", 2.0f, KeyAction::Clear) };
-        constexpr std::array NUMERIC_2 = { digit("1"), digit("2"), digit("3"), KeyboardKey{ .label = "-", .shifted = "-", .units = 2.0f, .need = KeyNeed::Negatives } };
+        constexpr std::array NUMERIC_2 = { digit("7"), digit("8"), digit("9"), KeyboardKey{ .label = "-", .shifted = "-", .units = 2.0f, .need = KeyNeed::Negatives } };
         constexpr std::array NUMERIC_3 = { digit("0", 4.0f),
             KeyboardKey{ .label = ".", .shifted = ".", .units = 2.0f, .need = KeyNeed::Decimals },
             action("Done", 2.0f, KeyAction::Done) };

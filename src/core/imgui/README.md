@@ -353,7 +353,7 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 - **A ray on it is the keyboard's:** what is behind it is not pointed at, and the wand is hidden from the game.
 - **`KeyboardStyle`:** its width as a share of the field's canvas, its tilt, and its colors. The [theme](#theme)
   gives it its colors; a mod that wants its own sets them after `setTheme`.
-- **A field that takes a number** has the numeric keyboard: the digits as a numpad's, 7 8 9 on top, on a smaller
+- **A field that takes a number** has the numeric keyboard: the digits as a phone keypad's, 1 2 3 on top, on a smaller
   panel, with its point dimmed where the field takes no decimals and its minus where its range has no negative. The
   field tells it with `imgui::setItemNumberField` right after `ImGui::InputText`, in every frame it is drawn, as a
   controls [text input](controls/README.md#the-text-input) with a `number` does. ImGui's own number fields

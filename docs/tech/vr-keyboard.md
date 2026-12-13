@@ -54,7 +54,7 @@ with ImGui's own key and character events.
   keyboard, and a row with fewer keys is centered. The keys that do not type a character are darker,
   as SteamVR's are; Enter, which a one-line field has no use for, is dimmed whole there, its fill and its label at
   the style's `disabledOpacity` (the theme's, as a disabled row), and is not pressed.
-- **The numeric page**, the only page of a field that takes a number: a PC numpad's digits, 7 8 9 on top, each two
+- **The numeric page**, the only page of a field that takes a number: a phone keypad's digits, 1 2 3 on top, each two
   units wide and the 0 four, with Backspace, Clear, the minus and Done in a column at their right and the point
   beside the 0. It has no page key, as the field keeps nothing the other pages type. The point is dimmed, and not
   pressed, on a field that takes no decimals, and the minus on one whose range has no negative, as Enter is on a

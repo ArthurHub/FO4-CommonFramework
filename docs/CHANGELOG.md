@@ -9,6 +9,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **VR: the numeric keyboard's digits as a phone keypad's**: 1 2 3 on top and 7 8 9 above the 0, where they were a
+  PC numpad's, 7 8 9 on top ([VR keyboard](tech/vr-keyboard.md)).
 - **VR: a world UI under a HUD mod**: `attachPresetToWorldAtHMD` attaches to `UprightHmdNode` and places the UI at a
   fixed scale of 0.5, where it took the place and scale of the HUD's `world_HMD_info.nif`: a mod that scaled that node
   to 0 made every world panel and the keyboard invisible, with nothing in the log. The look is unchanged. An element

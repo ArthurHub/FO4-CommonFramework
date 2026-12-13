@@ -249,7 +249,7 @@ records or Tracy is connected, events only while a capture tool is attached.
   bytecode, which is the same on every machine, and embedded in the library
   ([`cmake/shaders.cmake`](../../../cmake/shaders.cmake)), so the game compiles no HLSL and only the driver's own step runs as a shader is created. A shader
   includes a framework header by its path under `src/`, as the pixel shader the distance-field encoding of
-  `core/render/SdfEncoding.h`.
+  `core/render/SdfEncoding.h`. A new shader gets an `f4cf_compile_shader` call in `CMakeLists.txt`.
 - **With no callback active,** the hook is one atomic read and a tail call to `Submit`.
 - **The patch is never removed,** and the original `Submit` is always chained. Two mods may install on
   the same frame, so the slot swap is serialized by a process-wide named mutex: losing that race would

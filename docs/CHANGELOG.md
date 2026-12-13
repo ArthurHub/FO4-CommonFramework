@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A shorter template `CLAUDE.md`**: it keeps the commands, the rules and the map of the mod, and points to the
+  framework's guides for the rest. **Upgrading:** an existing mod may copy the template's `CLAUDE.md` again, keeping
+  its own paragraph and components.
 - **VR: the numeric keyboard's digits as a phone keypad's**: 1 2 3 on top and 7 8 9 above the 0, where they were a
   PC numpad's, 7 8 9 on top ([VR keyboard](tech/vr-keyboard.md)).
 - **VR: a world UI under a HUD mod**: `attachPresetToWorldAtHMD` attaches to `UprightHmdNode` and places the UI at a

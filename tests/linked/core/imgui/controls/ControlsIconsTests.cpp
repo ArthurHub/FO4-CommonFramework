@@ -107,7 +107,7 @@ TEST_CASE("Controls icons: each draws inside its box, at its design box and at a
     const TestContext context;
     context.frame([] {
         const ImVec2 center(200.0f, 200.0f);
-        for (int value = static_cast<int>(Icon::Search); value <= static_cast<int>(Icon::Trash); ++value) {
+        for (int value = static_cast<int>(Icon::Search); value <= static_cast<int>(Icon::Bookmark); ++value) {
             const auto icon = static_cast<Icon>(value);
             for (const float size : { iconDesignBox(icon), 36.0f }) {
                 INFO(std::format("icon {} at {}", value, size));

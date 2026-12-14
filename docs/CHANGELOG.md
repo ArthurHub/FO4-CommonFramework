@@ -9,6 +9,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A Bookmark icon**: `controls::Icon::Bookmark`, a ribbon with a notch at its foot, among a button's icons, for a
+  button that keeps a thing in a list ([controls README](../src/core/imgui/controls/README.md)).
 - **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box
   from the edited field, so the field stays edited and the VR keyboard open, as a list of offers pressed while typing;
   `controls::replaceEditedText(id, text)` puts a text in the field with the caret at its end

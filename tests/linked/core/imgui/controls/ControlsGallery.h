@@ -201,7 +201,7 @@ namespace controls_gallery
         top += theme.controlHeight + 8;
 
         // every icon, in the accent
-        for (int icon = static_cast<int>(Icon::Search); icon <= static_cast<int>(Icon::Trash); ++icon) {
+        for (int icon = static_cast<int>(Icon::Search); icon <= static_cast<int>(Icon::Bookmark); ++icon) {
             drawIcon(static_cast<Icon>(icon), at(LEFT + 16 + 30 * static_cast<float>(icon - 1), top + 16), colors.accent);
         }
         top += 40;

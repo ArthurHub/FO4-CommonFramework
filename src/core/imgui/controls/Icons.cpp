@@ -309,6 +309,14 @@ namespace
             pen.line({ { 8.0f, 5.5f }, { 8.0f, 3.5f }, { 12.0f, 3.5f }, { 12.0f, 5.5f } });
             pen.line({ { 5.5f, 5.5f }, { 6.5f, 17.0f }, { 13.5f, 17.0f }, { 14.5f, 5.5f } });
             break;
+        case Icon::Bookmark:
+            pen.lineTo(5.0f, 2.5f);
+            pen.lineTo(15.0f, 2.5f);
+            pen.lineTo(15.0f, 17.5f);
+            pen.lineTo(10.0f, 13.5f);
+            pen.lineTo(5.0f, 17.5f);
+            pen.stroke(ImDrawFlags_Closed);
+            break;
         case Icon::Star:
             starPath(pen);
             pen.stroke(ImDrawFlags_Closed);

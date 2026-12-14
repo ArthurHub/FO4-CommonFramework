@@ -166,6 +166,46 @@ namespace f4cf::imgui::controls
     }
 
     /**
+     * A press in a box of the current window or a child of it while a text input is edited, taken from the field so its
+     * edit goes on and the VR keyboard stays open: ImGui's field leaves on any click outside it, so the click is hidden
+     * from it, which works only before the field is drawn in the frame. The press is taken as the trigger is pulled. The
+     * box is no ImGui item: an item there, a child's scrollbar too, would take the active id from the field, so a box
+     * over a child window is taken before the child begins. Returns false while no text input is edited.
+     */
+    bool pressBesideTextEdit(const ImRect& box)
+    {
+        const auto& state = get().text();
+        auto& io = ImGui::GetIO();
+        if (state.edited == 0 || state.end || !io.MouseClicked[ImGuiMouseButton_Left]) {
+            return false;
+        }
+        // the field is the active item, which blocks the window's hover without the flag
+        constexpr ImGuiHoveredFlags HOVER = ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem;
+        if (!ImGui::IsWindowHovered(HOVER) || !ImGui::IsMouseHoveringRect(box.Min, box.Max)) {
+            return false;
+        }
+        io.MouseClicked[ImGuiMouseButton_Left] = false;
+        io.MouseClickedCount[ImGuiMouseButton_Left] = 0;
+        return true;
+    }
+
+    /**
+     * Replaces the text of the text input that is edited, with the caret at its end, as if it had been typed, as an
+     * offer taken from a list; its edit goes on. Nothing where another text input, or none, is edited.
+     */
+    void replaceEditedText(const ImGuiID id, const std::string_view text)
+    {
+        auto& state = get().text();
+        if (state.edited != id || state.end) {
+            return;
+        }
+        state.text = text;
+        if (auto* field = ImGui::GetInputTextState(state.field)) {
+            field->ReloadUserBufAndMoveToEnd();
+        }
+    }
+
+    /**
      * A text input that is not edited, in its box: a control's frame in its tone, and its text at the left in the
      * tone's color, which ends in an ellipsis where it is longer than the box.
      */

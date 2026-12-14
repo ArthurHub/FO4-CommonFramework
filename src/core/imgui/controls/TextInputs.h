@@ -55,5 +55,7 @@ namespace f4cf::imgui::controls
     };
 
     TextEdit textEdit(ImGuiID id, const ImRect& box, bool pressed, std::string_view text, const TextOptions& options = {}, const TextLook& look = {});
+    bool pressBesideTextEdit(const ImRect& box);
+    void replaceEditedText(ImGuiID id, std::string_view text);
     void drawTextInput(const ImRect& box, std::string_view text, Tone tone);
 }

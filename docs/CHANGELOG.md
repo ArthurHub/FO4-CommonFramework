@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box
+  from the edited field, so the field stays edited and the VR keyboard open, as a list of offers pressed while typing;
+  `controls::replaceEditedText(id, text)` puts a text in the field with the caret at its end
+  ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
 - **VR: the input suppression hook at first use**: `VRControllersSuppressor` patches `IVRSystem`'s controller-state
   polls at the frame start after an owner first suppresses or inverts something (the ImGui pointer as its ray first
   reaches a panel), where it patched them at the first frame, so a mod that hides no input leaves the game's polls

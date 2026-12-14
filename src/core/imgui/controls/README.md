@@ -267,6 +267,14 @@ if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, con
   a list in its order; `endTextEdit()` does so for a text set by other means. `reset()` keeps the edit, as a search in
   a header outlives the page; a field that is not drawn any more ends it.
 - **`edit.pulse`** is for the press that starts it; the keyboard ticks each key itself.
+- **A press beside it that keeps the edit:** ImGui's field leaves on any click outside it, which closes the VR
+  keyboard. `pressBesideTextEdit(box)` takes a press in a box of the current window or its children from the field, as
+  the trigger is pulled, so the edit goes on: a list of offers over a command line, pressed while typing. Call it before
+  the field is drawn in the frame, and before a child window in the box begins (its scrollbar is an item), with no
+  ImGui item in the box (an item would take the active id from the field); find which row of the box was pressed by
+  where the mouse is, and draw a row's hover with `ImGuiHoveredFlags_AllowWhenBlockedByActiveItem`. It answers false
+  while no text input is edited.
+  `replaceEditedText(id, text)` then puts a text in the field, the caret at its end, as if typed.
 
 ## The search field
 

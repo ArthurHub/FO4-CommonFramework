@@ -49,7 +49,8 @@ namespace
         }
 
         /**
-         * A frame that draws the text input, pressed or not, and keeps what it writes as the text, or one that does not.
+         * A frame that draws the text input, pressed or not, and keeps what it writes as the text, or one that does not;
+         * before it, the box beside it whose press keeps its edit, where the test has one, which puts in its text.
          */
         void frame(const bool pressed = false, const bool drawn = true)
         {
@@ -59,6 +60,12 @@ namespace
             ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
             ImGui::Begin("Test", nullptr, ImGuiWindowFlags_NoDecoration);
             id = ImGui::GetID("input");
+            if (beside && pressBesideTextEdit(*beside)) {
+                ++besidePresses;
+                if (replaceWith) {
+                    replaceEditedText(id, *replaceWith);
+                }
+            }
             if (drawn) {
                 const auto edit = textEdit(id, BOX, pressed, text, options);
                 pulse = edit.pulse;
@@ -95,12 +102,31 @@ namespace
             }
         }
 
+        /**
+         * A click at a point of the display: a frame with the button down, and one with it up.
+         */
+        void click(const ImVec2 at)
+        {
+            auto& io = ImGui::GetIO();
+            io.AddMousePosEvent(at.x, at.y);
+            for (const bool down : { true, false }) {
+                io.AddMouseButtonEvent(ImGuiMouseButton_Left, down);
+                frame();
+            }
+        }
+
         TextOptions options;
         ImGuiID id = 0;
         std::string text = "old";
         std::vector<std::string> writes;
         bool pulse = false;
+        std::optional<ImRect> beside;
+        std::optional<std::string> replaceWith;
+        int besidePresses = 0;
     };
+
+    // a box under the text input's, as a list of offers beside a field
+    const ImRect BESIDE(ImVec2(100.0f, 300.0f), ImVec2(492.0f, 348.0f));
 }
 
 TEST_CASE("Controls text inputs: a press starts the edit with its pulse, and the text is written as Enter leaves the field")
@@ -217,4 +243,41 @@ TEST_CASE("Controls text inputs: a reset keeps the edit, and a frame that does n
     CHECK_FALSE(get().isTextEdited(context.id));
     context.frame();
     CHECK(context.writes.empty());
+}
+
+TEST_CASE("Controls text inputs: a press in a box beside the field keeps its edit, and a press elsewhere ends it")
+{
+    TestContext context({ .live = true });
+    context.beside = BESIDE;
+    context.click(BESIDE.GetCenter());
+    CHECK(context.besidePresses == 0);
+
+    context.start();
+    context.type("er");
+    context.click(BESIDE.GetCenter());
+    CHECK(context.besidePresses == 1);
+    CHECK(get().isTextEdited(context.id));
+    CHECK(ImGui::GetActiveID() != 0);
+    context.type("s");
+    CHECK(context.text == "olders");
+
+    context.click(ImVec2(600.0f, 500.0f));
+    CHECK(context.besidePresses == 1);
+    CHECK_FALSE(get().isTextEdited(context.id));
+}
+
+TEST_CASE("Controls text inputs: the edited text replaced, with the caret at its end, as if typed")
+{
+    TestContext context({ .live = true });
+    context.beside = BESIDE;
+    context.replaceWith = "ToggleGodMode ";
+    context.start();
+    context.type("tg");
+    context.click(BESIDE.GetCenter());
+    CHECK(get().isTextEdited(context.id));
+    context.type("1");
+    CHECK(context.text == "ToggleGodMode 1");
+    context.pressKey(ImGuiKey_Enter);
+    CHECK(context.text == "ToggleGodMode 1");
+    CHECK_FALSE(get().isTextEdited(context.id));
 }

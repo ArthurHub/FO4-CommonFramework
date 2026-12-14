@@ -36,7 +36,8 @@ namespace f4cf::input
      * Suppresses VR controller button/axis input from reaching the game.
      *
      * Hooks IVRSystem::GetControllerState (vtable slot 34) and GetControllerStateWithPose (slot 35)
-     * on the live IVRSystem object, so it sees every poll through that shared vtable. A per-hand
+     * on the live IVRSystem object, so it sees every poll through that shared vtable. The hook goes in
+     * at the frame start after an owner first suppresses or inverts something, and stays. A per-hand
      * atomic mask of suppressed buttons/axes is cleared from every read EXCEPT our own:
      * VRControllersManager wraps its poll in a SelfControllerReadScope and the hook passes those
      * through unfiltered, so we keep seeing the real press while the game and other mods are blinded.
@@ -55,7 +56,8 @@ namespace f4cf::input
         static VRControllersSuppressor& get();
 
         // Install the IVRSystem vtable hook. Idempotent -- installs once, safe to call repeatedly.
-        // vr::VRSystem() must be live; returns false to retry next frame.
+        // vr::VRSystem() must be live; returns false to retry next frame. update() calls it at the first
+        // frame an owner suppresses or inverts something, so a mod need not.
         bool initialize();
 
         bool isInitialized() const
@@ -63,8 +65,8 @@ namespace f4cf::input
             return _installed.load(std::memory_order_acquire);
         }
 
-        // Driven each frame by the framework: retries install while not yet installed and refreshes
-        // the logical-hand -> physical-controller mapping. Mirrors VRControllersManager::update.
+        // Driven each frame by the framework: refreshes the logical-hand -> physical-controller mapping,
+        // and installs the hook while an owner hides something and it is not in. Mirrors VRControllersManager::update.
         void update(bool isLeftHanded);
 
         // Persistent, owner-keyed button suppression. release only undoes what `key` suppressed; the
@@ -157,6 +159,8 @@ namespace f4cf::input
         static int backingAxisIndex(vr::EVRButtonId button);
 
         static bool isOwnerEmpty(const OwnerMask& owner);
+
+        void refreshLeftIndex(vr::IVRSystem* system);
 
         // Finds (or, when mayCreate, inserts) the owner, applies fn to its mask, prunes it if it ends
         // up empty, then republishes the aggregate. mayCreate==false makes a release on an unknown

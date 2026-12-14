@@ -203,6 +203,12 @@ is used instead of a return-address/caller-module check because that breaks when
 same vtable slots outside yours: every call then reaches your hook through the other mod's trampoline,
 so the return address always points at *it*, not you.
 
+The hook goes in at the frame start after an owner first suppresses or inverts something (the ImGui pointer as its ray
+first reaches a panel), not at game load, and stays: until then the game's polls do not pass through your DLL. The patch
+is one pointer store per slot, made on the game thread while the polling thread may be reading the slot, so a poll runs
+the original or the hook and never a half-written pointer. Its log line is "IVRSystem vtable hook installed (slots
+34/35)".
+
 It is **owner-keyed**: every call carries a `std::string_view key`. A key only undoes its own
 suppression, and the effective mask is the *union* of all owners, so independent subsystems never
 fight over a button.

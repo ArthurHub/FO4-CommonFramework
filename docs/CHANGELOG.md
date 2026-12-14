@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **VR: the input suppression hook at first use**: `VRControllersSuppressor` patches `IVRSystem`'s controller-state
+  polls at the frame start after an owner first suppresses or inverts something (the ImGui pointer as its ray first
+  reaches a panel), where it patched them at the first frame, so a mod that hides no input leaves the game's polls
+  alone. Suppression works as before ([input README](../src/vr/input/README.md#suppressing-input)).
 - **A shorter template `CLAUDE.md`**: it keeps the commands, the rules and the map of the mod, and points to the
   framework's guides for the rest. **Upgrading:** an existing mod may copy the template's `CLAUDE.md` again, keeping
   its own paragraph and components.

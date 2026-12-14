@@ -83,8 +83,9 @@ namespace f4cf::input
     }
 
     /**
-     * Patches IVRSystem vtable slots 34/35 once. vr::VRSystem() must be live; returns false (retry
-     * next frame) until it is and both slots are patched.
+     * Patches IVRSystem vtable slots 34/35 once, on the game thread. vr::VRSystem() must be live; returns false (retry
+     * next frame) until it is and both slots are patched. Each patch is one aligned pointer store, so a poll on any
+     * thread, during play, runs either the original or the hook, which finds its original already saved.
      */
     bool VRControllersSuppressor::initialize()
     {
@@ -96,6 +97,9 @@ namespace f4cf::input
         if (!system) {
             return false;
         }
+
+        // the hook's first poll resolves its hand from this, before update() refreshes it each frame
+        refreshLeftIndex(system);
 
         // The vtable pointer sits at offset 0 of the COM-style interface object.
         void** vtable = *reinterpret_cast<void***>(system);
@@ -119,8 +123,9 @@ namespace f4cf::input
     }
 
     /**
-     * Per-frame driver: keeps retrying the installation until it succeeds and refreshes the cached
-     * left-handed flag and physical left-controller index used to resolve logical hands.
+     * Per-frame driver: refreshes the cached left-handed flag that resolves logical hands, and installs the hook at the
+     * first frame an owner hides something, retrying a failed install each frame while one does. Until then the game's
+     * polls do not reach this mod, and suppress() itself calls no OpenVR. Installed, it refreshes the left controller's index.
      */
     void VRControllersSuppressor::update(const bool isLeftHanded)
     {
@@ -128,15 +133,24 @@ namespace f4cf::input
 
         _leftHanded.store(isLeftHanded, std::memory_order_relaxed);
 
-        auto* system = vr::VRSystem();
-        if (!system) {
+        if (!_installed.load(std::memory_order_acquire)) {
+            if (!_owners.empty()) {
+                initialize();
+            }
             return;
         }
-        _leftIndex.store(system->GetTrackedDeviceIndexForControllerRole(vr::TrackedControllerRole_LeftHand), std::memory_order_relaxed);
 
-        if (!_installed.load(std::memory_order_acquire)) {
-            initialize();
+        if (auto* system = vr::VRSystem()) {
+            refreshLeftIndex(system);
         }
+    }
+
+    /**
+     * Caches the physical left controller's device index, which the hook compares a poll's device with.
+     */
+    void VRControllersSuppressor::refreshLeftIndex(vr::IVRSystem* system)
+    {
+        _leftIndex.store(system->GetTrackedDeviceIndexForControllerRole(vr::TrackedControllerRole_LeftHand), std::memory_order_relaxed);
     }
 
     /**

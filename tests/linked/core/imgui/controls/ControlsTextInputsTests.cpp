@@ -27,8 +27,9 @@ namespace
      */
     struct TestContext
     {
-        explicit TestContext(TextOptions options = {})
-            : options(options)
+        explicit TestContext(TextOptions options = {}, TextKeys keys = {})
+            : options(options),
+              keys(std::move(keys))
         {
             ImGui::CreateContext();
             auto& io = ImGui::GetIO();
@@ -67,7 +68,7 @@ namespace
                 }
             }
             if (drawn) {
-                const auto edit = textEdit(id, BOX, pressed, text, options);
+                const auto edit = textEdit(id, BOX, pressed, text, options, {}, keys);
                 pulse = edit.pulse;
                 if (edit.write) {
                     text = *edit.write;
@@ -116,6 +117,7 @@ namespace
         }
 
         TextOptions options;
+        TextKeys keys;
         ImGuiID id = 0;
         std::string text = "old";
         std::vector<std::string> writes;
@@ -280,4 +282,39 @@ TEST_CASE("Controls text inputs: the edited text replaced, with the caret at its
     context.pressKey(ImGuiKey_Enter);
     CHECK(context.text == "ToggleGodMode 1");
     CHECK_FALSE(get().isTextEdited(context.id));
+}
+
+TEST_CASE("Controls text inputs: Tab, Up and Down go to the caller's keys, whose text replaces the field's, and Tab leaves it edited")
+{
+    std::vector<TextKey> keys;
+    TestContext context({ .live = true }, [&keys](const TextKey key, const std::string_view text) -> std::optional<std::string> {
+        keys.push_back(key);
+        if (key == TextKey::Tab) {
+            return std::string(text) + "Tabbed ";
+        }
+        if (key == TextKey::Up) {
+            return std::string("recalled");
+        }
+        return std::nullopt;
+    });
+    context.start();
+    context.pressKey(ImGuiKey_Tab);
+    CHECK(get().isTextEdited(context.id));
+    CHECK(context.text == "oldTabbed ");
+    context.type("x");
+    CHECK(context.text == "oldTabbed x");
+
+    context.pressKey(ImGuiKey_UpArrow);
+    CHECK(context.text == "recalled");
+    context.pressKey(ImGuiKey_DownArrow);
+    CHECK(context.text == "recalled");
+
+    auto& io = ImGui::GetIO();
+    io.AddKeyEvent(ImGuiMod_Ctrl, true);
+    context.pressKey(ImGuiKey_UpArrow);
+    context.pressKey(ImGuiKey_DownArrow);
+    io.AddKeyEvent(ImGuiMod_Ctrl, false);
+    context.frame();
+    CHECK(keys == std::vector<TextKey>{ TextKey::Tab, TextKey::Up, TextKey::Down, TextKey::CtrlUp, TextKey::CtrlDown });
+    CHECK(get().isTextEdited(context.id));
 }

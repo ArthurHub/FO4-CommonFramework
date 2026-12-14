@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -14,6 +15,19 @@
 // The text input of the controls: ImGui's field in a box, typed on the framework's keyboard.
 namespace f4cf::imgui::controls
 {
+    /**
+     * A key a text input gives its caller while it is edited, as a command line takes them from a physical keyboard: Tab,
+     * Up and Down, and Up and Down with Ctrl.
+     */
+    enum class TextKey : std::uint8_t
+    {
+        Tab,
+        Up,
+        Down,
+        CtrlUp,
+        CtrlDown,
+    };
+
     /**
      * What a text input takes, and when its text is written.
      */
@@ -32,6 +46,10 @@ namespace f4cf::imgui::controls
         // the edit starts with all its text selected, so the first key replaces it, and not with the caret at its end
         bool selectAll = false;
     };
+
+    // Tab, Up and Down given to the caller with the field's text while it is edited, Tab then moving to no other item: a
+    // text it gives back replaces the field's, the caret at its end, as typed; none leaves it
+    using TextKeys = std::function<std::optional<std::string>(TextKey key, std::string_view text)>;
 
     float textInputPadding();
 
@@ -54,7 +72,7 @@ namespace f4cf::imgui::controls
         bool pulse = false;
     };
 
-    TextEdit textEdit(ImGuiID id, const ImRect& box, bool pressed, std::string_view text, const TextOptions& options = {}, const TextLook& look = {});
+    TextEdit textEdit(ImGuiID id, const ImRect& box, bool pressed, std::string_view text, const TextOptions& options = {}, const TextLook& look = {}, const TextKeys& keys = {});
     bool pressBesideTextEdit(const ImRect& box);
     void replaceEditedText(ImGuiID id, std::string_view text);
     void drawTextInput(const ImRect& box, std::string_view text, Tone tone);

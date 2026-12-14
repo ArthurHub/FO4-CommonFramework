@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A command line's keys**: `controls::textEdit` takes `TextKeys`, which gets Tab, Up, Down and Ctrl+Up/Down from a
+  physical keyboard while the field is edited and may replace its text, as completion and a history; Tab then keeps
+  the edit ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
 - **A Bookmark icon**: `controls::Icon::Bookmark`, a ribbon with a notch at its foot, among a button's icons, for a
   button that keeps a thing in a list ([controls README](../src/core/imgui/controls/README.md)).
 - **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box

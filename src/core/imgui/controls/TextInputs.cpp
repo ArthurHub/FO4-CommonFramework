@@ -15,14 +15,38 @@ namespace
     constexpr const char* FIELD_ID = "##textField";
 
     /**
+     * What ImGui's field hands the callback of a text input: what it takes, and its caller's keys.
+     */
+    struct FieldData
+    {
+        const TextOptions* options = nullptr;
+        const TextKeys* keys = nullptr;
+    };
+
+    /**
      * What ImGui's field asks of a text input as it is typed. One that takes a number keeps only the characters of
      * one: the digits, a point where it takes decimals and a minus where it takes a negative; it returns 1 for one it
-     * drops. A text with a most of characters is cut after its last character that fits, as it is edited, so neither
-     * a key nor a paste takes it past its most.
+     * drops. Tab, Up and Down go to the caller's `keys`, whose text replaces the field's, the caret at its end. A text
+     * with a most of characters is cut after its last character that fits, as it is edited, so neither a key nor a
+     * paste takes it past its most.
      */
     int fieldCallback(ImGuiInputTextCallbackData* data)
     {
-        const auto* options = static_cast<const TextOptions*>(data->UserData);
+        const auto& field = *static_cast<const FieldData*>(data->UserData);
+        const auto* options = field.options;
+        if (data->EventFlag == ImGuiInputTextFlags_CallbackCompletion || data->EventFlag == ImGuiInputTextFlags_CallbackHistory) {
+            const bool ctrl = ImGui::GetIO().KeyCtrl;
+            const bool up = data->EventKey == ImGuiKey_UpArrow;
+            const auto key = data->EventFlag == ImGuiInputTextFlags_CallbackCompletion ? TextKey::Tab
+                             : up                                                      ? (ctrl ? TextKey::CtrlUp : TextKey::Up)
+                                                                                       : (ctrl ? TextKey::CtrlDown : TextKey::Down);
+            if (const auto text = (*field.keys)(key, std::string_view(data->Buf, static_cast<std::size_t>(data->BufTextLen)))) {
+                data->DeleteChars(0, data->BufTextLen);
+                data->InsertChars(0, text->data(), text->data() + text->size());
+                data->CursorPos = data->SelectionStart = data->SelectionEnd = data->BufTextLen;
+            }
+            return 0;
+        }
         if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter) {
             const auto c = data->EventChar;
             const auto& number = *options->number;
@@ -70,7 +94,7 @@ namespace f4cf::imgui::controls
      * one has written each change as it was typed, and keeps it on Escape, which gives ImGui's field back its start.
      * The pulse is for the press that starts it.
      */
-    TextEdit textEdit(const ImGuiID id, const ImRect& box, const bool pressed, const std::string_view text, const TextOptions& options, const TextLook& look)
+    TextEdit textEdit(const ImGuiID id, const ImRect& box, const bool pressed, const std::string_view text, const TextOptions& options, const TextLook& look, const TextKeys& keys)
     {
         TextEdit edit;
         auto& state = get().text();
@@ -118,8 +142,12 @@ namespace f4cf::imgui::controls
         if (options.maxLength > 0) {
             flags |= ImGuiInputTextFlags_CallbackEdit;
         }
+        if (keys) {
+            flags |= ImGuiInputTextFlags_CallbackCompletion | ImGuiInputTextFlags_CallbackHistory;
+        }
+        FieldData fieldData{ .options = &options, .keys = &keys };
         ImGui::PushOverrideID(id);
-        const bool changed = ImGui::InputText(FIELD_ID, &state.text, flags, flags != ImGuiInputTextFlags_None ? fieldCallback : nullptr, const_cast<TextOptions*>(&options));
+        const bool changed = ImGui::InputText(FIELD_ID, &state.text, flags, flags != ImGuiInputTextFlags_None ? fieldCallback : nullptr, &fieldData);
         if (options.number) {
             setItemNumberField(*options.number);
         }

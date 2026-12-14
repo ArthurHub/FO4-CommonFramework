@@ -275,6 +275,10 @@ if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, con
   where the mouse is, and draw a row's hover with `ImGuiHoveredFlags_AllowWhenBlockedByActiveItem`. It answers false
   while no text input is edited.
   `replaceEditedText(id, text)` then puts a text in the field, the caret at its end, as if typed.
+- **A command line's keys:** `textEdit`'s last argument, `TextKeys`, takes Tab, Up and Down from a physical keyboard
+  while the field is edited (`TextKey::Tab`, `Up`, `Down`, `CtrlUp`, `CtrlDown`), with the field's text: a text it
+  gives back replaces the field's, the caret at its end, and none leaves it. Tab then moves to no other item, so the
+  edit goes on. The VR keyboard has none of these keys. `TextOptions` stays a literal type, so it can be `constexpr`.
 
 ## The search field
 

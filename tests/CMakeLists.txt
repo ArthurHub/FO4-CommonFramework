@@ -19,6 +19,7 @@ if(NOT PROJECT_IS_TOP_LEVEL)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
+  core/common/BackgroundReadTests.cpp
   core/common/LineBreaksTests.cpp
   core/common/TomlEditorTests.cpp
   core/common/StringsTests.cpp

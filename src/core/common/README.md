@@ -20,6 +20,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)` — where a line of UTF-8 text may break: after its spaces, and between Chinese and Japanese characters, which write none, with kinsoku keeping a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end; Korean breaks at spaces. `isCjk`, the scripts the search matches inside a word. Plain std, unit tested. |
 | [`Texts.h`](Texts.h) | `Texts` — the texts the player sees of the mod and of the framework in the language loaded, which exist once: `common::text(key)`, `common::formatText(key, args...)`. See [A mod's texts](#a-mods-texts). |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
+| [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>` — a value read once on a worker thread, started at the first ask: `get()` never waits, `wait()` does; `backgroundReadsFinished()`, for a view to ask again. See [Reading in the background](#reading-in-the-background). Plain std, unit tested. |
 
 ## Quick reference
 
@@ -192,6 +193,39 @@ if (!s_original) {
   calls the function in turn. The log names that plugin's DLL.
 - **Room:** each hook takes 14 bytes of the trampoline, the mod's `trampolineAllocationSize`; with too little it is not
   written, as F4SE's write to a full trampoline is fatal.
+
+## Reading in the background
+
+A read too slow for a frame, such as an index of the load order's records, goes on a worker with `BackgroundRead<T>`.
+Its start runs on the thread that asks first (the game thread) and copies what only that thread may read; the work it
+gives runs on a thread of its own.
+
+```cpp
+#include "core/common/BackgroundRead.h"
+
+common::BackgroundRead<ItemIndex> g_items([] {
+    // game thread: the form arrays, which the game may add to as it runs
+    auto forms = copyItemForms();
+    // a worker: the records, their names, the index built and sorted
+    return [forms = std::move(forms)] {
+        return buildItemIndex(forms);
+    };
+});
+
+if (const auto* index = g_items.get()) { /* draw it */ } else { /* "Reading the items…" */ }
+const auto& index = g_items.wait();   // a press that needs it now
+```
+
+- **`get()` never waits:** null until the work is done, so a view draws "reading" and asks again next frame. A list
+  counted once, as a search's matches, asks again when `backgroundReadsFinished()` moves.
+- **`wait()` waits** for a run that cannot go on without the value, as a player's press before the read is done: at
+  worst as long as reading it on the game thread would.
+- **The owner's thread:** `get()`, `wait()` and `reading()` are called from the one thread that owns the value, which
+  it may change once taken. An exception of the work is thrown again by every ask there.
+- **What a worker may read:** the load order's records, which stay as they are once the game's data is loaded: their
+  fields, names and keywords. Not references, actors, cells or anything the game changes as it runs, and not a form
+  array as such: the game adds to some (the NPCs' as it makes leveled actors), so the start copies it.
+- **Threads:** a read's work runs on a thread of its own, detached: nothing waits for it at exit.
 
 ## Notes
 

@@ -90,6 +90,8 @@ Most bugs here come from the wrong **thread** or a **lifetime** that ends too so
   - devbench `RunOn::Listener` actions and the state provider touch no game or mod state.
   - Work for the game thread goes through `game::runOnGameThread`: F4SE's `AddTask` runs on worker threads on VR.
     `render::Texture::load()` / `view()` are game thread only.
+  - A read on a worker (`common::BackgroundRead`) reads only the load order's records, and gets a form array copied on
+    the game thread: the game adds to some as it runs.
 - **Lifetime:** render callbacks and vtable patches are never removed, so a layer is a static. Draw order is declared
   (`DRAW_ORDER_*`), independent of registration order.
 - **Statics:** a value a mod's static may read is a function over a function-local static (`config::myGamesPath()`),

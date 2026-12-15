@@ -260,6 +260,9 @@ if (!controls::get().isTextEdited(id)) { controls::drawTextInput(box, _name, con
   where it takes decimals, and a minus where its range takes a negative. It tells the VR keyboard so, which shows its
   numeric page ([Text fields and the keyboard](../README.md#text-fields-and-the-keyboard)). `maxLength` cuts
   the text at that many UTF-8 characters as it is typed or pasted, with the count at the right of the box (`12 / 32`).
+- **Where the VR keyboard opens:** over the canvas's bottom edge by default; `keyboardBelow` has it below the canvas,
+  clear of it, for a field at the canvas's foot whose canvas shows what is typed, as a command line under its offers
+  ([Text fields and the keyboard](../README.md#text-fields-and-the-keyboard)).
 - **The look:** a framed one is a control's frame with an accent outline while edited, and `drawTextInput` draws it
   idle in a tone. A bare one (`TextLook{ .framed = false, .padding = 0.0f }`) is only the field, in a box whose look
   its caller draws, as a search field's.

@@ -110,7 +110,11 @@ a hand on the keyboard leaves the other the mouse of the canvas behind it.
   is laid out as, also when it is curved. It is bent as that canvas is, around a cylinder of its radius: it is
   about as far from the player, so the two read as one surface. It is a little nearer the player than the canvas's
   plane, 8% of the canvas's width, so it is in front of the canvas where they overlap, also moved over it. Both
-  shares were tuned in the headset. It is drawn after the mod's other canvases, so where it overlaps one it is
+  shares were tuned in the headset. A field at the canvas's foot whose canvas shows what is typed, as a command line
+  under its offers, has it below the canvas instead (`imgui::setItemKeyboardBelow`, the text input's
+  `keyboardBelow`): its top 2% of the canvas's width under the canvas's bottom edge, so it covers nothing of the
+  canvas. The keyboard reads it for the field as it is shown, and for another field it moves to, until the player
+  moves it. It is drawn after the mod's other canvases, so where it overlaps one it is
   over it from any angle; another mod's canvases are drawn by that mod and are not ordered against it. Much nearer, it comes down to
   the hands, which then point at its back from under it, and the pointer meets a canvas from its front only.
 - **Moved by the player** with the world-move binding (`vrui::UIManager::setWorldMoveBinding`): it is a

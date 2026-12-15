@@ -80,6 +80,8 @@ namespace f4cf::imgui
      *   line of a multiline field, and is dimmed on a one-line one.
      * - A field that takes a number (setItemNumberField, or ImGui's CharsDecimal and CharsScientific) has a numeric
      *   keyboard instead, the digits alone on a smaller panel, its point and minus dimmed where the field takes none.
+     * - A field at its canvas's foot has it below the canvas, clear of it, rather than over the canvas's bottom edge
+     *   (setItemKeyboardBelow, or the text input's keyboardBelow).
      * - The player moves it with the world-move binding (vrui::UIManager::setWorldMoveBinding), as a panel in the
      *   world. It keeps that place beside the canvas for the session, and follows the canvas when the canvas moves.
      * - The keys of the game's window type into a field too: a physical keyboard, and a keyboard overlay that sends
@@ -228,6 +230,9 @@ namespace f4cf::imgui
         // default place under the canvas each time it is shown
         std::optional<RE::NiTransform> _movedOffset;
         RE::NiTransform _offset;
+
+        // the field it is shown for has it below the canvas (setItemKeyboardBelow), not over the canvas's bottom edge
+        bool _below = false;
 
         internal::KeyboardTyping _typing;
         internal::KeyStrokeQueue _queue;

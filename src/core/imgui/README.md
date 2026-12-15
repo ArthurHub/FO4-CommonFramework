@@ -22,6 +22,7 @@ rules, and is drawn under the game's menus. The font is the framework's, so an I
 | [`ImGuiPointerLogic.h`](../../vr/imgui/ImGuiPointerLogic.h) | The pointer's logic, unit tested: ray and quad, the curved quad, which hand owns it, scrolling. |
 | [`ImGuiKeyboard.h`](../../vr/imgui/ImGuiKeyboard.h) | `imgui::keyboard()`: the framework's VR keyboard while a text field is edited ([VR keyboard](../../../docs/tech/vr-keyboard.md)). |
 | [`NumberField.h`](NumberField.h) | `imgui::setItemNumberField`: a text field tells the VR keyboard it takes a number, which shows its numeric page; both runtimes, nothing on flat. |
+| [`KeyboardPlace.h`](KeyboardPlace.h) | `imgui::setItemKeyboardBelow`: a text field has the VR keyboard below its canvas, clear of it; both runtimes, nothing on flat. |
 | [`InputSource.h`](InputSource.h) | Internal: what the canvases are used with, one side per runtime: the pointer, thumbstick and VR keyboard (`InputSourceVR.cpp`), or the game's cursor, mouse and keys (`InputSourceFlat.cpp`). |
 | [`ImGuiWindowKeys.h`](ImGuiWindowKeys.h) | Internal: the game window's key messages to ImGui, while a canvas takes input, on both runtimes. |
 | [`ImGuiCursorLogic.h`](../../flat/imgui/ImGuiCursorLogic.h) | Flat: the canvas under the cursor, unit tested. |
@@ -348,8 +349,12 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 - **Done** leaves the field with its text; **Enter** starts a new line of a multiline field. The line along
   the keyboard's top shows the field's text, a press on it puts the caret there, and Left and Right at its
   right move the caret.
+- **Below the canvas** for a field at the canvas's foot whose canvas shows what is typed, as a command line under its
+  offers: the field tells it with `imgui::setItemKeyboardBelow` right after `ImGui::InputText`, in every frame it is
+  drawn, as a controls [text input](controls/README.md#the-text-input) with `keyboardBelow` does. Its top is then a
+  little under the canvas's bottom, where by default it is over the canvas's bottom edge.
 - **Moved** with the world-move binding, as [a panel the player moves](#a-panel-the-player-moves); it keeps
-  that place beside the canvas for the session, and follows the canvas.
+  that place beside the canvas for the session, and follows the canvas. A place it was moved to wins over below.
 - **A ray on it is the keyboard's:** what is behind it is not pointed at, and the wand is hidden from the game.
 - **`KeyboardStyle`:** its width as a share of the field's canvas, its tilt, and its colors. The [theme](#theme)
   gives it its colors; a mod that wants its own sets them after `setTheme`.

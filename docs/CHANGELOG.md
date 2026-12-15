@@ -9,6 +9,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **VR: the keyboard below a field's canvas**: a text field at the foot of its canvas has the keyboard open below the
+  canvas, clear of it, where it opens over the canvas's bottom edge: `controls::TextOptions::keyboardBelow`, or
+  `imgui::setItemKeyboardBelow()` after an `ImGui::InputText`; nothing on flat
+  ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard)).
 - **A command line's keys**: `controls::textEdit` takes `TextKeys`, which gets Tab, Up, Down and Ctrl+Up/Down from a
   physical keyboard while the field is edited and may replace its text, as completion and a history; Tab then keeps
   the edit ([controls README](../src/core/imgui/controls/README.md#the-text-input)).

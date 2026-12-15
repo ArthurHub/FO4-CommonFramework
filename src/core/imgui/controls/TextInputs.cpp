@@ -151,6 +151,9 @@ namespace f4cf::imgui::controls
         if (options.number) {
             setItemNumberField(*options.number);
         }
+        if (options.keyboardBelow) {
+            setItemKeyboardBelow();
+        }
         ImGui::PopID();
         const bool activated = ImGui::IsItemActivated();
         const bool active = ImGui::IsItemActive();

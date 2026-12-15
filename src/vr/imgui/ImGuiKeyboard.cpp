@@ -13,6 +13,7 @@
 #include "core/common/MatrixUtils.h"
 #include "core/common/Texts.h"
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/KeyboardPlace.h"
 #include "core/imgui/NumberField.h"
 #include "vr/input/VRControllersHaptic.h"
 #include "vr/vrui/UIManager.h"
@@ -53,6 +54,10 @@ namespace f4cf::imgui
         // headset
         constexpr float DEFAULT_GAP_SHARE = -0.14f;
         constexpr float DEFAULT_NEAR_SHARE = 0.08f;
+
+        // the gap for a field that has the keyboard below its canvas (setItemKeyboardBelow): its top a little under the
+        // canvas's bottom, so it covers nothing of the canvas
+        constexpr float BELOW_GAP_SHARE = 0.02f;
 
         // the keyboard's border, in vrui units
         constexpr float BORDER_UNITS = 0.06f;
@@ -270,12 +275,13 @@ namespace f4cf::imgui
 
         /**
          * Where the keyboard is put from the canvas of the field until the player moves it: its top over the canvas's
-         * bottom edge, a little nearer the player than its plane, so it is in front where they overlap, centered,
-         * the full keyboard as wide as the style's share of the canvas and the numeric one at its scale, with its top
-         * tilted back so it faces up toward the player.
+         * bottom edge, or under it for a field that has it below (`below`), a little nearer the player than its plane,
+         * so it is in front where they overlap, centered, the full keyboard as wide as the style's share of the canvas
+         * and the numeric one at its scale, with its top tilted back so it faces up toward the player.
          */
-        RE::NiTransform defaultOffset(const CanvasFrame& canvas, const KeyboardStyle& style, const float heightUnits)
+        RE::NiTransform defaultOffset(const CanvasFrame& canvas, const KeyboardStyle& style, const float heightUnits, const bool below)
         {
+            const float gapShare = below ? BELOW_GAP_SHARE : DEFAULT_GAP_SHARE;
             const float height = canvas.width * style.widthShare * heightUnits / WIDTH_UNITS;
             const float tilt = style.tiltDegrees * std::numbers::pi_v<float> / 180.0f;
             const float sine = std::sin(tilt);
@@ -287,7 +293,7 @@ namespace f4cf::imgui
             // its top edge is the gap from the canvas's bottom, and its center half its height down its tilted up from
             // there, all of it nearer the player than the canvas, whose front faces against its y
             offset.translate =
-                RE::NiPoint3(0.0f, -sine * height * 0.5f - canvas.width * DEFAULT_NEAR_SHARE, -canvas.height * 0.5f - canvas.width * DEFAULT_GAP_SHARE - cosine * height * 0.5f);
+                RE::NiPoint3(0.0f, -sine * height * 0.5f - canvas.width * DEFAULT_NEAR_SHARE, -canvas.height * 0.5f - canvas.width * gapShare - cosine * height * 0.5f);
             offset.scale = 1.0f;
             return offset;
         }
@@ -475,6 +481,8 @@ namespace f4cf::imgui
     /**
      * Keep the keyboard on the field ImGui edits: shown for it, with the field's kind. Another field shows its first
      * page, with Shift and Caps off, and one of the other kind, a number's or a text's, the other panel in its place.
+     * Another field that has the keyboard below its canvas where the last did not, or the other way, has it at its own
+     * place, until the player moves it.
      */
     void Keyboard::updateField(const ImGuiInputTextState& field, const PointerTarget& canvas)
     {
@@ -491,6 +499,11 @@ namespace f4cf::imgui
         }
         if (another) {
             _typing.reset();
+            const bool below = internal::keyboardBelowOf(field.ID);
+            if (below != _below && !_movedOffset) {
+                _below = below;
+                _offset = defaultOffset(canvasFrame(canvas), _style, _numericShown ? NUMERIC_HEIGHT_UNITS : HEIGHT_UNITS, _below);
+            }
         }
         follow(canvas);
     }
@@ -522,7 +535,8 @@ namespace f4cf::imgui
         _textScroll = 0.0f;
 
         const CanvasFrame frame = canvasFrame(canvas);
-        _offset = _movedOffset.value_or(defaultOffset(frame, _style, _numericShown ? NUMERIC_HEIGHT_UNITS : HEIGHT_UNITS));
+        _below = internal::keyboardBelowOf(_fieldId);
+        _offset = _movedOffset.value_or(defaultOffset(frame, _style, _numericShown ? NUMERIC_HEIGHT_UNITS : HEIGHT_UNITS, _below));
         // both panels at one scale, so their keys are one size
         const float scale = frame.width * _style.widthShare / WIDTH_UNITS;
         panel->setScale(scale);

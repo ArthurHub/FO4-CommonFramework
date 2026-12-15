@@ -8,6 +8,7 @@
 #include <imgui_internal.h>
 
 #include "core/imgui/ImGuiFonts.h"
+#include "core/imgui/KeyboardPlace.h"
 #include "core/imgui/NumberField.h"
 #include "core/imgui/controls/Text.h"
 #include "core/imgui/controls/TextInputs.h"
@@ -206,6 +207,23 @@ TEST_CASE("Controls text inputs: one that takes a number tells the keyboard whil
     context.start();
     CHECK(ImGui::GetActiveID() != 0);
     CHECK_FALSE(imgui::internal::numberFieldOf(ImGui::GetActiveID()).has_value());
+}
+
+TEST_CASE("Controls text inputs: one with the keyboard below its canvas tells the keyboard while it is edited, and only then")
+{
+    TestContext context({ .keyboardBelow = true });
+    context.start();
+    CHECK(imgui::internal::keyboardBelowOf(ImGui::GetActiveID()));
+    context.type("a");
+    context.pressKey(ImGuiKey_Enter);
+    CHECK_FALSE(get().isTextEdited(context.id));
+    CHECK_FALSE(imgui::internal::keyboardBelowOf(ImGui::GetActiveID()));
+
+    // the same field edited without it, in a later frame
+    context.options = {};
+    context.start();
+    CHECK(ImGui::GetActiveID() != 0);
+    CHECK_FALSE(imgui::internal::keyboardBelowOf(ImGui::GetActiveID()));
 }
 
 TEST_CASE("Controls text inputs: a most of characters cuts what is typed past it, counted in characters of UTF-8")

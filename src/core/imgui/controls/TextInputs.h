@@ -10,6 +10,7 @@
 #include <imgui_internal.h>
 
 #include "Controls.h"
+#include "core/imgui/KeyboardPlace.h"
 #include "core/imgui/NumberField.h"
 
 // The text input of the controls: ImGui's field in a box, typed on the framework's keyboard.
@@ -45,6 +46,10 @@ namespace f4cf::imgui::controls
 
         // the edit starts with all its text selected, so the first key replaces it, and not with the caret at its end
         bool selectAll = false;
+
+        // VR: the keyboard opens below the field's canvas, clear of it, and not over its bottom edge: for a field at the
+        // canvas's foot whose canvas shows what is typed (imgui::setItemKeyboardBelow)
+        bool keyboardBelow = false;
     };
 
     // Tab, Up and Down given to the caller with the field's text while it is edited, Tab then moving to no other item: a

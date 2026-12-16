@@ -19,7 +19,7 @@ names each one's runtime.
 |------|-------------|
 | [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`, `isSurvivalMode`... Other actors: `isDead`, and `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
-| [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), a plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
+| [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), an enabled plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
@@ -124,13 +124,15 @@ within that plugin:
 if (const auto kept = game::getPluginForm(*weapon)) { // none for a form made as the game runs
     save(kept->plugin, kept->localId);                // "Fallout4.esm", 0x4822, the 10mm pistol
 }
-// another session, another load order: null where the plugin or the form is gone
+// another session, another load order: null where the plugin is not enabled or the form is gone
 const auto form = game::findForm("Fallout4.esm", 0x4822);
 const auto name = form ? game::getFormName(*form) : std::string();
 ```
 
 - **The plugin that defines a form** is found by the form ID's index (`findPluginOf`), not `TESForm::GetFile(0)`, which
   for a placed reference can be a plugin that edits it. A record a plugin adds under its master's index is the master's.
+- **Only enabled plugins count:** the game also lists the plugins of its Data folder that are not enabled, with no index.
+  `findPlugin` and `findForm` skip them, so a plugin present but not enabled is not loaded.
 - **Light plugins** (FE, a 12-bit index) work on flat, and on VR where FalloutVRESL or Daytripper adds them.
 - **Once the game's data is loaded** (`onGameLoaded` on): before, plugins have no index. Then any thread may ask, as a
   `common::BackgroundRead` over the load order.

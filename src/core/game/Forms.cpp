@@ -61,7 +61,7 @@ namespace f4cf::game
 
     /**
      * A form by its plugin's file name and its form ID within that plugin, as the load order numbers it now. Null where
-     * the game has no such plugin or form. CommonLib's LookupForm is no substitute: on VR without FalloutVRESL it looks in
+     * no such plugin is enabled, or it has no such form. CommonLib's LookupForm is no substitute: on VR without FalloutVRESL it looks in
      * a list of the plugins it fills once, at the first TESDataHandler::GetSingleton call, however early that is.
      */
     RE::TESForm* findForm(const std::string_view plugin, const std::uint32_t localId)
@@ -74,8 +74,9 @@ namespace f4cf::game
     }
 
     /**
-     * A plugin by its file name, in any case as Windows compares file names. Null where the game has no such plugin. The
-     * game's list also has the plugins of its Data folder that are not enabled, whose IsActive() is false.
+     * An enabled plugin by its file name, in any case as Windows compares file names; null where none of that name is
+     * loaded. The game's list also has the plugins of its Data folder that are not enabled (IsActive() false): they have no
+     * index, so a form ID made from one is no form of theirs, and they are skipped.
      */
     RE::TESFile* findPlugin(const std::string_view fileName)
     {
@@ -84,7 +85,7 @@ namespace f4cf::game
             return nullptr;
         }
         for (const auto file : dataHandler->files) {
-            if (file && fileName.size() == std::strlen(file->filename) && _strnicmp(file->filename, fileName.data(), fileName.size()) == 0) {
+            if (file && file->IsActive() && fileName.size() == std::strlen(file->filename) && _strnicmp(file->filename, fileName.data(), fileName.size()) == 0) {
                 return file;
             }
         }

@@ -80,8 +80,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `BackgroundRead::get(Await)` waits or not as its caller says, and `game::findSetting(name)` finds a game or an INI setting
   ([game README](../src/core/game/README.md#reading-the-load-order)).
 - **Forms by plugin, and their names**: `core/game/Forms.h` has `getPluginForm(form)`, the plugin that defines a form
-  and its ID within it, and `findForm(plugin, localId)` back, for a form kept in a config or a file; `findPluginOf(formId)`
-  by the load-order index, light plugins too, quick enough for a scan; `getFormName(form)` in UTF-8, over
+  and its ID within it, and `findForm(plugin, localId)` back, for a form kept in a config or a file; `findPlugin(name)`,
+  an enabled plugin by its file name; `findPluginOf(formId)` by the load-order index, light plugins too, quick enough for
+  a scan; `getFormName(form)` in UTF-8, over
   `gameTextToUtf8` (`GameText.h`) for any text of the game's data, which an English plugin has in Windows-1252; and
   `getKeywordEditorIds(form)`. `FormIds.h` takes a form ID apart. `game::getLoadedPlayer()` is the player, null until a
   game is loaded ([game README](../src/core/game/README.md#forms)).

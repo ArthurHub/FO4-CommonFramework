@@ -83,6 +83,7 @@ namespace my_mod
         void onGameLoaded() override;                               // once, when the world is ready
         void onGameSessionLoaded() override;                        // each new game and save load
         void onGameSessionUnloading() override;                     // optional: before each, to drop the old world's pointers
+        void onGameSaved(std::string_view saveName) override;       // optional: in the frame after each save
         void onFrameUpdate() override;                              // every frame
     };
 
@@ -105,9 +106,12 @@ controllers' input starts over then. F4SE reports nothing on quitting to the mai
 
 F4SE gives a plugin one listener per sender, and `ModBase` holds it, so a mod that needs another F4SE message overrides
 `onF4SEMessage(msg)`, called with every message after the lifecycle hooks have had theirs; the default does nothing.
-A message's data is its own: `kPostSaveGame`'s is the save's name as given to the save, `dataLen` long and not
-null-terminated (a console `save "<name>"`'s name, checked on VR), sent as the save call returns, while the `.fos`
-file may still be finishing on disk (about 20 ms later on VR).
+A message's data is its own: `kPreLoadGame`'s is the save's name, `dataLen` long.
+
+`onGameSaved` runs in the frame after each save, before `onFrameUpdate`, with the save's name in UTF-8, as it was given to
+the save (a console `save "<name>"`'s name, checked on VR). F4SE tells of it as the save call returns, while the `.fos` file
+may still be finishing on disk (about 20 ms later on VR). Making a save, and changes that no save is to have:
+[saves](core/game/README.md#saves), [changes for a while](core/game/README.md#changes-for-a-while).
 
 **An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded`, the co-save's hooks or
 the frame is logged with its stack trace and stops the mod's frame, and the game runs on without it: after

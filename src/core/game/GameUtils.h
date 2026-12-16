@@ -26,6 +26,7 @@ namespace f4cf::game
     bool isPlayerSneaking();
     bool isInPowerArmor();
     bool isInInternalCell();
+    bool isSurvivalMode();
     bool isMovementSafe(RE::PlayerCharacter* player, const RE::NiPoint3& currentPos, const RE::NiPoint3& targetPos);
 
     // Other actors

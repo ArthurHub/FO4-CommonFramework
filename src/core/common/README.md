@@ -13,7 +13,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 |------|----------|
 | [`Quaternion.h`](Quaternion.h) | `Quaternion` class — normalize, conjugate, slerp, angle-axis, vector-to-vector, matrix conversion, and operators. Header-only. |
 | [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils` — vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
-| [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
+| [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, the game's ANSI text to UTF-8 and back, embedded-resource extraction, filesystem helpers, time (`nowMillis`/`nowNanosec`), and the `Documents\My Games` path resolver. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor` — sets and removes values in the text of a TOML file and keeps every other byte: comments, blank lines, key order, how the other values are written. Plain std and toml++, unit tested. |
 | [`Translations.h`](Translations.h) | `Translations` — the texts of a language by their `$` tokens, as the game's translation files have them: `translate(text, fallback)` gives a token's text, else the fallback, and a text that is no token as it is. The game's own table is `game::loadGameTranslations()`. Plain std, unit tested. |
 | [`Strings.h`](Strings.h) | `Strings` — a mod's texts by key from its translation files, each file a layer looked up before the next, `.flat` keys on flat; `format(key, args...)`; `decodeTextFile`, a text file's bytes as UTF-8. Plain std, unit tested. |

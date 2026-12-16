@@ -12,7 +12,9 @@
 #include "core/game/CoSave.h"
 #include "core/game/DebugDump.h"
 #include "core/game/DebugInventory.h"
+#include "core/game/GameSettings.h"
 #include "core/game/GameThread.h"
+#include "core/game/SaveHolds.h"
 #include "core/modsconfig/ModsConfigFO4Api.h"
 #include "core/perf/FrameSampler.h"
 #include "core/perf/Perf.h"
@@ -205,6 +207,8 @@ namespace f4cf
             // installed late (setupMainGameLoopLate) runs those queued before it at its first frame
             game::GameThreadQueue::get().setAccepting(_settings.setupMainGameLoop);
 
+            game::heldSettings().setAccess(game::settingAccess());
+
             logger::info("Load Mod...");
             onModLoaded(f4se);
 
@@ -234,6 +238,28 @@ namespace f4cf
         {
             static std::vector<void (*)()> callbacks;
             return callbacks;
+        }
+
+        /**
+         * Each frame while a game is loaded: what a hold does each frame, and every half second the held settings another
+         * mod or the console changed, written again. Nothing to do while the mod holds nothing.
+         */
+        void keepHeld()
+        {
+            if (!game::isPlayerLoaded()) {
+                return;
+            }
+            game::saveHolds().keep();
+
+            static std::chrono::steady_clock::time_point s_nextCheck;
+            const auto now = std::chrono::steady_clock::now();
+            if (now < s_nextCheck) {
+                return;
+            }
+            s_nextCheck = now + 500ms;
+            for (const auto& name : game::heldSettings().keepHeld()) {
+                logger::info("Settings: {} was changed by another, set again to the mod's value", name);
+            }
         }
     }
 
@@ -295,7 +321,12 @@ namespace f4cf
 
             GameRuntime::get().beforeModUpdate();
 
+            finishSaves();
+
             onFrameUpdate();
+
+            // after the mod's update, so a hold follows what it changed, as the weapon in hand
+            keepHeld();
 
             // after the mod's update, so what it changed is laid out and drawn in this frame
             GameRuntime::get().afterModUpdate(*_config);
@@ -422,6 +453,17 @@ namespace f4cf
             // If a game is loaded or a new game started re-initialize mod for clean slate
             logger::info("F4SE new game or save loaded message...");
             ModBase::get().onGameSessionLoadedInner();
+        }
+
+        if (msg->type == F4SE::MessagingInterface::kPreSaveGame) {
+            ModBase::get().onGameSavingInner();
+        }
+
+        if (msg->type == F4SE::MessagingInterface::kPostSaveGame) {
+            // told on the thread that saved, so kept for the next frame
+            const auto name = msg->data ? common::ansiToUtf8({ static_cast<const char*>(msg->data), msg->dataLen }) : std::string();
+            std::scoped_lock lock(ModBase::get()._savedLock);
+            ModBase::get()._savedNames.push_back(name);
         }
 
         CPPTRACE_TRY
@@ -582,12 +624,71 @@ namespace f4cf
     }
 
     /**
+     * A save starts: the changes the mod holds are taken back at once, as the game writes the save when F4SE's message
+     * returns, also while the mod's frame is stopped. On the thread that saves, the game's main one on Fallout 4 VR for a
+     * console save, a quicksave, an autosave and a script's, so the holds change the game's data from its own thread.
+     */
+    void ModBase::onGameSavingInner()
+    {
+        CPPTRACE_TRY
+        {
+            game::saveHolds().gameSaving();
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            logger::error("A hold failed to take its change back for a save: {}\n{}", ex.what(), cpptrace::from_current_exception().to_string());
+        }
+    }
+
+    /**
+     * In the frame after a save: the mod is told of it, then the changes it holds are made again.
+     */
+    void ModBase::finishSaves()
+    {
+        std::vector<std::string> saved;
+        {
+            std::scoped_lock lock(_savedLock);
+            saved.swap(_savedNames);
+        }
+        if (saved.empty()) {
+            return;
+        }
+        for (const auto& name : saved) {
+            onGameSaved(name);
+        }
+        game::saveHolds().gameSaved();
+    }
+
+    /**
+     * Ends the holds of the session before that the mod did not end or make again itself, also where the mod threw or its
+     * frame is stopped: a later save would put their values of another session into this one's.
+     */
+    void ModBase::endPreviousHolds()
+    {
+        CPPTRACE_TRY
+        {
+            game::saveHolds().endPrevious();
+        }
+        CPPTRACE_CATCH(const std::exception& ex)
+        {
+            logger::error("A hold failed to end at a load: {}\n{}", ex.what(), cpptrace::from_current_exception().to_string());
+        }
+    }
+
+    /**
      * Game session can be initialized multiple times as it is fired on new game and save loaded events.
      * We should clear and reload as much of the game state as we can.
      */
     void ModBase::onGameSessionLoadedInner()
     {
+        {
+            // a save of the session before is not told in this one
+            std::scoped_lock lock(_savedLock);
+            _savedNames.clear();
+        }
+        game::saveHolds().sessionLoaded();
         if (_frameStop != FrameStop::None) {
+            endPreviousHolds();
             return;
         }
 
@@ -602,6 +703,8 @@ namespace f4cf
 
             onGameSessionLoaded();
 
+            endPreviousHolds();
+
             // after the mod's own handling, so a client waiting on it finds the mod reset for the new session
             devbench::emit("sessionLoaded");
         }
@@ -610,6 +713,7 @@ namespace f4cf
             const auto stacktrace = cpptrace::from_current_exception().to_string();
             logger::critical("Error in onGameSessionLoaded: {}\n{}", ex.what(), stacktrace);
             stopFrame(FrameStop::Session, "onGameSessionLoaded");
+            endPreviousHolds();
         }
     }
 

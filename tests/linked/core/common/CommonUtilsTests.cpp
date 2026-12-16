@@ -65,6 +65,20 @@ TEST_CASE("CommonUtils: a config word is compared in lower case and without its 
     REQUIRE(common::normalizeConfigToken("").empty());
 }
 
+TEST_CASE("CommonUtils: the game's text in its code page becomes UTF-8 and back, plain text as it is")
+{
+    REQUIRE(common::ansiToUtf8("Combat test (_8B197FC5)") == "Combat test (_8B197FC5)");
+    REQUIRE(common::utf8ToAnsi("Combat test") == "Combat test");
+    REQUIRE(common::ansiToUtf8("").empty());
+
+    // any code page: what it can write comes back the same
+    const std::string pound = "\xC2\xA3";
+    const auto ansi = common::utf8ToAnsi(pound);
+    if (ansi != "?") {
+        REQUIRE(common::ansiToUtf8(ansi) == pound);
+    }
+}
+
 TEST_CASE("CommonUtils: a name is made safe for a Windows path")
 {
     // letters, digits, and these four are kept

@@ -1,6 +1,10 @@
 #pragma once
 
+#include <mutex>
 #include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include "core/config/ConfigBase.h"
 #include "core/modsconfig/ConfigPreviews.h"
@@ -124,6 +128,9 @@ namespace f4cf
         void onGameLoadedInner();
         void onGameSessionUnloadingInner();
         void onGameSessionLoadedInner();
+        void onGameSavingInner();
+        void finishSaves();
+        void endPreviousHolds();
         void setupCoSave() const;
         static void F4SEAPI onF4SECoSaveWrite(const F4SE::SerializationInterface* serialization);
         static void F4SEAPI onF4SECoSaveRead(const F4SE::SerializationInterface* serialization);
@@ -154,6 +161,11 @@ namespace f4cf
 
         // Game session can be initialized multiple times as it is fired on new game and save loaded events.
         virtual void onGameSessionLoaded() = 0;
+
+        // After each save the game made, the mod's own (game::saveGame), the player's or the game's, in the next frame before
+        // onFrameUpdate: the save's name as it was given to the save, in UTF-8, which for game::saveGame's is its file's.
+        virtual void onGameSaved(std::string_view /*saveName*/)
+        {}
 
         // Write the mod's per-save data as records of its co-save (Settings::coSaveId), inside the game's save.
         virtual void onCoSaveWrite(const game::CoSaveWriter& /*writer*/)
@@ -194,5 +206,9 @@ namespace f4cf
 
         // whether the mod's frame is stopped since the mod threw; game thread only
         FrameStop _frameStop = FrameStop::None;
+
+        // the names of the saves made since the last frame, for finishSaves; F4SE tells of one on the thread that saved
+        std::mutex _savedLock;
+        std::vector<std::string> _savedNames;
     };
 }

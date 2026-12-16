@@ -38,6 +38,34 @@ namespace
     }
 }
 
+namespace
+{
+    /**
+     * Text from one code page in another, through UTF-16; ASCII as it is.
+     */
+    std::string convertCodePage(const std::string_view text, const UINT from, const UINT to)
+    {
+        if (std::ranges::all_of(text, [](const char c) {
+                return static_cast<unsigned char>(c) < 0x80;
+            })) {
+            return std::string(text);
+        }
+        const int wideLength = MultiByteToWideChar(from, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
+        if (wideLength <= 0) {
+            return std::string(text);
+        }
+        std::wstring wide(static_cast<std::size_t>(wideLength), L'\0');
+        MultiByteToWideChar(from, 0, text.data(), static_cast<int>(text.size()), wide.data(), wideLength);
+        const int length = WideCharToMultiByte(to, 0, wide.data(), wideLength, nullptr, 0, nullptr, nullptr);
+        if (length <= 0) {
+            return std::string(text);
+        }
+        std::string converted(static_cast<std::size_t>(length), '\0');
+        WideCharToMultiByte(to, 0, wide.data(), wideLength, converted.data(), length, nullptr, nullptr);
+        return converted;
+    }
+}
+
 namespace f4cf::common
 {
     /**
@@ -59,6 +87,22 @@ namespace f4cf::common
             return std::tolower(c);
         });
         return s;
+    }
+
+    /**
+     * Text of the game's ANSI code page, as its console and its file names have it, in the framework's UTF-8.
+     */
+    std::string ansiToUtf8(const std::string_view text)
+    {
+        return convertCodePage(text, CP_ACP, CP_UTF8);
+    }
+
+    /**
+     * UTF-8 text in the game's ANSI code page, for a call of the game that takes it.
+     */
+    std::string utf8ToAnsi(const std::string_view text)
+    {
+        return convertCodePage(text, CP_UTF8, CP_ACP);
     }
 
     /**

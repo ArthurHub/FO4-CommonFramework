@@ -3,7 +3,7 @@
 #include <atomic>
 #include <mutex>
 
-#include <windows.h>
+#include "core/common/CommonUtils.h"
 
 namespace f4cf::game::console
 {
@@ -12,32 +12,6 @@ namespace f4cf::game::console
         ConsoleLines s_lines;
         std::atomic_bool s_installed = false;
         std::atomic_bool s_installFailed = false;
-
-        /**
-         * Text from one code page in another, through UTF-16; ASCII as it is. The console's text is in the game's ANSI
-         * code page, and the framework's text is UTF-8.
-         */
-        std::string convert(const std::string_view text, const UINT from, const UINT to)
-        {
-            if (std::ranges::all_of(text, [](const char c) {
-                    return static_cast<unsigned char>(c) < 0x80;
-                })) {
-                return std::string(text);
-            }
-            const int wideLength = MultiByteToWideChar(from, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-            if (wideLength <= 0) {
-                return std::string(text);
-            }
-            std::wstring wide(static_cast<std::size_t>(wideLength), L'\0');
-            MultiByteToWideChar(from, 0, text.data(), static_cast<int>(text.size()), wide.data(), wideLength);
-            const int length = WideCharToMultiByte(to, 0, wide.data(), wideLength, nullptr, 0, nullptr, nullptr);
-            if (length <= 0) {
-                return std::string(text);
-            }
-            std::string converted(static_cast<std::size_t>(length), '\0');
-            WideCharToMultiByte(to, 0, wide.data(), wideLength, converted.data(), length, nullptr, nullptr);
-            return converted;
-        }
     }
 
     /**
@@ -89,7 +63,7 @@ namespace f4cf::game::console
     {
         startCapture();
         const auto before = s_lines.lastNumber();
-        RE::Console::ExecuteCommand(convert(command, CP_UTF8, CP_ACP).c_str());
+        RE::Console::ExecuteCommand(common::utf8ToAnsi(command).c_str());
         return before;
     }
 
@@ -99,6 +73,6 @@ namespace f4cf::game::console
      */
     void internal::addPrinted(const std::string_view gameText)
     {
-        s_lines.add(convert(gameText, CP_ACP, CP_UTF8));
+        s_lines.add(common::ansiToUtf8(gameText));
     }
 }

@@ -40,8 +40,11 @@ add_executable(${PROJECT_NAME}_tests
   core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
   core/game/HeadingsTests.cpp
+  core/game/HeldSettingsTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
+  core/game/SaveHoldsTests.cpp
+  core/game/SaveNamesTests.cpp
   core/game/WeatherKindsTests.cpp
   core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
@@ -80,8 +83,11 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
   ${SOURCE_DIR}/core/game/Headings.cpp
+  ${SOURCE_DIR}/core/game/HeldSettings.cpp
   ${SOURCE_DIR}/core/game/PerkRanks.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
+  ${SOURCE_DIR}/core/game/SaveHolds.cpp
+  ${SOURCE_DIR}/core/game/SaveNames.cpp
   ${SOURCE_DIR}/core/game/WeatherKinds.cpp
   ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
@@ -142,6 +148,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp
+  linked/core/game/HeldGlobalsTests.cpp
   linked/core/game/HostilityTests.cpp
   linked/core/game/InventoryTests.cpp
   linked/core/game/ItemFactsTests.cpp

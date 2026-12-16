@@ -18,6 +18,8 @@ namespace f4cf::common
     bool hasNonWhitespaceText(std::string_view s);
     std::vector<std::string> splitTrimmed(const std::string& text, char separator);
     std::string normalizeConfigToken(std::string_view text);
+    std::string ansiToUtf8(std::string_view text);
+    std::string utf8ToAnsi(std::string_view text);
 
     // Resource related functions
     HMODULE ownModule();

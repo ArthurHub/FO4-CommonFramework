@@ -17,7 +17,7 @@ names each one's runtime.
 
 | File | What it has |
 |------|-------------|
-| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `isDead`, and `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
+| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`, `isSurvivalMode`... Other actors: `isDead`, and `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), a plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
@@ -55,6 +55,12 @@ names each one's runtime.
 | [`SphereStyle.h`](SphereStyle.h) | How a sphere visual looks (activation spheres, the vrui fingertip marker): a mesh, and the color, glow, falloff and texture set on its shader at runtime. The presets (`findSphereStylePreset`). |
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
+| [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
+| [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
+| [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
+| [`GameSettings.h`](GameSettings.h) | A game or INI setting's value by name: `getFloatSetting`, `getIntSetting`. |
+| [`SavedGames.h`](SavedGames.h) | The game's saves: `saveGame` by a name, `loadGame`, every save in the folder (`getSaveFiles`) and the character's ID in their names (`getPlayerId`) ([Saves](#saves)). |
+| [`SaveNames.h`](SaveNames.h) | A save's name and its file's: `cleanSaveName`, `saveFileName`, `saveNameOf`, `playerIdOf`. Plain std, unit tested. |
 | [`CoSave.h`](CoSave.h) | The mod's records in F4SE's co-save, which `ModBase` hands to `onCoSaveWrite` and `onCoSaveRead`: `CoSaveWriter` (`write`, `writeText`, `writeValue`), `CoSaveReader` (`next`, `resolveFormID`), `coSaveTag` ([Co-save](#co-save)). |
 | [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame ([Console](#console)). |
 | [`GameMenusHandler.h`](GameMenusHandler.h) | Menu open and close events, and `isVatsActive`, `isInScopeMenu`, `isFavoritesMenuOpen`. |
@@ -519,6 +525,94 @@ game::holdWeather(*storm);
 - **No engine call keeps a weather.** The override of `Sky::ForceWeather`, the console's `fw` with override, is cleared by the
   game in a few hours. `holdWeather` takes each change back before it shows; stop calling it and the climate goes on.
 - **A weather set to blend in during a blend waits** for that one: `getSkyWeather()->next` has it.
+
+## Changes for a while
+
+A mod that changes a global, a keyword on an actor or a weapon's data while something is on has changed what the next
+save keeps. A hold is such a change that no save has: a save made at any time has the values from before it, so a crash, or
+the mod removed, leaves nothing to clean up.
+
+```cpp
+#include "core/game/Forms.h"
+#include "core/game/HeldGlobals.h"
+#include "core/game/HeldSettings.h"
+#include "core/game/SaveHolds.h"
+
+// on: ChanceLegendary at 100, for more legendary enemies, and a higher jump
+const auto form = game::findForm("Fallout4.esm", 0x16556E);
+const auto chance = form ? form->As<RE::TESGlobal>() : nullptr;
+game::saveHolds().hold("legendary", game::HeldGlobals({ { chance, 100.0f } }).steps());
+game::heldSettings().hold("fJumpHeightMin", 300.0f);
+
+// off
+game::saveHolds().release("legendary");
+game::heldSettings().putBack("fJumpHeightMin");
+
+// any other change: how it is made and taken back, as a keyword on the player
+game::saveHolds().hold("noDamage", {
+    .apply = [keyword] {
+        const auto player = game::getLoadedPlayer();
+        if (!player || static_cast<RE::IKeywordFormBase&>(*player).HasKeyword(keyword)) {
+            return false; // not the mod's to take off again
+        }
+        player->AddKeyword(keyword);
+        return true;
+    },
+    .putBack = [keyword] {
+        if (const auto player = game::getLoadedPlayer()) {
+            player->RemoveKeyword(keyword);
+        }
+    } });
+```
+
+- **`ModBase` does the rest:** it takes each change back at F4SE's pre-save message, before the game writes, and makes it
+  again in the frame after the save. So holds need the frame hook (`Settings::setupMainGameLoop`): without it a change is
+  gone after the first save.
+- **A save is as clean as `putBack`:** what it leaves, the save has.
+- **A load ends every hold** once `onGameSessionLoaded` returns, as the game has the save's values then. A mod whose change
+  is to last makes the hold again in there. What a load does not set back, as a keyword on the player, whose reference
+  stays in memory, `putBack` takes off; where a load needs another rule, give `afterLoad`.
+- **One hold for one thing:** two on the same global put back each other's value.
+- **The value put back is the one from before,** over what a script or the console wrote to a held global meanwhile.
+- **Settings are in no save,** so `heldSettings()` has nothing to do at one, and a load does not put them back: a mod whose
+  change ends with the session calls `putBackAll()` in `onGameSessionLoaded`. Script mods such as Game Configuration Menu
+  write their own values at every load: a held setting is checked every half second and written again. What the game
+  computed from a setting is for `onPutBack`, as `refreshDerivedActorValue` for carry weight ([Actor values](#actor-values)).
+
+## Saves
+
+```cpp
+#include "core/game/SavedGames.h"
+
+// the press; the save is made on a later frame
+_save = game::saveGame("Before the fight"); // std::optional<game::NamedSave>
+_saveUntil = std::chrono::steady_clock::now() + 30s;
+
+// MyMod.cpp: ModBase calls it in the frame after each save, the player's and the game's too
+void MyMod::onGameSaved(const std::string_view saveName)
+{
+    if (_save && saveName == _save->file) {
+        game::showNotification("Saved as " + _save->name);
+        _save.reset();
+    }
+}
+
+// this character's saves
+const auto character = game::getPlayerId();
+for (const auto& file : game::getSaveFiles()) {
+    if (game::playerIdOf(file) == character) { /* game::loadGame(file) */ }
+}
+```
+
+- **A save may never come:** the game drops one behind a message box without a word, so wait with a time limit.
+- **A file's name carries the character:** the game reads the player ID after the name's first `-` or `_`, so `saveGame`
+  makes them spaces and adds the ID: "Before the fight (_8B197FC5)". A save made with the console's `save` and a name alone
+  has none.
+- **The saves folder** is the INI's `sLocalSavePath`, which Mod Organizer sets for a profile with its own saves: ask
+  `getSaveFiles`, don't look in `Saves`.
+- **A load** is the game's, on a later frame: after `loadGame` the session ends as at any load.
+- **To delete one,** `RE::BGSSaveLoadManager::DeleteSaveFile(file)` takes F4SE's co-save too. Not with a game menu open, as
+  the Load menu's list would keep it.
 
 ## Game thread
 

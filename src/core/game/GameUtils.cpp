@@ -220,6 +220,15 @@ namespace f4cf::game
     }
 
     /**
+     * Whether the loaded game is in Survival mode, by its difficulty.
+     */
+    bool isSurvivalMode()
+    {
+        const auto player = RE::PlayerCharacter::GetSingleton();
+        return player && player->GetDifficultyLevel() == RE::DIFFICULTY_LEVEL::kTrueSurvival;
+    }
+
+    /**
      * Check if movement from current position to target position is safe (no collisions).
      * Uses ray casting to detect obstacles in the movement path, so it is for a step through the loaded world, as a dash or
      * a teleport in sight. Whether the player can be moved at all now is getPlayerMoveBlock() (PlayerTravel.h).

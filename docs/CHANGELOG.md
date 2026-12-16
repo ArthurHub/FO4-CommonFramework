@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **FO4-CommonLib: a `BSPointerHandle` from its native value**: `explicit BSPointerHandle(native_handle_type)` turns
+  `native_handle()`, now `const`, back into a handle, for code that keeps a handle in plain data; `get()` still checks
+  the value's age.
+- **FO4-CommonLib: Havok ray picks tested on VR**: `bhkWorld::PickObject`, `bhkPickData` (its constructor,
+  `SetStartEnd`, `HasHit`, `GetHitFraction`) and `TESObjectCELL::GetbhkWorld`.
 - **A read on a worker**: `common::BackgroundRead<T>` reads a value once on a thread of its own, as an index of the
   load order's records too slow for a frame: its start copies on the game thread what only it may read, `get()` never
   waits and `wait()` does; `common::backgroundReadsFinished()` tells a view to ask again

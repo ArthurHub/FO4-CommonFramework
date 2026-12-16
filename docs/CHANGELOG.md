@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
+  that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
+  stay ([mod tests](mod-tests.md)).
 - **Changes no save keeps**: `core/game/SaveHolds.h` has `saveHolds().hold(name, steps)`, a change to something the game
   saves, as a keyword on an actor, which `ModBase` takes back before each save, makes again after it and ends at a load, so
   it is in no save, also after a crash or without the mod. `HeldGlobals.h` has the steps for globals. `HeldSettings.h` has

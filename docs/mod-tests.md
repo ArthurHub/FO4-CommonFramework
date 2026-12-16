@@ -25,7 +25,7 @@ own tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
 
 | Piece                                                     | What it is                                                                                      |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `F4CF::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`) |
+| `F4CF::test_main`                                   | The executable's `main`: Catch2's, with every test tagged by its file's name (`[#ConfigTests]`), and a crash printed, with no dialog |
 | `F4CF::test_no_game`                                | Sets `REL::NO_GAME` and a console logger, for a linked executable                               |
 | `F4CF::test_imgui`                                  | With the ImGui UI: the headers that draw a panel with no game ([below](#a-panel-with-no-game)) |
 | `F4CF::test_texts`                                  | The checks of a mod's texts files, for a linked executable ([below](#a-mods-texts))            |

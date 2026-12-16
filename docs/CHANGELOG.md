@@ -9,6 +9,16 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Actors**: `core/game/Placing.h` has `placeInWorld(object, position, heading)`, an NPC too, and `deleteReference`, which
+  takes it away for good. `Hostility.h` has `isHostileToPlayer(actor)`, `makePlayerEnemy(actor)`, whose `DelayedAttack`,
+  polled each frame, starts the attack of an NPC just placed, `makePlayerAlly(actor)`, and `makePeaceWithPlayer(actor)`
+  after the player hit it. `Factions.h` reads and sets how a faction treats the player, the marks of an enemy and the
+  expelled taken in; `Companions.h` has who is with the player; `NpcTemplates.h` what a leveled NPC will be; `Perks.h` the
+  player's rank of a perk; and `game::isDead(actor)` ([game README](../src/core/game/README.md#actors)).
+- **Actor values**: `core/game/ActorValues.h` sets one by what the job is about: `setCurrentActorValue` (health, action
+  points, radiation), `setActorValueThroughBase` (speed), `setPermanentModifier` (a bonus that does not grow with each
+  load), and `refreshDerivedActorValue` after a game setting it comes from changed. The README says which to use, and when
+  the engine's own ([game README](../src/core/game/README.md#actor-values)).
 - **Power armor**: `core/game/PowerArmor.h` has the frame an actor is in, the pieces worn by slot with their health, the
   condition and the charge, `repairPowerArmor(actor)`, broken pieces put on again too, and `refillPowerArmorCharge(actor)`;
   `findPowerArmorFrames(cell)`; and `placePowerArmor`, a frame in the world with the pieces and core it is given.

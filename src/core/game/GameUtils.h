@@ -28,6 +28,9 @@ namespace f4cf::game
     bool isInInternalCell();
     bool isMovementSafe(RE::PlayerCharacter* player, const RE::NiPoint3& currentPos, const RE::NiPoint3& targetPos);
 
+    // Other actors
+    bool isDead(const RE::Actor& actor);
+
     /**
      * Which engine entry point startCombat() uses. All three are verified working on VR 1.2.72; EnterCombat is
      * the default because it is the one the engine's own Papyrus SendAssaultAlarm calls. FO4-CommonLib's

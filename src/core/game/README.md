@@ -17,7 +17,7 @@ names each one's runtime.
 
 | File | What it has |
 |------|-------------|
-| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
+| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `isDead`, and `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), a plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
@@ -30,7 +30,13 @@ names each one's runtime.
 | [`ItemFacts.h`](ItemFacts.h) | What an item is by its record or its instance: `getWeaponAmmo` (its ammo, its magazine, and how many of the ammo fill one), `getDefaultMods` (the mods it comes with), `isNonPlayable`. |
 | [`PowerArmor.h`](PowerArmor.h) | Power armor, of the player or any actor: the frame it is in (`getWornPowerArmorFrame`), its pieces by slot (`getWornPowerArmor`), their condition, the charge, `repairPowerArmor`, `refillPowerArmorCharge`. The frames standing in a cell (`findPowerArmorFrames`), and `placePowerArmor`, one with the contents given ([Power armor](#power-armor)). |
 | [`PowerArmorSlots.h`](PowerArmorSlots.h) | The six slots, and a piece's slot and family by its keywords: `powerArmorSlotOfKeyword`, `powerArmorKeywordToken` (`dn_PowerArmor_T45` is `T45`). Plain std, unit tested. |
-| [`Placing.h`](Placing.h) | `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
+| [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
+| [`Hostility.h`](Hostility.h) | An actor and the player: `isHostileToPlayer`, `makePlayerEnemy` (with the `DelayedAttack` that starts its attack), `makePlayerAlly`, and `makePeaceWithPlayer`, after the player hit it ([Enemies and allies](#enemies-and-allies)). |
+| [`Factions.h`](Factions.h) | How a faction treats the player, and setting it: `getReactionToPlayer`, `setReactionToPlayer`. `joinOnlyFaction`: an actor in one faction alone ([Enemies and allies](#enemies-and-allies)). |
+| [`Companions.h`](Companions.h) | `getCompanions()`: the companion and Dogmeat with the player, of a mod that does not use the game's quest too. |
+| [`NpcTemplates.h`](NpcTemplates.h) | What an NPC's record takes from its template: whether it is leveled, and the race it will have (`getNpcTemplateFacts`), the factions it may have (`getNpcFactions`). Safe on a worker. |
+| [`ActorValues.h`](ActorValues.h) | Setting health, radiation, speed or a bonus: `setCurrentActorValue`, `setActorValueThroughBase`, `setPermanentModifier`, and `refreshDerivedActorValue` after a game setting changed ([Actor values](#actor-values)). |
+| [`Perks.h`](Perks.h) | The player's rank of a perk, read and set by its first rank's record: `getPerkRank`, `setPerkRank`, and the records of its ranks, `getPerkRanks`. A rank taken away is gone on a later frame. Its rules are in [`PerkRanks.h`](PerkRanks.h), plain std, unit tested. |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -291,7 +297,7 @@ if (_show && (_show->poll() || std::chrono::steady_clock::now() > _showUntil)) {
 ```
 
 - **A frame never shown is still there,** disabled, and the save keeps it, as it is persistent: after the time limit,
-  `Disable()` it and `SetWantsDelete(true)`.
+  `deleteReference` it.
 - **A piece's condition is kept twice** while it is worn: the stack's `getHealth()`, 0 to 1, which stays with the piece,
   and the actor value (`getPowerArmorConditionValue`), a percent. A change made to one is not one to the other;
   `repairPowerArmor` sets both.
@@ -300,6 +306,73 @@ if (_show && (_show->poll() || std::chrono::steady_clock::now() > _showUntil)) {
   steps out. Of a frame standing in the world it is the core's `getHealth()`, none for a full one.
 - **An actor in power armor wears the frame too,** as an armor with the pieces' keyword (`isPowerArmorPiece`) and no slot.
 - **A worn frame's reference is disabled,** so a check for a reference that is gone must spare `getWornPowerArmorFrame`.
+
+## Actors
+
+### Enemies and allies
+
+An NPC placed as the player's enemy attacks some frames later, once the game gave it its AI process:
+
+```cpp
+#include "core/game/Hostility.h"
+#include "core/game/Placing.h"
+
+// the press: keep the handle, to take the NPC away again
+_spawned = game::placeInWorld(*raider, position, heading);
+const auto reference = _spawned.get();
+if (const auto actor = reference ? reference->As<RE::Actor>() : nullptr) {
+    _attack = game::makePlayerEnemy(*actor); // std::optional<game::DelayedAttack>
+    _attackUntil = std::chrono::steady_clock::now() + 10s;
+}
+
+// onFrameUpdate, until it attacks
+if (_attack && (_attack->poll() || std::chrono::steady_clock::now() > _attackUntil)) {
+    _attack.reset();
+}
+
+// later
+if (const auto spawned = _spawned.get(); spawned && !spawned->IsDeleted()) {
+    game::deleteReference(*spawned);
+}
+```
+
+- **A form ID is no way to keep a placed reference:** the game gives it to another once the first is deleted. The handle
+  finds only the one placed.
+- **A Unique NPC** (`TESNPC::IsUnique`) has its factions on its record, which every reference of it shares and the save
+  keeps, so `makePlayerEnemy`, `makePlayerAlly` and `joinOnlyFaction` leave it as it is and say so.
+- **Joining a faction is not enough:** the game goes by the friendliest relation of two actors' factions, so an actor made
+  an enemy must leave its own. `getNpcFactions` finds them through the templates of a leveled NPC.
+- **An actor the player hit stays hostile** after its combat is stopped: by its anger, and by its crime faction, which a
+  companion has of its own. `makePeaceWithPlayer` undoes all three; then ask `isHostileToPlayer` for some frames.
+- **A faction's reaction is not all:** one that holds the player an enemy, or expelled them, treats them as an enemy
+  whatever its reaction. `getReactionToPlayer` and `setReactionToPlayer` take the marks in.
+
+### Actor values
+
+A value is its base with three modifiers added: permanent, temporary (what effects as chems add while they last) and
+damage. `GetActorValue` is all of it, what the value is now; `GetPermanentActorValue` is the base and the permanent one,
+the maximum of health or action points. All of it is the game's to save. Which call to use:
+
+| To | Use |
+|----|-----|
+| Set health, action points, radiation or a limb's condition to a number | `setCurrentActorValue(actor, value, target)` ([`ActorValues.h`](ActorValues.h)), no higher than its maximum |
+| Set what the player's level-up sets, as a SPECIAL, or the maximum of a value | `actor.SetBaseActorValue(value, number)`, the engine's own, as the console's `setav` |
+| Have a value be a number now, whatever perks and chems add, as movement speed | `setActorValueThroughBase(actor, value, target)` |
+| Give a lasting bonus, as 50 more carry weight | `setPermanentModifier(actor, value, 50.0f)`: set, not added, so once a load is no harm |
+| Have a changed game setting count, as carry weight's `fAVDCarryWeightBase` | `refreshDerivedActorValue(actor, value)` |
+| Heal all, the limbs too | radiation to 0 first, as it lowers how far health goes, then `actor.RestoreFullHealthAndConditions()` |
+
+```cpp
+#include "core/game/ActorValues.h"
+
+const auto& values = *RE::ActorValue::GetSingleton();
+game::setCurrentActorValue(*player, *values.rads, 0.0f);
+game::setCurrentActorValue(*player, *values.health, player->GetPermanentActorValue(*values.health) * 0.5f);
+```
+
+- **`SetActorValue` sets the base,** as Papyrus `SetValue` does: on health it changes the maximum, not the health.
+- **Radiation counts up** as damage from a maximum of 0: `RestoreActorValue` does not raise it, `setCurrentActorValue` does.
+- **A worn power armor piece's condition** has its maximum lowered by a hit: `repairPowerArmor` is for that.
 
 ## Game thread
 

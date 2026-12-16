@@ -1,6 +1,7 @@
 #include "PowerArmor.h"
 
 #include "Equipping.h"
+#include "Placing.h"
 
 namespace
 {
@@ -301,16 +302,12 @@ namespace f4cf::game
      */
     RE::ObjectRefHandle placePowerArmor(const RE::NiPoint3& position, const float heading, const std::vector<RE::TESBoundObject*>& contents)
     {
-        const auto player = RE::PlayerCharacter::GetSingleton();
         const auto furniture = RE::TESForm::GetFormByID<RE::TESFurniture>(POWER_ARMOR_FRAME_FORM_ID);
-        if (!player || !player->GetParentCell() || !furniture) {
+        if (!furniture) {
             return {};
         }
-        auto at = position;
-        RE::NiPoint3 angle(0.0f, 0.0f, heading);
-        // as the console's placeatme places it
-        const auto handle = RE::ScriptUtil::PlaceAtMeFunctionBase(player, furniture, 1, at, angle, 1.0f, true, false);
-        const auto frame = handle.get();
+        const auto handle = placeInWorld(*furniture, position, heading, true);
+        const auto frame = handle ? handle.get() : RE::NiPointer<RE::TESObjectREFR>();
         if (!frame) {
             return {};
         }

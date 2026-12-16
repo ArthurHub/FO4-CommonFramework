@@ -263,6 +263,15 @@ namespace f4cf::game
     }
 
     /**
+     * Whether an actor is dead or dying, by its life state; not one only down, as a companion or an essential NPC.
+     */
+    bool isDead(const RE::Actor& actor)
+    {
+        const auto life = actor.GetLifeState();
+        return life == RE::LIFE_STATE::kDying || life == RE::LIFE_STATE::kDead;
+    }
+
+    /**
      * Put `actor` into combat with `target`, right now. Note this creates hostility where there was none — an
      * actor with no reason to fight the target will fight it anyway, permanently — so callers should establish
      * that the two are already enemies before reaching for this.

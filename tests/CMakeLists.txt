@@ -38,6 +38,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/FormIdsTests.cpp
   core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
+  core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
   core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
@@ -74,6 +75,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/game/PerkRanks.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
   ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
@@ -134,8 +136,11 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp
+  linked/core/game/HostilityTests.cpp
   linked/core/game/InventoryTests.cpp
   linked/core/game/ItemFactsTests.cpp
+  linked/core/game/NpcTemplatesTests.cpp
+  linked/core/game/PerksTests.cpp
   linked/core/game/PowerArmorTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/CjkFontsTests.cpp

@@ -168,22 +168,12 @@ namespace f4cf::game
     }
 
     /**
-     * Get the game name of the equipped weapon.
-     * Slower than the other and can return throwable name when no proper weapon is equipped.
+     * Whether an armor's record has a keyword, by the keyword's form ID; false for no armor. Any other form's
+     * BGSKeywordForm has HasKeywordID itself.
      */
     bool hasKeyword(const RE::TESObjectARMO* armor, const std::uint32_t keywordFormId)
     {
-        if (!armor) {
-            return false;
-        }
-        for (std::uint32_t i = 0; i < armor->numKeywords; i++) {
-            if (armor->keywords[i]) {
-                if (armor->keywords[i]->formID == keywordFormId) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return armor && armor->HasKeywordID(keywordFormId);
     }
 
     bool isJumpingOrInAir()

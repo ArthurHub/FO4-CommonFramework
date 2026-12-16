@@ -12,13 +12,22 @@ namespace f4cf::game
     }
 
     /**
+     * The player once its 3D is loaded, and its nodes with it, else null: at the main menu and while a game loads. The
+     * player exists then too, with nothing of a game in it, so a mod that reads or changes it asks for it here.
+     */
+    inline RE::PlayerCharacter* getLoadedPlayer()
+    {
+        const auto player = getPlayer();
+        return player && player->loadedData ? player : nullptr;
+    }
+
+    /**
      * Whether the player's 3D is loaded, and its nodes with it: false at the main menu and while a game loads. A mod's
      * onFrameUpdate runs on every frame, these too, so it checks this before it reads the player.
      */
     inline bool isPlayerLoaded()
     {
-        const auto player = getPlayer();
-        return player && player->loadedData;
+        return getLoadedPlayer() != nullptr;
     }
 
     inline RE::NiNode* getWorldRootNode()

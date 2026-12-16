@@ -41,24 +41,6 @@ namespace
     }
 
     /**
-     * True if any of the form's keywords has an editor ID containing `needleLower` (case-insensitive substring).
-     * Keyword editor IDs are retained at runtime (BGSKeyword::formEditorID), so this is reliable for base game and mods.
-     */
-    bool hasKeywordContaining(const RE::BGSKeywordForm* kwForm, const std::string& needleLower)
-    {
-        bool found = false;
-        kwForm->ForEachKeyword([&](const RE::BGSKeyword* kw) {
-            const char* edid = kw ? kw->formEditorID.c_str() : nullptr;
-            if (edid && f4cf::common::str_tolower(edid).find(needleLower) != std::string::npos) {
-                found = true;
-                return RE::BSContainer::ForEachResult::kStop;
-            }
-            return RE::BSContainer::ForEachResult::kContinue;
-        });
-        return found;
-    }
-
-    /**
      * Comma-joined list of the form's keyword editor IDs for the print mode, e.g. " kw:WeaponTypeLaser,...".
      * Empty when the form has no named keywords.
      */
@@ -165,7 +147,7 @@ namespace
                 continue;
             }
             const auto* keywordForm = static_cast<const RE::BGSKeywordForm*>(form);
-            if (!keywordLower.empty() && !hasKeywordContaining(keywordForm, keywordLower)) {
+            if (!keywordLower.empty() && !keywordForm->ContainsKeywordString(keywordLower)) {
                 continue;
             }
             if (printOnly) {

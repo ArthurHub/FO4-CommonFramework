@@ -19,7 +19,10 @@ names each one's runtime.
 |------|-------------|
 | [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
-| [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
+| [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), a plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
+| [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
+| [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
+| [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
 | [`Skelly.h`](../../vr/game/Skelly.h) | `Skelly`: a bone's world transform by name, from the player's `RE::BSFlattenedBoneTree`, and a hand's index fingertip. The bone names are `RE::SkeletonBones`. |
@@ -79,6 +82,31 @@ adds accessors such as `getPrimaryWandNode()`:
 ```cpp
 RE::NiNode* hmd = getVRPlayerNodes()->hmdNode;
 ```
+
+## Forms
+
+A form ID changes with the load order, so a config, a list or a file keeps a form as its plugin's file name and its ID
+within that plugin:
+
+```cpp
+#include "core/game/Forms.h"
+
+if (const auto kept = game::getPluginForm(*weapon)) { // none for a form made as the game runs
+    save(kept->plugin, kept->localId);                // "Fallout4.esm", 0x4822, the 10mm pistol
+}
+// another session, another load order: null where the plugin or the form is gone
+const auto form = game::findForm("Fallout4.esm", 0x4822);
+const auto name = form ? game::getFormName(*form) : std::string();
+```
+
+- **The plugin that defines a form** is found by the form ID's index (`findPluginOf`), not `TESForm::GetFile(0)`, which
+  for a placed reference can be a plugin that edits it. A record a plugin adds under its master's index is the master's.
+- **Light plugins** (FE, a 12-bit index) work on flat, and on VR where FalloutVRESL adds them.
+- **Once the game's data is loaded** (`onGameLoaded` on): before, plugins have no index. Then any thread may ask, as a
+  `common::BackgroundRead` over the load order.
+- **Names are not UTF-8 in the game.** An English plugin's texts are Windows-1252, a translated one's often UTF-8. ImGui
+  draws, and JSON takes, only UTF-8: a name goes through `getFormName`, any other text of the game's data through
+  `gameTextToUtf8`.
 
 ## Game thread
 

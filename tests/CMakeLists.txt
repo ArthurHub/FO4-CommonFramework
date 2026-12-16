@@ -34,6 +34,8 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/CanvasWindowLogicTests.cpp
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/ConsoleLinesTests.cpp
+  core/game/FormIdsTests.cpp
+  core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
   core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
@@ -68,6 +70,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/CanvasWindowLogic.cpp
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
+  ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
   ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp

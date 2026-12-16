@@ -8,8 +8,7 @@ namespace f4cf::game
 {
     /**
      * Which copy a change takes of an equipped stack of more than one, as it changes one and splits it off: the one held or
-     * worn, or a spare. The engine gives a spare it splits off the stack's equipped flags and clears them on neither, so
-     * after Spare both stacks read as isEquipped(), where the actor has one equipped. A stack not equipped has only spares.
+     * worn, or a spare, which is then a stack of its own, not equipped. A stack not equipped has only spares.
      */
     enum class StackCopy
     {

@@ -5,6 +5,7 @@
 
 #include "Forms.h"
 #include "GameText.h"
+#include "SpareWrite.h"
 
 namespace
 {
@@ -174,15 +175,19 @@ namespace f4cf::game
 
     /**
      * Gives one copy of a stack a custom name, as the workbench's rename does (BGSInventoryItem::WriteTextExtra, vtable
-     * 1392075), unless a message or a quest names it. A stack of more than one has the copy split off it: take the stacks
-     * again after, whose getName() tells whether it took. Split off an equipped stack, the copy reads as isEquipped() too,
-     * as the engine copies the flags (so does the game's own rename). The game gets the text as it is. Game thread only.
+     * 1392075), unless a message or a quest names it. A stack of more than one has the copy split off it, not equipped: take
+     * the stacks again after, whose getName() tells whether it took. The game gets the text as it is. Game thread only.
      */
     void renameStack(RE::TESObjectREFR& reference, const InventoryStack& stack, const std::string& name)
     {
         RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.index);
         RE::BGSInventoryItem::WriteTextExtra write(name.c_str());
-        reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, write);
+        if (stack.isEquipped() && stack.count > 1) {
+            SpareWrite spare(write);
+            reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, spare);
+        } else {
+            reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, write);
+        }
     }
 
     /**

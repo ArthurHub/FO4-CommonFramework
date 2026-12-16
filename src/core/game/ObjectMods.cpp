@@ -4,6 +4,7 @@
 #include <functional>
 
 #include "Equipping.h"
+#include "SpareWrite.h"
 
 namespace
 {
@@ -66,13 +67,19 @@ namespace
         }
 
         const bool equipped = stack.isEquipped() && copy == StackCopy::Equipped;
+        const bool spareOfEquipped = stack.isEquipped() && copy == StackCopy::Spare && stack.count > 1;
         bool success = true;
         RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.index);
         RE::BGSInventoryItem::ModifyModDataFunctor write(&mod, attach ? 0 : static_cast<std::int8_t>(-1), attach, &success);
         // BGSInventoryItem::WriteStackData (224388, VR 0x1B0690) copies the stack's flags to the copy it splits off, and only
         // with this takes the equipped ones off the stack left; it does not read it for a single copy, which it does not split
         write.transferEquippedToSplitStack = equipped && stack.count > 1;
-        reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, write);
+        if (spareOfEquipped) {
+            game::SpareWrite spare(write);
+            reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, spare);
+        } else {
+            reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, write);
+        }
 
         // a removal's success is the count of live mods before above the count of every mod after, which dead mods, counted
         // after only, make false

@@ -269,11 +269,10 @@ if (_redraw) {
   frame: take the stacks again until the item's `isEquipped()`, with a time limit.
 - **One copy changes:** a mod or a name on a stack of more than one splits a copy off it. Of an equipped stack, a mod goes
   on the equipped copy, or with `StackCopy::Spare` on another; a name goes on another.
-- **A spare split off an equipped stack reads as equipped too:** the engine copies the stack's equipped flags to it, so
-  after `StackCopy::Spare` or `renameStack` on an equipped stack of more than one, two stacks are `isEquipped()` with one
-  copy held, and `reequipItem` may take the wrong one. Don't take the first equipped stack for the held one after that:
-  `getHeldWeapon` reads the game's own list.
-  An item just added joins an equipped stack of the same build, so a change to it is such a split.
+- **An equipped stack may not be the held one:** the engine gives a copy it splits off an equipped stack the equipped mark
+  too. `StackCopy::Spare` and `renameStack` take it off, the game's own rename does not, and then two stacks are
+  `isEquipped()` with one copy held. Ask `getHeldWeapon`, which reads the game's own list.
+- **An item just added joins an equipped stack** of the same build, so a change to it alone is one to a spare.
 - **Holstered on VR:** a re-equip, the game's own too, at times leaves the weapon holstered, the hand empty until the
   trigger draws it, and the engine ignores a draw asked too soon. `WeaponRedraw` asks until it takes.
 - **Dead mods:** the engine removes the wrong mod of a stack where a dead one comes before it, so `attachMod` and

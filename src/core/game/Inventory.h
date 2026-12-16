@@ -28,8 +28,7 @@ namespace f4cf::game
 
         /**
          * Whether the game marks it as held or worn: the whole stack, where one copy of several is. More than one stack of an
-         * item can have the mark, with one copy equipped, as a copy split off an equipped stack can keep it (renameStack(),
-         * StackCopy::Spare in ObjectMods.h).
+         * item can have the mark, with one copy equipped: the game's own rename of one of several leaves it on both.
          */
         [[nodiscard]] bool isEquipped() const
         {

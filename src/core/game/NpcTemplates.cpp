@@ -1,6 +1,7 @@
 #include "NpcTemplates.h"
 
 #include <algorithm>
+#include <bit>
 
 namespace
 {
@@ -8,6 +9,21 @@ namespace
 
     // a template chain is followed this deep at most, as a mod's chain may loop
     constexpr int MAX_TEMPLATE_DEPTH = 16;
+
+    /**
+     * The template an NPC takes a part from, as the engine's TESActorBaseData::GetTemplateForm (VR 0x14014F4C0) finds it:
+     * none where the part's use flag is off, else the part's own template (templateForms, the record's TPTA, 13 slots by the
+     * flag's bit, from SetTemplateForm at VR 0x14014F520) where it has one, else baseTemplateForm (TPLT).
+     */
+    const RE::TESForm* templateFor(const RE::TESNPC& npc, const UseFlag part)
+    {
+        if (!npc.actorData.templateUseFlags.all(part)) {
+            return nullptr;
+        }
+        const auto slot = std::countr_zero(static_cast<unsigned>(part));
+        const auto own = npc.templateForms ? npc.templateForms[slot] : nullptr;
+        return own ? own : npc.baseTemplateForm;
+    }
 
     /**
      * A template form as an NPC: itself, or a leveled list's first NPC, lists followed into lists.
@@ -57,34 +73,41 @@ namespace
                 factions.push_back(rank.faction);
             }
         }
-        if (npc->actorData.templateUseFlags.all(UseFlag::kFactions)) {
-            collectFactions(npc->baseTemplateForm, factions, visited, depth + 1);
-        }
+        collectFactions(templateFor(*npc, UseFlag::kFactions), factions, visited, depth + 1);
     }
 }
 
 namespace f4cf::game
 {
     /**
-     * Whether an NPC is leveled, and its race: the record's own, or its template's while each record of the chain takes its
-     * traits from the next, as the record's own race is then not the one the actor has.
+     * Whether an NPC is leveled, and its race: the record's own, or that of the template it takes its traits from, followed
+     * while each record takes them from the next, as the record's own race is then not the one the actor has. A record may
+     * take its traits from another template than the rest (a ghoul of a human's list): it is leveled where either chain
+     * reaches a leveled list.
      */
     NpcTemplateFacts getNpcTemplateFacts(const RE::TESNPC& npc)
     {
         NpcTemplateFacts facts{ .race = npc.formRace };
-        bool traitsFromTemplate = true;
         const RE::TESNPC* current = &npc;
         for (int depth = 0; depth < MAX_TEMPLATE_DEPTH && current; ++depth) {
+            const auto next = templateFor(*current, UseFlag::kTraits);
+            if (!next) {
+                break;
+            }
+            facts.leveled = facts.leveled || next->Is(RE::ENUM_FORM_ID::kLVLN);
+            current = firstNpcOf(next);
+            if (current && current->formRace) {
+                facts.race = current->formRace;
+            }
+        }
+        current = &npc;
+        for (int depth = 0; depth < MAX_TEMPLATE_DEPTH && current && !facts.leveled; ++depth) {
             const auto next = current->baseTemplateForm;
             if (!next || current->actorData.templateUseFlags.underlying() == 0) {
                 break;
             }
-            traitsFromTemplate = traitsFromTemplate && current->actorData.templateUseFlags.all(UseFlag::kTraits);
-            facts.leveled = facts.leveled || next->Is(RE::ENUM_FORM_ID::kLVLN);
+            facts.leveled = next->Is(RE::ENUM_FORM_ID::kLVLN);
             current = firstNpcOf(next);
-            if (current && traitsFromTemplate && current->formRace) {
-                facts.race = current->formRace;
-            }
         }
         return facts;
     }

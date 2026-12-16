@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
+#include <bit>
 #include <cstring>
 
 #include "ZeroedObject.h"
@@ -15,7 +16,8 @@ namespace
 {
     /**
      * An NPC's record, with no template and no factions. Its factions are up to 4 in memory of the test's own, put in the
-     * record's array as they lie in it (the data at 00, the size at 10): adding to a BSTArray asks the game for memory.
+     * record's array as they lie in it (the data at 00, the size at 10): adding to a BSTArray asks the game for memory. Its
+     * templates by part are the test's own 13 slots, as the game allocates them.
      */
     class TestNpc
     {
@@ -37,6 +39,16 @@ namespace
             get().actorData.templateUseFlags.set(flag);
         }
 
+        /**
+         * Takes a part from a template of its own, in the part's slot of templateForms, beside baseTemplateForm.
+         */
+        void usePartTemplate(RE::TESForm& form, const UseFlag part)
+        {
+            get().templateForms = _templates.data();
+            _templates.at(static_cast<std::size_t>(std::countr_zero(static_cast<unsigned>(part)))) = &form;
+            get().actorData.templateUseFlags.set(part);
+        }
+
         void addFaction(RE::TESFaction& faction)
         {
             _factions.at(_factionCount++).faction = &faction;
@@ -50,6 +62,7 @@ namespace
         ZeroedObject<RE::TESNPC> _npc;
         std::array<RE::FACTION_RANK, 4> _factions{};
         std::uint32_t _factionCount = 0;
+        std::array<RE::TESForm*, 13> _templates{};
     };
 
     /**
@@ -123,6 +136,41 @@ TEST_CASE("NpcTemplates: the race is the template's only while every record take
     REQUIRE(getNpcTemplateFacts(statsOnly.get()).race == &human.get());
 }
 
+TEST_CASE("NpcTemplates: the race is that of the template the record takes its traits from, where it has one of its own")
+{
+    ZeroedObject<RE::TESRace> human;
+    ZeroedObject<RE::TESRace> ghoul;
+    TestNpc ghoulVariant(&ghoul.get());
+    TestNpc humanVariant(&human.get());
+    TestList ghouls({ &ghoulVariant.get() });
+    TestNpc npc(&human.get());
+    npc.useTemplate(humanVariant.get(), UseFlag::kStats);
+    npc.usePartTemplate(ghouls.list(), UseFlag::kTraits);
+
+    const auto facts = getNpcTemplateFacts(npc.get());
+
+    REQUIRE(facts.race == &ghoul.get());
+    REQUIRE(facts.leveled);
+}
+
+TEST_CASE("NpcTemplates: a part with no template of its own takes the record's template, and one not used none")
+{
+    ZeroedObject<RE::TESRace> human;
+    ZeroedObject<RE::TESRace> synth;
+    ZeroedObject<RE::TESRace> ghoul;
+    TestNpc base(&synth.get());
+    TestNpc unused(&ghoul.get());
+    TestNpc npc(&human.get());
+    npc.useTemplate(base.get(), UseFlag::kTraits);
+    npc.usePartTemplate(unused.get(), UseFlag::kStats);
+    REQUIRE(getNpcTemplateFacts(npc.get()).race == &synth.get());
+
+    TestNpc statsOnly(&human.get());
+    statsOnly.usePartTemplate(base.get(), UseFlag::kStats);
+    statsOnly.get().templateForms[0] = &unused.get();
+    REQUIRE(getNpcTemplateFacts(statsOnly.get()).race == &human.get());
+}
+
 TEST_CASE("NpcTemplates: a template none of whose parts is used is not followed")
 {
     ZeroedObject<RE::TESRace> human;
@@ -165,6 +213,22 @@ TEST_CASE("NpcTemplates: the factions are the record's own, the template's only 
 
     npc.useTemplate(source.get(), UseFlag::kFactions);
     REQUIRE(getNpcFactions(npc.get()) == std::vector<RE::TESFaction*>{ &own.get(), &given.get() });
+}
+
+TEST_CASE("NpcTemplates: the factions are those of the template the record takes them from, where it has one of its own")
+{
+    ZeroedObject<RE::TESFaction> settlers;
+    ZeroedObject<RE::TESFaction> triggermen;
+    TestNpc base;
+    base.addFaction(settlers.get());
+    TestNpc gang;
+    gang.addFaction(triggermen.get());
+    TestList gangs({ &gang.get() });
+    TestNpc npc;
+    npc.useTemplate(base.get(), UseFlag::kTraits);
+    npc.usePartTemplate(gangs.list(), UseFlag::kFactions);
+
+    REQUIRE(getNpcFactions(npc.get()) == std::vector<RE::TESFaction*>{ &triggermen.get() });
 }
 
 TEST_CASE("NpcTemplates: a leveled list gives the factions of every NPC of it, each once")

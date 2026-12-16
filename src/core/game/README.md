@@ -45,6 +45,7 @@ names each one's runtime.
 | [`NpcTemplates.h`](NpcTemplates.h) | What an NPC's record takes from its templates: whether it is leveled, and the race it will have (`getNpcTemplateFacts`), the factions it may have (`getNpcFactions`), each part from its own template where the record has one (`templateForms`), else the record's template. Safe on a worker. |
 | [`ActorValues.h`](ActorValues.h) | The most health or action points fill to, `getMaxActorValue`. Setting health, radiation, speed or a bonus: `setCurrentActorValue`, `setActorValueThroughBase`, `setPermanentModifier`, and `refreshDerivedActorValue` after a game setting changed ([Actor values](#actor-values)). |
 | [`Perks.h`](Perks.h) | The player's rank of a perk, read and set by its first rank's record: `getPerkRank`, `setPerkRank`, and the records of its ranks, `getPerkRanks`. A rank taken away is gone on a later frame. Its rules are in [`PerkRanks.h`](PerkRanks.h), plain std, unit tested. |
+| [`PerkEntryPoints.h`](PerkEntryPoints.h) | `BGSEntryPoint::HandleEntryPoint`, which every perk entry point goes through: one hook for the DLL, chained with other plugins', which calls a mod's handler of an entry point with the call, the perk owner and the result the perks gave, which it may change (`setPerkEntryPointHandler`); the engine's table of entry points (`getPerkEntryPointInfo`) ([Perk entry points](#perk-entry-points)). |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -687,6 +688,56 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
   logged, sampled. The last unsubscribe drops those waiting.
 - **Work on the worker, in the event,** as pairing a hit with an engine call the game makes next on the same thread,
   needs a sink of the mod's own: the delivery comes a frame later on another thread.
+
+## Perk entry points
+
+Every perk entry point goes through `BGSEntryPoint::HandleEntryPoint`, the player's and any actor's: a mod changes what
+the perks give, as a weapon's spread or a chem's duration, with a handler of the entry point, without a perk of its own.
+
+```cpp
+#include "core/game/PerkEntryPoints.h"
+
+// onGameLoaded: finds the function, and installs the hook now where only the game's load is safe for it
+game::preparePerkEntryPointHook();
+
+// a feature turned on, on the game thread: the hook goes in at its first use where it can
+if (!game::installPerkEntryPointHook()) {
+    logger::warn("No perk entry points: {}", game::getPerkEntryPointHookState().failure);
+    return;
+}
+game::setPerkEntryPointHandler("MyMod.noSpread", RE::BGSEntryPoint::ENTRY_POINT::kModConeOfFireMult, [](game::PerkEntryPointCall& call) {
+    if (call.result && call.owner == RE::PlayerCharacter::GetSingleton()) {
+        *call.result = 0.0f;
+    }
+});
+// turned off
+game::removePerkEntryPointHandler("MyMod.noSpread", RE::BGSEntryPoint::ENTRY_POINT::kModConeOfFireMult);
+```
+
+- **One hook for the DLL**, on the function's start ([`common::writeFunctionStartHook`](../common/README.md#hooking-a-functions-start)),
+  chained with other plugins' hooks of it: a second framework mod's chains onto the first's. It is never removed; an
+  entry point with no handler costs it one flag.
+- **When it goes in:** `preparePerkEntryPointHook` in `onGameLoaded`. VR and flat 1.10.163 have 5 int3 bytes before the
+  function: the hook waits for the first `installPerkEntryPointHook`, a hot patch while the game runs, or a chain onto
+  one. Flat 1.10.984 and 1.11.240 have none: it goes in at once, while no other thread runs the function, and
+  `installPerkEntryPointHook` only answers whether it did. `getPerkEntryPointHookState()` tells why it cannot go in now
+  (`whyNot`, for a row's check), why the last try failed, the DLL it chained onto, and whether its jump is still
+  there (`place`: covered by a hook written after it, or gone).
+- **Handlers run on the thread that calls the function**, the game thread or a worker (detection, AI), many times a
+  frame, after the perks gave their results: quick, reading only what is safe there, the mod's own state in atomics,
+  changing only the call's result. One that throws is logged, sampled, and the call goes on. Handlers of an entry point
+  run in the order first set; a key replaces the same key's handler. A handler may set or remove handlers.
+- **The call:** `owner` may be null. `arguments` are the 6 past the owner, as the caller passed them: its other filter
+  arguments, then its results. A filter argument points to a pointer to its form: `getPerkEntryPointForm(argument)`,
+  null where it is no form. `result` is the first result where the entry point's is one float, null otherwise;
+  `resultBefore` its value before the perks ran, `readResult()` now, read guarded. `caller` is the address the call
+  returns to, in the code that reads the result.
+- **The table:** `getPerkEntryPointInfo(entryPoint)` has an entry point's name, filter arguments (the owner first), value
+  type, results and the first result's place in `arguments` (-1 where none fits). None until the table is found, its
+  name checked: by the install or a state's check.
+- **A result the game keeps:** some entry points are read at a moment and kept, as the aim model's cone of fire as a
+  weapon is equipped and the VATS criticals stored as the player's perk entries change: a changed result shows at the
+  next such moment.
 
 ## Co-save
 

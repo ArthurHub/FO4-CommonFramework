@@ -13,7 +13,10 @@ namespace f4cf::common
         constexpr std::size_t CALL_REL32_LENGTH = 5;
         // the jump a call lands on in the trampoline: jmp qword ptr [rip+0] and the address
         constexpr std::size_t TRAMPOLINE_JUMP_SIZE = 14;
+    }
 
+    namespace detail
+    {
         /**
          * Whether the game executable's image contains the address. REL::Module exposes the base but
          * not the size, so the size comes from the image's own PE headers.
@@ -41,6 +44,9 @@ namespace f4cf::common
             return info.State == MEM_COMMIT && (info.Protect & EXECUTABLE) != 0 && address + length <= regionEnd;
         }
     }
+
+    using detail::isExecutableMemory;
+    using detail::isInsideGameImage;
 
     /**
      * Say whether a 5-byte call site still calls the function, or has been hooked by another plugin,

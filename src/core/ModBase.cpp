@@ -199,8 +199,9 @@ namespace f4cf
             }
 
             // the mod's hooks' and the framework's: the main loop, the overlays' player-space pass, the scene depth capture
-            // and the console capture take a 14-byte jump each, a mod using them or not
-            constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 64;
+            // and the console capture take a 14-byte jump each, a mod using them or not; the perk entry-point hook, where a
+            // mod installs it, a thunk of HandleEntryPoint's 15-byte start and two 14-byte jumps
+            constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 128;
             F4SE::AllocTrampoline(_settings.trampolineAllocationSize + FRAMEWORK_TRAMPOLINE_SIZE);
 
             // the frame runs the game-thread queue, so it takes tasks from here on, the mod's onModLoaded's too; a hook

@@ -105,7 +105,8 @@ Most bugs here come from the wrong **thread** or a **lifetime** that ends too so
   `ModBase::getName()`. A C-ABI slot newer than the first version needs a `GetBuildNumber()` check.
 - **Hot-path logging** uses the sampled loggers (`logger::sampleWarn(5000, ...)`) with constant formats; an argument
   that builds a string goes under `logger::isDebugEnabled()`.
-- **Hooks:** a call hook goes through `common::writeCallHook`, which chains onto another plugin's hook of the call. A
+- **Hooks:** a call hook goes through `common::writeCallHook`, which chains onto another plugin's hook of the call; a
+  function's start through `common::writeFunctionStartHook`, which chains onto another plugin's jump there. A
   new framework hook raises `FRAMEWORK_TRAMPOLINE_SIZE` in `ModBase.cpp`, leaving the mod's `trampolineAllocationSize` alone.
 - **Overlay or depth behavior that changes between runs** may come from the mod set (an upscaler, another overlay
   mod): check the plugins the run loaded first ([scene-depth-occlusion.md](docs/tech/scene-depth-occlusion.md#exit-criterion)).

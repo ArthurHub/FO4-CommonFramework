@@ -20,6 +20,7 @@ endif()
 
 add_executable(${PROJECT_NAME}_tests
   core/common/BackgroundReadTests.cpp
+  core/common/HookBytesTests.cpp
   core/common/LineBreaksTests.cpp
   core/common/TomlEditorTests.cpp
   core/common/StringsTests.cpp
@@ -67,6 +68,7 @@ add_executable(${PROJECT_NAME}_tests
   core/input/KeyComboTests.cpp
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
+  ${SOURCE_DIR}/core/common/HookBytes.cpp
   ${SOURCE_DIR}/core/common/LineBreaks.cpp
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
   ${SOURCE_DIR}/core/common/Strings.cpp

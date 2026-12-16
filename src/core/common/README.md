@@ -20,6 +20,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)` — where a line of UTF-8 text may break: after its spaces, and between Chinese and Japanese characters, which write none, with kinsoku keeping a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end; Korean breaks at spaces. `isCjk`, the scripts the search matches inside a word. Plain std, unit tested. |
 | [`Texts.h`](Texts.h) | `Texts` — the texts the player sees of the mod and of the framework in the language loaded, which exist once: `common::text(key)`, `common::formatText(key, args...)`. See [A mod's texts](#a-mods-texts). |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
+| [`FunctionStartHook.h`](FunctionStartHook.h) | `writeFunctionStartHook` — detours a function at its start, hot patched while the game runs where int3 padding allows, chained onto another plugin's jump there; `inspectFunctionStart`, what it would do, and `FunctionStartHook::place()`, whether its jump is still there. See [Hooking a function's start](#hooking-a-functions-start). Its bytes are in [`HookBytes.h`](HookBytes.h), plain std, unit tested. |
 | [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>` — a value read once on a worker thread, started at the first ask: `get()` never waits, `wait()` does, `get(await)` as its caller says; `backgroundReadsFinished()`, for a view to ask again. See [Reading in the background](#reading-in-the-background). Plain std, unit tested. |
 
 ## Quick reference
@@ -193,6 +194,73 @@ if (!s_original) {
   calls the function in turn. The log names that plugin's DLL.
 - **Room:** each hook takes 14 bytes of the trampoline, the mod's `trampolineAllocationSize`; with too little it is not
   written, as F4SE's write to a full trampoline is fatal.
+
+## Hooking a function's start
+
+`writeFunctionStartHook` detours a function at its first bytes, for one the game calls from many places. It sets
+`original`, what the hook calls on to, before any thread can reach the hook, and returns a `FunctionStartHook`.
+
+```cpp
+#include "core/common/FunctionStartHook.h"
+
+using HandleFn = void (*)(std::uint32_t, RE::Actor*, void*);
+std::uintptr_t s_original = 0;
+
+void hookedHandle(std::uint32_t id, RE::Actor* actor, void* data)
+{
+    // ... the mod's work, which never throws into the game
+    reinterpret_cast<HandleFn>(s_original)(id, actor, data);
+}
+
+// game thread; the site from FO4-CommonLib's VRHookSites or FlatHookSites: its expected bytes are the function's first
+// whole instructions, at least 5 bytes, none RIP-relative, which a thunk runs where the hook goes over them
+const auto& site = RE::VRHookSites::HandleEntryPointStart;
+const auto hook = common::writeFunctionStartHook(site.address(), site.expected, reinterpret_cast<std::uintptr_t>(&hookedHandle),
+    s_original, "Handle hook", common::HookMoment::WhileRunning);
+if (!hook.written()) {
+    // not installed, and logged why (hook.failure()): the feature stays off
+}
+```
+
+- **Untouched**, the start the expected bytes: where 5 int3 bytes come before a 2-aligned start it is hot patched, a
+  long jump into the padding, then a short jump over the start back to it (`EB F9`). Else a long jump goes over the
+  start (`E9 rel32`). The thunk runs the copied instructions and jumps on past them.
+- **Chained** onto another plugin's jump at the start: a long jump (`E9`, F4SE's `write_branch<5>`), an indirect jump
+  (`FF 25`, through an address in place or elsewhere), or a short jump to a long jump in the padding (a hot patch, as this
+  hook and another framework mod's copy of it leave one). The hook calls on to where that jump lands, and only the jump's
+  4-byte offset is rewritten to this hook, so the jump keeps its form and its length: the bytes past it, which the other
+  plugin's thunk jumps back to, never change, and a hook written after this one chains the same way. The log names the
+  DLL chained onto.
+- **Refused**, nothing written, the bytes logged: a start that is neither, a found jump that lands in the game's own code
+  or in no code, a jump to this very hook, too little trampoline.
+- **While the game runs** (`HookMoment::WhileRunning`) only writes no thread can see half of are made. The hot patch's
+  long jump goes into padding no thread runs, then its short jump is one atomic 2-byte store. A chain onto a hot patch
+  rewrites the padding's offset only, its opcode and the start's `EB F9` left as they are: the offset ends at the start,
+  so on a 4-aligned function (the game's are 16-aligned) it is one aligned 4-byte locked store, and a thread fetching that
+  jump, also one already through the short jump, takes the old target, a hook that stays valid, or the new, never a mix:
+  the rule JIT compilers patch live call offsets by. A long jump over the start, and a chain onto a long or indirect jump
+  at the start, whose offsets are not aligned, are written only at game load (`HookMoment::AtLoad`), when no other thread
+  runs the function; asked while the game runs, they are refused saying so. `inspectFunctionStart(function, prologue,
+  moment)` answers beforehand without writing, cheap enough for a row's check, so a caller picks its moment: the
+  [perk entry-point hook](../game/README.md#perk-entry-points) waits for its first use where it can, else goes in at load.
+- **Checking it later:** `hook.place()` is `InPlace` while its jump is as written; `Covered` where another hook's jump went
+  over it in a form that chains, which runs this hook if it calls on, as a framework hook does; `Gone` where the start is
+  the game's bytes again, or anything no hook chains with: this hook no longer runs.
+- **What can still collide:** a plugin that patches the start after this hook
+  - and checks the start against the game's bytes refuses, and says so in its log; this hook stays `InPlace`.
+  - and copies the start's instructions into a trampoline of its own, as MinHook and Detours do, finds this hook's jump,
+    then the tail of the instruction the jump covers (the hot patch leaves the third byte of a 3-byte instruction, the
+    long jump part of the next one). One that relocates the jump keeps calling this hook; one that copies the bytes as
+    they are, or writes the game's bytes it knows into its thunk, skips this hook or crashes. `place()` says `Covered` in
+    each case: from the bytes alone a hook that calls on looks like one that does not, so a feature that must know watches
+    its hook being called.
+  - writes at the start with no aligned store while the game runs, or from another thread at the same moment: those
+    writes are not this hook's to guard. Hooks here are written on the game thread.
+- **Every argument passed on:** a hook in the chain calls on with every argument it was given; for a variadic function
+  each passes more slots than any caller uses.
+- **Room:** over an untouched start the thunk (the copied bytes and 14) and a 14-byte jump to the hook; a chain only the
+  jump, or for an indirect jump the hook's 8-byte address.
+- The byte logic (`planFunctionStartHook`, `functionStartWrites`, `placeOfHook`) is plain std in `HookBytes.h`.
 
 ## Reading in the background
 

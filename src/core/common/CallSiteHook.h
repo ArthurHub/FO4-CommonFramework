@@ -33,4 +33,11 @@ namespace f4cf::common
 
     std::uintptr_t writeCallHook(std::uintptr_t callsite, std::uintptr_t function, std::uintptr_t hook, std::string_view hookName,
         std::span<const std::uint8_t> functionPrologue = {});
+
+    // Internal: the checks the call and function-start hooks share
+    namespace detail
+    {
+        bool isInsideGameImage(std::uintptr_t address);
+        bool isExecutableMemory(std::uintptr_t address, std::size_t length);
+    }
 }

@@ -25,7 +25,9 @@ names each one's runtime.
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
 | [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). Changing it: `addToInventory`, `removeStack`, `emptyInventory`, `renameStack` ([Changing an inventory](#changing-an-inventory)). |
 | [`ObjectMods.h`](ObjectMods.h) | `attachMod` and `removeMod`: an object mod on a stack of any inventory, as the workbench does ([Changing an inventory](#changing-an-inventory)). |
-| [`Equipping.h`](Equipping.h) | `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
+| [`Equipping.h`](Equipping.h) | What an actor holds and wears: `getHeldWeapon`, `getEquippedWeapons`, `getWornArmor` by slot ([What is equipped](#what-is-equipped)). `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
+| [`BipedSlots.h`](BipedSlots.h) | An armor's biped slots by the Creation Kit's numbers, 30 to 61, listed there: `bipedSlotsOf(mask)`, `bipedSlotBit(slot)`. Plain std, unit tested. |
+| [`ItemFacts.h`](ItemFacts.h) | What an item is by its record or its instance: `getWeaponAmmo` (its ammo, its magazine, and how many of the ammo fill one), `getDefaultMods` (the mods it comes with), `isNonPlayable`. |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -176,6 +178,42 @@ for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
 - **Not every entry of `getMods()` is attached:** one may be `disabled`, or dead (`isLiveMod` false), as a plugin no longer
   loaded leaves it.
 
+### What is equipped
+
+```cpp
+#include "core/game/Equipping.h"
+#include "core/game/GameUtils.h"
+#include "core/game/ItemFacts.h"
+
+if (const auto held = game::getHeldWeapon(*player)) {
+    // two magazines of what the weapon takes as it is built, its receiver's caliber
+    const auto ammo = game::getWeaponAmmo(*held->weapon, held->instance.get());
+    if (ammo.ammo) {
+        game::addToInventory(*player, *ammo.ammo, 2 * ammo.perMagazine);
+    }
+}
+const auto hat = game::getWornArmor(*player, 30); // slot 30, where hats and helmets are
+const bool hasLamp = game::hasKeyword(hat, 0xB34A6); // the keyword of headgear with a lamp; false for no hat
+```
+
+The held weapon can be asked for in several ways; which one to use:
+
+| For | Use |
+|-----|-----|
+| The weapon as it is built: its instance data, ammo, aim model, muzzle flash, of any actor | `getHeldWeapon(actor)` |
+| Grenades and mines too | `getEquippedWeapons(actor)` |
+| The player's weapon record or its name, no more | `getEquippedWeapon()`, `getEquippedWeaponName()` ([`GameUtils.h`](GameUtils.h)) |
+| The moment it changes, on VR, as to load a weapon's offsets | [`EquippedWeaponHandler`](../../vr/game/EquippedWeaponHandler.h) |
+| Nothing new | `getEquippedWeaponData()` ([`PlayerNodes.h`](PlayerNodes.h)): the first equipped item's data, a grenade's where that is first |
+
+- **`getData()` is the record's** where the weapon has no instance: a change to it changes every copy of the weapon, so
+  keep what it was and put it back.
+- **A slot is a place on the body, not an item:** one armor can fill several, as an outfit does the body and the hands,
+  and each answers it. It is read from the actor's 3D, so a change shows once the game has built it, and an actor not
+  loaded wears nothing; its equipped stacks (`isEquipped()`) are in the inventory all the same.
+- **A magazine of a fusion core's weapon** is one core, whose shots are the weapon's capacity: give `perMagazine` of the
+  ammo, not `capacity`.
+
 ### Changing an inventory
 
 Adding, removing, renaming and mods work on any reference, equipping on an actor, `WeaponRedraw` on the player alone; all
@@ -210,7 +248,8 @@ if (_redraw) {
   on the equipped copy, or with `StackCopy::Spare` on another; a name goes on another.
 - **A spare split off an equipped stack reads as equipped too:** the engine copies the stack's equipped flags to it, so
   after `StackCopy::Spare` or `renameStack` on an equipped stack of more than one, two stacks are `isEquipped()` with one
-  copy held, and `reequipItem` may take the wrong one. Don't take the first equipped stack for the held one after that.
+  copy held, and `reequipItem` may take the wrong one. Don't take the first equipped stack for the held one after that:
+  `getHeldWeapon` reads the game's own list.
   An item just added joins an equipped stack of the same build, so a change to it is such a split.
 - **Holstered on VR:** a re-equip, the game's own too, at times leaves the weapon holstered, the hand empty until the
   trigger draws it, and the engine ignores a draw asked too soon. `WeaponRedraw` asks until it takes.

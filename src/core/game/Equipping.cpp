@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "BipedSlots.h"
+
 namespace
 {
     // how long a redraw waits for the weapon to be drawn before it asks again: the engine ignores a draw asked just
@@ -9,28 +11,92 @@ namespace
     constexpr std::chrono::milliseconds DRAW_RETRY{ 250 };
 
     /**
-     * The gun or melee weapon in an actor's hand, null for fists, a grenade or a mine. Read under the equipped items'
-     * lock, AIProcess::middleHigh's.
+     * The armor of an actor's 3D whose addon, a part of it, fills a slot; null where none has the addon.
      */
-    RE::TESObjectWEAP* findHeldWeapon(const RE::Actor& actor)
+    RE::TESObjectARMO* armorOfAddon(const RE::BipedAnim& biped, const RE::TESForm& addon)
     {
-        const auto middleHigh = actor.currentProcess ? actor.currentProcess->middleHigh : nullptr;
-        if (!middleHigh) {
-            return nullptr;
-        }
-        const RE::BSAutoLock lock{ middleHigh->equippedItemsLock };
-        for (const auto& equipped : middleHigh->equippedItems) {
-            const auto weapon = equipped.item.object ? equipped.item.object->As<RE::TESObjectWEAP>() : nullptr;
-            if (weapon && weapon->weaponData.type != RE::WEAPON_TYPE::kGrenade && weapon->weaponData.type != RE::WEAPON_TYPE::kMine) {
-                return weapon;
+        for (int slot = game::FIRST_BIPED_SLOT; slot <= game::LAST_BIPED_SLOT; ++slot) {
+            const auto form = biped.object[slot - game::FIRST_BIPED_SLOT].parent.object;
+            const auto armor = form ? form->As<RE::TESObjectARMO>() : nullptr;
+            if (armor && std::ranges::any_of(armor->modelArray, [&](const RE::TESObjectARMO::ArmorAddon& part) {
+                    return part.armorAddon == &addon;
+                })) {
+                return armor;
             }
         }
         return nullptr;
+    }
+
+    /**
+     * Whether an armor is an actor's bare skin, its own or its race's, which is an armor record too.
+     */
+    bool isSkin(const RE::Actor& actor, const RE::TESObjectARMO& armor)
+    {
+        const auto base = actor.GetObjectReference();
+        const auto npc = base ? base->As<RE::TESNPC>() : nullptr;
+        return (npc && npc->formSkin == &armor) || (actor.race && actor.race->formSkin == &armor);
     }
 }
 
 namespace f4cf::game
 {
+    /**
+     * Every weapon an actor has equipped, its grenade or mine too, in the game's order; none for fists, or an actor with no
+     * process, as one far away. It is the game's own list, read under its lock (AIProcess::middleHigh's equippedItems), and
+     * the truth where more than one stack of an item reads as InventoryStack::isEquipped(). Game thread only.
+     */
+    std::vector<EquippedWeapon> getEquippedWeapons(const RE::Actor& actor)
+    {
+        std::vector<EquippedWeapon> weapons;
+        const auto middleHigh = actor.currentProcess ? actor.currentProcess->middleHigh : nullptr;
+        if (!middleHigh) {
+            return weapons;
+        }
+        const RE::BSAutoLock lock{ middleHigh->equippedItemsLock };
+        for (const auto& item : middleHigh->equippedItems) {
+            if (const auto weapon = item.item.object ? item.item.object->As<RE::TESObjectWEAP>() : nullptr) {
+                const auto equipped = weapon->IsThrownWeapon() ? nullptr : static_cast<RE::EquippedWeaponData*>(item.data.get());
+                weapons.push_back(
+                    { .weapon = weapon, .instance = item.item.instanceData, .equipped = RE::NiPointer<RE::EquippedWeaponData>(equipped), .equipIndex = item.equipIndex });
+            }
+        }
+        return weapons;
+    }
+
+    /**
+     * The gun or melee weapon in an actor's hand, drawn or holstered; none for fists. A grenade or a mine, equipped beside
+     * it, is no held weapon: getEquippedWeapons() has those. Game thread only.
+     */
+    std::optional<EquippedWeapon> getHeldWeapon(const RE::Actor& actor)
+    {
+        for (auto& equipped : getEquippedWeapons(actor)) {
+            if (!equipped.weapon->IsThrownWeapon()) {
+                return std::move(equipped);
+            }
+        }
+        return std::nullopt;
+    }
+
+    /**
+     * The armor an actor wears in a biped slot (BipedSlots.h), as 30 for a hat or a helmet and 60 for the Pip-Boy; null for
+     * none, bare skin, or an actor whose 3D is not loaded. Read from the actor's 3D (Actor::biped), quick enough for each
+     * frame. An armor of several slots is in one of them, and the others have its addon (F4SE's Actor.psc, GetWornItem): each
+     * answers the armor. Its mods are not in the record: getInventoryStacks(actor, *armor) has the stack. Game thread only.
+     */
+    RE::TESObjectARMO* getWornArmor(const RE::Actor& actor, const int slot)
+    {
+        const auto biped = actor.biped.get();
+        if (!biped || bipedSlotBit(slot) == 0) {
+            return nullptr;
+        }
+        const auto form = biped->object[slot - FIRST_BIPED_SLOT].parent.object;
+        if (!form) {
+            return nullptr;
+        }
+        const auto armor = form->Is(RE::ENUM_FORM_ID::kARMA) ? armorOfAddon(*biped, *form) : form->As<RE::TESObjectARMO>();
+        return armor && !isSkin(actor, *armor) ? armor : nullptr;
+    }
+
     /**
      * Equips a stack an actor carries, in place of what it holds or wears in the stack's slots, with its sound, as RobCo
      * PALM does on VR (ActorEquipManager::EquipObject, address library 988029). False where the game refuses it; else it
@@ -78,8 +144,11 @@ namespace f4cf::game
      */
     RE::TESObjectWEAP* reequipHeldWeapon(RE::Actor& actor)
     {
-        const auto held = findHeldWeapon(actor);
-        return held && reequipItem(actor, *held) ? held : nullptr;
+        // the weapon alone: what the game made as it equipped it is the game's to free as it unequips it
+        const auto held = getHeldWeapon(actor).transform([](const EquippedWeapon& equipped) {
+            return equipped.weapon;
+        });
+        return held && reequipItem(actor, **held) ? *held : nullptr;
     }
 
     /**

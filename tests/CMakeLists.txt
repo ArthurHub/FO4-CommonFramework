@@ -33,6 +33,7 @@ add_executable(${PROJECT_NAME}_tests
   core/config/ConfigValueTests.cpp
   flat/imgui/CanvasWindowLogicTests.cpp
   flat/imgui/ImGuiCursorLogicTests.cpp
+  core/game/BipedSlotsTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/FormIdsTests.cpp
   core/game/GameTextTests.cpp
@@ -132,6 +133,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp
   linked/core/game/InventoryTests.cpp
+  linked/core/game/ItemFactsTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/CjkFontsTests.cpp
   linked/core/render/DrawCallbacksTests.cpp

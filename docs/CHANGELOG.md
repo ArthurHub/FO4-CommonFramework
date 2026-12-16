@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **What an actor holds and wears**: `core/game/Equipping.h` has `getHeldWeapon(actor)`, the gun or melee weapon in hand
+  with its instance data, aim model and muzzle flash, read under the game's lock; `getEquippedWeapons(actor)`, grenades and
+  mines too; and `getWornArmor(actor, slot)`, as the hat in slot 30, also for an armor that fills several slots.
+  `ItemFacts.h` has `getWeaponAmmo`, with how many of an ammo fill a magazine, a fusion core being one; `getDefaultMods`,
+  the mods an item comes with; and `isNonPlayable`. `BipedSlots.h` has the slots by the Creation Kit's numbers. The README
+  says which of the ways to the equipped weapon to use ([game README](../src/core/game/README.md#what-is-equipped)).
 - **Changing an inventory**: `core/game/Inventory.h` has `addToInventory`, `removeStack`, `emptyInventory` and
   `renameStack`, for any reference; `ObjectMods.h` has `attachMod` and `removeMod`, which change the mods of a stack as the
   workbench does, also of an item carried more than once, and take off the right mod where a plugin no longer loaded left

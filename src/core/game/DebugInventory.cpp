@@ -9,6 +9,8 @@
 #include "core/Logger.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/TomlEditor.h"
+#include "core/game/BipedSlots.h"
+#include "core/game/ItemFacts.h"
 
 namespace
 {
@@ -209,20 +211,12 @@ namespace
     }
 
     /**
-     * Bit for a Creation-Kit biped slot number (30..61) in the armor's slot mask (bit = slot - 30).
-     * Returns 0 for out-of-range slots.
-     */
-    std::uint32_t slotBit(const int editorSlot)
-    {
-        return (editorSlot >= 30 && editorSlot <= 61) ? 1u << (editorSlot - 30) : 0u;
-    }
-
-    /**
      * Map a friendly armor-slot alias to its slot-mask bits (some aliases cover several slots).
      * Returns 0 for an unknown alias. Aliases target the worn-armor layer people usually mean.
      */
     std::uint32_t slotMaskFromAlias(const std::string& name)
     {
+        constexpr auto slotBit = game::bipedSlotBit;
         static const std::unordered_map<std::string, std::uint32_t> aliases = { { "head", slotBit(30) },
             { "helmet", slotBit(30) },
             { "hair", slotBit(30) },
@@ -263,10 +257,10 @@ namespace
     {
         if (const auto* number = slot.as_integer()) {
             const auto value = number->get();
-            if (value < 30 || value > 61) {
+            if (value < game::FIRST_BIPED_SLOT || value > game::LAST_BIPED_SLOT) {
                 return std::unexpected(std::format("slot {} is not a CK slot number, 30 to 61", value));
             }
-            return slotBit(static_cast<int>(value));
+            return game::bipedSlotBit(static_cast<int>(value));
         }
         if (const auto* name = slot.as_string()) {
             if (const auto bits = slotMaskFromAlias(f4cf::common::str_tolower(name->get())); bits != 0) {
@@ -417,7 +411,7 @@ namespace
      */
     bool isPlayableWeapon(const RE::TESObjectWEAP* w)
     {
-        return !w->weaponData.flags.any(RE::WEAPON_FLAGS::kNotPlayable);
+        return !game::isNonPlayable(*w);
     }
 
     /**
@@ -469,13 +463,10 @@ namespace
      */
     std::string describeArmor(const RE::TESObjectARMO* armo)
     {
-        const std::uint32_t mask = armo->GetSlotMask();
         std::string slots;
-        for (int bit = 0; bit < 32; ++bit) {
-            if (mask & (1u << bit)) {
-                slots += slots.empty() ? "" : ",";
-                slots += std::to_string(30 + bit);
-            }
+        for (const auto slot : game::bipedSlotsOf(armo->GetSlotMask())) {
+            slots += slots.empty() ? "" : ",";
+            slots += std::to_string(slot);
         }
         std::string out = slots.empty() ? "" : " slots:" + slots;
         out += " class:" + weightClassName(armo->bipedModelData.weightClass);

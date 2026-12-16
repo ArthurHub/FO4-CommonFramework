@@ -54,6 +54,11 @@ namespace f4cf::game
         return player ? player->firstPerson3D.get() : nullptr;
     }
 
+    /**
+     * The data of the first weapon in the player's equipped items, null for none. Not checked for what it is: where a
+     * grenade is first, it is the grenade's, which may be no EquippedWeaponData (compare its vtable). It is the game's, for
+     * this frame only. getHeldWeapon() (Equipping.h) finds the gun or melee weapon in hand and keeps its data alive.
+     */
     inline RE::EquippedWeaponData* getEquippedWeaponData()
     {
         const auto* process = getPlayer()->currentProcess;

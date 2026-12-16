@@ -17,7 +17,8 @@ namespace f4cf::game
      * while the player is mid-throw - see detectThrowableChange().
      *
      * Detection only; what to do on a change (e.g. loading weapon offsets) is the caller's job.
-     * Call detectChange() every frame and read the getters when it returns true.
+     * Call detectChange() every frame and read the getters when it returns true. For the weapon itself, its instance data
+     * and ammo, or another actor's, ask getHeldWeapon() (core/game/Equipping.h).
      */
     class EquippedWeaponHandler
     {

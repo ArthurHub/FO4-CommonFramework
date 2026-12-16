@@ -138,7 +138,8 @@ namespace f4cf::game
 
     /**
      * The weapon the player has equipped, null for fists. What Papyrus's Actor.GetEquippedWeapon returns, which is
-     * Actor::GetCurrentWeapon's object.
+     * Actor::GetCurrentWeapon's object. Its record alone: getHeldWeapon() (Equipping.h) has the weapon as the game built it,
+     * for any actor.
      */
     RE::TESObjectWEAP* getEquippedWeapon()
     {

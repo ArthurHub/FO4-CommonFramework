@@ -35,6 +35,15 @@ namespace
         return info ? reference.GetBaseActorValue(*info) : 0.0f;
     }
 
+    /**
+     * An unsigned setting of the game's as a float, as an actor value keeps it; 0 where the game has no such setting.
+     */
+    float uintSetting(const char* name)
+    {
+        const auto setting = game::findSetting(name);
+        return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kUInt ? static_cast<float>(setting->GetUInt()) : 0.0f;
+    }
+
     void setBaseActorValue(RE::TESObjectREFR& reference, const std::uint32_t formId, const float value)
     {
         if (const auto info = findActorValue(formId)) {
@@ -118,6 +127,23 @@ namespace f4cf::game
     BuildLimit getBuildLimit(const RE::TESObjectREFR& workshop)
     {
         return { .triangles = baseActorValue(workshop, WORKSHOP_MAX_TRIANGLES), .draws = baseActorValue(workshop, WORKSHOP_MAX_DRAWS) };
+    }
+
+    /**
+     * The build limit a settlement has now: its own, and the game's default for what it has none of (0), the settings
+     * uWorkshopBudgetTriangleCount:Workshop and uWorkshopBudgetDrawCount:Workshop (both named in the VR exe). The limit to
+     * scale: twice an own limit of 0 is 0, still the default.
+     */
+    BuildLimit getBuildLimitInForce(const RE::TESObjectREFR& workshop)
+    {
+        auto limit = getBuildLimit(workshop);
+        if (limit.triangles <= 0.0f) {
+            limit.triangles = uintSetting("uWorkshopBudgetTriangleCount:Workshop");
+        }
+        if (limit.draws <= 0.0f) {
+            limit.draws = uintSetting("uWorkshopBudgetDrawCount:Workshop");
+        }
+        return limit;
     }
 
     /**

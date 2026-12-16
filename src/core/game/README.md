@@ -471,7 +471,7 @@ A settlement is its workshop, the workbench reference its things are linked to:
 if (const auto workshop = game::getSettlementWorkshop()) {
     game::repairSettlement(*workshop);
 
-    auto limit = game::getBuildLimit(*workshop);
+    auto limit = game::getBuildLimitInForce(*workshop);
     limit.triangles *= 2.0f;
     limit.draws *= 2.0f;
     game::setBuildLimit(*workshop, limit);
@@ -489,7 +489,8 @@ if (const auto workshop = game::getSettlementWorkshop()) {
   `deleteReference`, take it out again with `removeSettler` or `removeBuiltObject`.
 - **The script does it later:** those four queue a call to `WorkshopParentScript`, so the population does not change in the
   frame of the call.
-- **A build limit of 0** is the game's default, not none: twice it is still the default.
+- **A build limit of 0** is the game's default, not none: twice it is still the default. `getBuildLimit` is the
+  settlement's own, 0 and all; `getBuildLimitInForce` has the default in its place, the limit to scale.
 - **Its stock** is the workshop's own inventory: `addToInventory(*workshop, item, count)`.
 - **What an object gives** is its base of each of `getSettlementResources()`, as food or beds. The settlement's own numbers
   are actor values of the workshop, Fallout4.esm's `WorkshopRating...` records, as `WorkshopRatingPopulation`.

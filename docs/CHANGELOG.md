@@ -26,7 +26,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   own calls, as `DeleteSaveFile`, are in the ANSI code page (`common::ansiToUtf8` / `utf8ToAnsi`). `GameSettings.h` reads a setting by name, and
   `game::isSurvivalMode()` tells Survival ([game README](../src/core/game/README.md#saves)).
 - **Settlements and map markers**: `core/game/Settlements.h` has the settlement the player is in, by its workshop, its name,
-  happiness and build limit, read and set; what it has and what of it is damaged, `getSettlementObjects(workshop)`;
+  happiness and build limit, read and set, and the limit in force, `getBuildLimitInForce`, the game's default where it
+  has none of its own; what it has and what of it is damaged, `getSettlementObjects(workshop)`;
   `repairSettlement(workshop)`, dead turrets too; and `addSettler` and `addBuiltObject`, which make what a mod
   places the settlement's own, so it counts it. `MapMarkers.h` has every map marker of the load order,
   `getMapMarkers()`, and `revealMapMarker(marker, fastTravel)`, which the save keeps. `Headings.h` turns a heading between

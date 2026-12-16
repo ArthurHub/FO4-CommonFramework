@@ -31,6 +31,7 @@ namespace f4cf::game
     std::string getSettlementName(const RE::TESObjectREFR& workshop);
     float getSettlementHappiness(const RE::TESObjectREFR& workshop);
     BuildLimit getBuildLimit(const RE::TESObjectREFR& workshop);
+    BuildLimit getBuildLimitInForce(const RE::TESObjectREFR& workshop);
     void setBuildLimit(RE::TESObjectREFR& workshop, const BuildLimit& limit);
 
     std::vector<RE::ActorValueInfo*> getSettlementResources();

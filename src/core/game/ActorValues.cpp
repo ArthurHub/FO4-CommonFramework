@@ -3,6 +3,16 @@
 namespace f4cf::game
 {
     /**
+     * The most a value fills to now, as full health or action points: its base with the permanent and temporary modifiers,
+     * what a chem adds while it lasts too; the value now is this less its damage. GetPermanentActorValue() leaves the
+     * temporary modifier out, so filling a value to it takes a chem's bonus away.
+     */
+    float getMaxActorValue(const RE::Actor& actor, const RE::ActorValueInfo& value)
+    {
+        return actor.GetPermanentActorValue(value) + actor.GetModifier(RE::ACTOR_VALUE_MODIFIER::kTemporary, value);
+    }
+
+    /**
      * Brings what a value is now to a target and leaves its maximum as it is: for health, action points, radiation, a limb's
      * condition. It goes through the value's damage: raising it takes damage back, so it stops at the maximum, and lowering
      * it does damage. Radiation is kept the other way round, as damage that counts up from a maximum of 0, and is raised by

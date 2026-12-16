@@ -46,8 +46,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   player's rank of a perk; and `game::isDead(actor)` ([game README](../src/core/game/README.md#actors)).
 - **Actor values**: `core/game/ActorValues.h` sets one by what the job is about: `setCurrentActorValue` (health, action
   points, radiation), `setActorValueThroughBase` (speed), `setPermanentModifier` (a bonus that does not grow with each
-  load), and `refreshDerivedActorValue` after a game setting it comes from changed. The README says which to use, and when
-  the engine's own ([game README](../src/core/game/README.md#actor-values)).
+  load), and `refreshDerivedActorValue` after a game setting it comes from changed; `getMaxActorValue`, the most health or
+  action points fill to, a chem's bonus in it, which `GetPermanentActorValue` leaves out. The README says which to use, and
+  when the engine's own ([game README](../src/core/game/README.md#actor-values)).
 - **Power armor**: `core/game/PowerArmor.h` has the frame an actor is in, the pieces worn by slot with their health, the
   condition and the charge, `repairPowerArmor(actor)`, broken pieces put on again too, and `refillPowerArmorCharge(actor)`;
   `findPowerArmorFrames(cell)`; and `placePowerArmor`, a frame in the world with the pieces and core it is given.

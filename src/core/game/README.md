@@ -43,7 +43,7 @@ names each one's runtime.
 | [`Factions.h`](Factions.h) | How a faction treats the player, and setting it: `getReactionToPlayer`, `setReactionToPlayer`. `joinOnlyFaction`: an actor in one faction alone ([Enemies and allies](#enemies-and-allies)). |
 | [`Companions.h`](Companions.h) | `getCompanions()`: the companion and Dogmeat with the player, of a mod that does not use the game's quest too. |
 | [`NpcTemplates.h`](NpcTemplates.h) | What an NPC's record takes from its template: whether it is leveled, and the race it will have (`getNpcTemplateFacts`), the factions it may have (`getNpcFactions`). Safe on a worker. |
-| [`ActorValues.h`](ActorValues.h) | Setting health, radiation, speed or a bonus: `setCurrentActorValue`, `setActorValueThroughBase`, `setPermanentModifier`, and `refreshDerivedActorValue` after a game setting changed ([Actor values](#actor-values)). |
+| [`ActorValues.h`](ActorValues.h) | The most health or action points fill to, `getMaxActorValue`. Setting health, radiation, speed or a bonus: `setCurrentActorValue`, `setActorValueThroughBase`, `setPermanentModifier`, and `refreshDerivedActorValue` after a game setting changed ([Actor values](#actor-values)). |
 | [`Perks.h`](Perks.h) | The player's rank of a perk, read and set by its first rank's record: `getPerkRank`, `setPerkRank`, and the records of its ranks, `getPerkRanks`. A rank taken away is gone on a later frame. Its rules are in [`PerkRanks.h`](PerkRanks.h), plain std, unit tested. |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
@@ -364,12 +364,13 @@ if (const auto spawned = _spawned.get(); spawned && !spawned->IsDeleted()) {
 ### Actor values
 
 A value is its base with three modifiers added: permanent, temporary (what effects as chems add while they last) and
-damage. `GetActorValue` is all of it, what the value is now; `GetPermanentActorValue` is the base and the permanent one,
-the maximum of health or action points. All of it is the game's to save. Which call to use:
+damage. `GetActorValue` is all of it, what the value is now; `getMaxActorValue` is all but the damage, the most health
+or action points fill to. All of it is the game's to save. Which call to use:
 
 | To | Use |
 |----|-----|
-| Set health, action points, radiation or a limb's condition to a number | `setCurrentActorValue(actor, value, target)` ([`ActorValues.h`](ActorValues.h)), no higher than its maximum |
+| Know the most health or action points fill to now, a chem's bonus in it | `getMaxActorValue(actor, value)` ([`ActorValues.h`](ActorValues.h)) |
+| Set health, action points, radiation or a limb's condition to a number | `setCurrentActorValue(actor, value, target)`, no higher than `getMaxActorValue` |
 | Set what the player's level-up sets, as a SPECIAL, or the maximum of a value | `actor.SetBaseActorValue(value, number)`, the engine's own, as the console's `setav` |
 | Have a value be a number now, whatever perks and chems add, as movement speed | `setActorValueThroughBase(actor, value, target)` |
 | Give a lasting bonus, as 50 more carry weight | `setPermanentModifier(actor, value, 50.0f)`: set, not added, so once a load is no harm |
@@ -381,9 +382,11 @@ the maximum of health or action points. All of it is the game's to save. Which c
 
 const auto& values = *RE::ActorValue::GetSingleton();
 game::setCurrentActorValue(*player, *values.rads, 0.0f);
-game::setCurrentActorValue(*player, *values.health, player->GetPermanentActorValue(*values.health) * 0.5f);
+game::setCurrentActorValue(*player, *values.health, game::getMaxActorValue(*player, *values.health) * 0.5f);
 ```
 
+- **`GetPermanentActorValue` is no maximum:** it is the base and the permanent modifier, without the temporary one a chem
+  adds, so a value filled to it loses the chem's bonus, as action points of 105 with Buffjet set to 70.
 - **`SetActorValue` sets the base,** as Papyrus `SetValue` does: on health it changes the maximum, not the health.
 - **Radiation counts up** as damage from a maximum of 0: `RestoreActorValue` does not raise it, `setCurrentActorValue` does.
 - **A worn power armor piece's condition** has its maximum lowered by a hit: `repairPowerArmor` is for that.

@@ -31,6 +31,11 @@ names each one's runtime.
 | [`PowerArmor.h`](PowerArmor.h) | Power armor, of the player or any actor: the frame it is in (`getWornPowerArmorFrame`), its pieces by slot (`getWornPowerArmor`), their condition, the charge, `repairPowerArmor`, `refillPowerArmorCharge`. The frames standing in a cell (`findPowerArmorFrames`), and `placePowerArmor`, one with the contents given ([Power armor](#power-armor)). |
 | [`PowerArmorSlots.h`](PowerArmorSlots.h) | The six slots, and a piece's slot and family by its keywords: `powerArmorSlotOfKeyword`, `powerArmorKeywordToken` (`dn_PowerArmor_T45` is `T45`). Plain std, unit tested. |
 | [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
+| [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
+| [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
+| [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, and the game's speed, as slow motion (`setGameSpeed`) ([Time](#time)). |
+| [`GameCalendar.h`](GameCalendar.h) | The `GameTime` value, the days of a month in the game's calendar, and an hour as a clock: `clockText(13.5f)` is "13:30". Plain std, unit tested. |
+| [`Weather.h`](Weather.h) | The weather the sky shows (`getSkyWeather`), setting one at once or blended in (`setWeather`), keeping one (`holdWeather`), and what kind a weather is (`getWeatherKind`) ([Weather](#weather)). Its kinds are in [`WeatherKinds.h`](WeatherKinds.h), plain std, unit tested. |
 | [`Hostility.h`](Hostility.h) | An actor and the player: `isHostileToPlayer`, `makePlayerEnemy` (with the `DelayedAttack` that starts its attack), `makePlayerAlly`, and `makePeaceWithPlayer`, after the player hit it ([Enemies and allies](#enemies-and-allies)). |
 | [`Factions.h`](Factions.h) | How a faction treats the player, and setting it: `getReactionToPlayer`, `setReactionToPlayer`. `joinOnlyFaction`: an actor in one faction alone ([Enemies and allies](#enemies-and-allies)). |
 | [`Companions.h`](Companions.h) | `getCompanions()`: the companion and Dogmeat with the player, of a mod that does not use the game's quest too. |
@@ -373,6 +378,91 @@ game::setCurrentActorValue(*player, *values.health, player->GetPermanentActorVal
 - **`SetActorValue` sets the base,** as Papyrus `SetValue` does: on health it changes the maximum, not the health.
 - **Radiation counts up** as damage from a maximum of 0: `RestoreActorValue` does not raise it, `setCurrentActorValue` does.
 - **A worn power armor piece's condition** has its maximum lowered by a hit: `repairPowerArmor` is for that.
+
+## The world
+
+### Moving the player
+
+| To | Use |
+|----|-----|
+| Go anywhere in the game, through a loading screen where it must | `movePlayerTo(place, position, heading)`, `movePlayerTo(reference)`, `movePlayerToCell(cell)` ([`PlayerTravel.h`](PlayerTravel.h)) |
+| Know whether that works now, and why not | `getPlayerMoveBlock()` |
+| Know whether a step in the loaded world runs into something, as a dash or a teleport in sight | `isMovementSafe(player, from, to)` ([`GameUtils.h`](GameUtils.h)), a ray and no more |
+
+```cpp
+#include "core/game/Forms.h"
+#include "core/game/GameUtils.h"
+#include "core/game/PlayerTravel.h"
+
+if (game::getPlayerMoveBlock() == game::PlayerMoveBlock::GameMenu) {
+    game::showNotification("Close the menu first.");
+} else if (const auto place = game::findForm("Fallout4.esm", 0x3C)) { // the Commonwealth
+    game::movePlayerTo(*place, position, heading);
+}
+```
+
+- **The move is the game's, on a later frame.** `player->queuedTargetLoc.isValid` is true until it makes it; after it,
+  wait for the `LoadingMenu` to close before reading the new place.
+- **Two states spoil a move,** so the functions answer false in them: behind a game menu the game drops it without a
+  word, and from furniture, a chair, a terminal or a vertibird, it loads without end. The console's `moveto` does too.
+- **A place in an exterior is its worldspace,** not the exterior cell: `isPlayerDestination` tells whether a form is one.
+
+### What is around
+
+`findReferencesNear(origin, radius)` goes through every cell the game has loaded around the player, where a reference's
+own cell is only one of many in an exterior. It answers disabled and deleted references too:
+
+```cpp
+#include "core/game/Places.h"
+#include "core/game/PowerArmor.h"
+
+// the power armor frames within 10 meters, in the next cell too
+for (const auto& [reference, distance] : game::findReferencesNear(player->GetPosition(), 700.0f)) {
+    const auto base = reference->GetObjectReference();
+    if (base && game::isPowerArmorFrame(*base) && !reference->IsDisabled() && !reference->IsDeleted()) { /* ... */ }
+}
+```
+
+- **One cell** is `findPowerArmorFrames(cell)` for frames, or the cell's `references` walked between `CellRefLockEnter()`
+  and `CellRefLockLeave()`, as another thread changes them.
+- **`cell->worldSpace` is a pointer for an exterior cell only:** `getWorldspace(cell)` is null for an interior.
+- **A persistent reference has no parent cell while its cell is not loaded,** as a companion far away:
+  `getReferenceCell` finds the one it is saved in.
+
+### Time
+
+```cpp
+#include "core/game/GameTime.h"
+
+// half past one in the afternoon of the same day
+if (auto time = game::getGameTime()) {
+    time->hour = 13.5f;
+    game::setGameTime(*time);
+}
+```
+
+- **`daysPassed` is what the game's timers count,** and the game works it out each frame: the whole days it counts itself,
+  and the hour. So an hour set forward makes that time pass for them and one set back takes it away, a date set does
+  neither, and a `daysPassed` written, also to the `GameDaysPassed` global, is gone in the next frame.
+- **To freeze the time of day,** keep a `GameTime` and `setGameTime` it every frame: the timescale alone
+  does not, as waiting, sleeping and fast travel move the time too.
+- **`setGameSpeed`** is slow motion, the whole game's, and not the clock's timescale. The game neither saves it nor resets it
+  at a load, so put 1 back in `onGameSessionLoaded`.
+
+### Weather
+
+```cpp
+#include "core/game/Weather.h"
+
+game::setWeather(*storm, true); // blends in, and the climate goes on from it
+
+// or, to keep it: every onFrameUpdate while it is wanted
+game::holdWeather(*storm);
+```
+
+- **No engine call keeps a weather.** The override of `Sky::ForceWeather`, the console's `fw` with override, is cleared by the
+  game in a few hours. `holdWeather` takes each change back before it shows; stop calling it and the climate goes on.
+- **A weather set to blend in during a blend waits** for that one: `getSkyWeather()->next` has it.
 
 ## Game thread
 

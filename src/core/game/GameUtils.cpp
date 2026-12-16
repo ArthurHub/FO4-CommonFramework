@@ -221,7 +221,8 @@ namespace f4cf::game
 
     /**
      * Check if movement from current position to target position is safe (no collisions).
-     * Uses ray casting to detect obstacles in the movement path.
+     * Uses ray casting to detect obstacles in the movement path, so it is for a step through the loaded world, as a dash or
+     * a teleport in sight. Whether the player can be moved at all now is getPlayerMoveBlock() (PlayerTravel.h).
      */
     bool isMovementSafe(RE::PlayerCharacter* player, const RE::NiPoint3& currentPos, const RE::NiPoint3& targetPos)
     {

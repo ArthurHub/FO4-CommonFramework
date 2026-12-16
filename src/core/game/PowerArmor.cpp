@@ -278,7 +278,8 @@ namespace f4cf::game
 
     /**
      * The power armor frames standing in a cell, read under the cell's lock: not one that is worn, as the game disables it.
-     * An exterior is many cells, so a frame near an actor can be in a neighbor of the actor's cell.
+     * An exterior is many cells, so a frame near an actor can be in a neighbor of the actor's cell: findReferencesNear()
+     * (Places.h) looks through them all.
      */
     std::vector<RE::NiPointer<RE::TESObjectREFR>> findPowerArmorFrames(RE::TESObjectCELL& cell)
     {

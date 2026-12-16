@@ -36,10 +36,12 @@ add_executable(${PROJECT_NAME}_tests
   core/game/BipedSlotsTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/FormIdsTests.cpp
+  core/game/GameCalendarTests.cpp
   core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
+  core/game/WeatherKindsTests.cpp
   core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
   core/imgui/controls/TextSearchTests.cpp
@@ -73,10 +75,12 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/CanvasWindowLogic.cpp
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
+  ${SOURCE_DIR}/core/game/GameCalendar.cpp
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
   ${SOURCE_DIR}/core/game/PerkRanks.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
+  ${SOURCE_DIR}/core/game/WeatherKinds.cpp
   ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp
   ${SOURCE_DIR}/core/imgui/controls/TextSearch.cpp
@@ -141,6 +145,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/ItemFactsTests.cpp
   linked/core/game/NpcTemplatesTests.cpp
   linked/core/game/PerksTests.cpp
+  linked/core/game/PlacesTests.cpp
   linked/core/game/PowerArmorTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/CjkFontsTests.cpp

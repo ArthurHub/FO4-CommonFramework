@@ -35,6 +35,16 @@ namespace f4cf::common
     }
 
     /**
+     * Whether an ask for a value read on a worker waits for it. A frame never does, so neither does what a view draws; a run
+     * that cannot go on without the value does, which at worst waits as long as reading it there would.
+     */
+    enum class Await
+    {
+        No,
+        Yes,
+    };
+
+    /**
      * A value read once on a worker thread, such as an index of the game's records too slow to build in a frame. The
      * thread that asks owns it (the game thread): the first get() or wait() calls `start` there, which copies what only
      * that thread may read and gives the work, which runs on a thread of its own. get() never waits, null until the
@@ -53,10 +63,14 @@ namespace f4cf::common
         {}
 
         /**
-         * The value, null while the work runs. The first call starts it.
+         * The value, null while the work runs unless the ask waits. The first call starts it. A function that gives a read's
+         * value to both a view and a press takes their Await and passes it here.
          */
-        T* get()
+        T* get(const Await await = Await::No)
         {
+            if (await == Await::Yes) {
+                return &wait();
+            }
             if (!_value && !_error) {
                 if (!_shared) {
                     begin();

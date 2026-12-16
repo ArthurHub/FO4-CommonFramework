@@ -20,7 +20,7 @@ utilities, and time helpers. Everything here is usable from any other subsystem.
 | [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)` — where a line of UTF-8 text may break: after its spaces, and between Chinese and Japanese characters, which write none, with kinsoku keeping a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end; Korean breaks at spaces. `isCjk`, the scripts the search matches inside a word. Plain std, unit tested. |
 | [`Texts.h`](Texts.h) | `Texts` — the texts the player sees of the mod and of the framework in the language loaded, which exist once: `common::text(key)`, `common::formatText(key, args...)`. See [A mod's texts](#a-mods-texts). |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook` — redirects a game call to a hook, chained onto another plugin's hook of the same call; `inspectCallSite` and `describeHookOwner`, what it checks with. |
-| [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>` — a value read once on a worker thread, started at the first ask: `get()` never waits, `wait()` does; `backgroundReadsFinished()`, for a view to ask again. See [Reading in the background](#reading-in-the-background). Plain std, unit tested. |
+| [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>` — a value read once on a worker thread, started at the first ask: `get()` never waits, `wait()` does, `get(await)` as its caller says; `backgroundReadsFinished()`, for a view to ask again. See [Reading in the background](#reading-in-the-background). Plain std, unit tested. |
 
 ## Quick reference
 
@@ -205,7 +205,7 @@ gives runs on a thread of its own.
 
 common::BackgroundRead<ItemIndex> g_items([] {
     // game thread: the form arrays, which the game may add to as it runs
-    auto forms = copyItemForms();
+    auto forms = game::FormArrays::copy({ RE::ENUM_FORM_ID::kWEAP, RE::ENUM_FORM_ID::kARMO });
     // a worker: the records, their names, the index built and sorted
     return [forms = std::move(forms)] {
         return buildItemIndex(forms);
@@ -220,11 +220,14 @@ const auto& index = g_items.wait();   // a press that needs it now
   counted once, as a search's matches, asks again when `backgroundReadsFinished()` moves.
 - **`wait()` waits** for a run that cannot go on without the value, as a player's press before the read is done: at
   worst as long as reading it on the game thread would.
+- **`get(Await)`** is for a function that gives the value to both: it takes its caller's `Await::No` or `Await::Yes` and
+  passes it on.
 - **The owner's thread:** `get()`, `wait()` and `reading()` are called from the one thread that owns the value, which
   it may change once taken. An exception of the work is thrown again by every ask there.
 - **What a worker may read:** the load order's records, which stay as they are once the game's data is loaded: their
   fields, names and keywords. Not references, actors, cells or anything the game changes as it runs, and not a form
-  array as such: the game adds to some (the NPCs' as it makes leveled actors), so the start copies it.
+  array as such: the game adds to some (the NPCs' as it makes leveled actors), so the start copies it
+  ([`game::FormArrays`](../game/README.md#reading-the-load-order)).
 - **Threads:** a read's work runs on a thread of its own, detached: nothing waits for it at exit.
 
 ## Notes

@@ -94,16 +94,16 @@ namespace f4cf::game
     /**
      * The plugin that defines a form, by its form ID's load-order index. Null for a form made as the game runs. Not the
      * form's GetFile(0), the first file with its record, which for a placed reference can be a plugin that edits it.
-     * Quick enough for a scan of the load order, on any thread, and for the game's loaded data: no plugin has its index
-     * before. Nothing is kept, so an early ask spoils no later one.
+     * Quick enough for a scan of the load order, and for the game's loaded data: no plugin has its index before. Any
+     * thread, on VR once the game thread has called TESDataHandler::GetSingleton(), as FormArrays::copy does.
      */
     RE::TESFile* findPluginOf(const std::uint32_t formId)
     {
         if (isRuntimeFormId(formId)) {
             return nullptr;
         }
-        // on VR, true also gets CommonLib the lists it answers light plugins from: FalloutVRESL's, or, without it, ones
-        // CommonLib fills with no lock, which a worker must not start; a load order has light plugins only with it
+        // on VR, true also gets CommonLib the lists it answers light plugins from: FalloutVRESL's, or, without it (Daytripper
+        // adds light plugins too), ones CommonLib fills at the first ask with no lock
         const auto dataHandler = RE::TESDataHandler::GetSingleton(isLightFormId(formId));
         if (!dataHandler) {
             return nullptr;

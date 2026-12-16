@@ -17,11 +17,12 @@ names each one's runtime.
 
 | File | What it has |
 |------|-------------|
-| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
+| [`GameUtils.h`](GameUtils.h) | The workhorse. Load a `.nif` as a UI node (`getClonedNiNodeForNifFile`). Player and weapon: `isWeaponDrawn`, `isInPowerArmor`, `getEquippedWeaponName`, `isMovementSafe`... Other actors: `startCombat`, by one of three engine entry points. Settings: `getIniSetting`, and `findSetting` for a game or an INI setting. UI: `showNotification`, `showMessagebox`, `isGameMenuTakingInput`. Papyrus: `callPapyrusGlobalFunction`, `callPapyrusMethod`, `callPapyrusScriptMethod` ([Papyrus](#papyrus)). |
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), a plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
+| [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -101,12 +102,44 @@ const auto name = form ? game::getFormName(*form) : std::string();
 
 - **The plugin that defines a form** is found by the form ID's index (`findPluginOf`), not `TESForm::GetFile(0)`, which
   for a placed reference can be a plugin that edits it. A record a plugin adds under its master's index is the master's.
-- **Light plugins** (FE, a 12-bit index) work on flat, and on VR where FalloutVRESL adds them.
+- **Light plugins** (FE, a 12-bit index) work on flat, and on VR where FalloutVRESL or Daytripper adds them.
 - **Once the game's data is loaded** (`onGameLoaded` on): before, plugins have no index. Then any thread may ask, as a
   `common::BackgroundRead` over the load order.
 - **Names are not UTF-8 in the game.** An English plugin's texts are Windows-1252, a translated one's often UTF-8. ImGui
   draws, and JSON takes, only UTF-8: a name goes through `getFormName`, any other text of the game's data through
   `gameTextToUtf8`.
+
+## Reading the load order
+
+A list of every weapon, NPC or quest reads thousands of records, too slow for a frame: read them once on a worker, with a
+[`common::BackgroundRead`](../common/README.md#reading-in-the-background), from the first ask after `onGameLoaded`:
+
+```cpp
+#include "core/common/BackgroundRead.h"
+#include "core/game/Forms.h"
+#include "core/game/LoadOrder.h"
+
+common::BackgroundRead<std::vector<Weapon>> g_weapons([] {
+    return [forms = game::FormArrays::copy({ RE::ENUM_FORM_ID::kWEAP })] { // game thread: the copy
+        const auto ranks = game::getPluginRanks();                         // a worker from here on
+        std::vector<Weapon> weapons;
+        for (const auto* weapon : forms.of<RE::TESObjectWEAP>()) {
+            if (const auto kept = game::getPluginForm(*weapon)) {
+                weapons.push_back({ game::getFormName(*weapon), *kept, ranks.at(kept->plugin) });
+            }
+        }
+        return weapons;
+    };
+});
+```
+
+- **Never walk a live form array on a worker:** the game adds to some as it runs, the NPCs' as it makes leveled actors.
+  `FormArrays::copy` copies them on the game thread, without the forms made as the game runs (FF), which it may delete.
+- **A plugin's place** (`getPluginRanks`) is its place in the game's file list, full and light plugins in one order. A
+  form ID's index is no such order: the light plugins have indexes of their own, all under FE.
+- **Forms by editor ID** (`readEditorIds`): the game's map of editor IDs has some types, as cells, and lacks others, as
+  NPCs. Some of its entries point to no form, and a call on one crashes: each is checked
+  against the form-by-ID map. To find one form by its editor ID, `RE::TESForm::GetFormByEditorID` does.
 
 ## Game thread
 

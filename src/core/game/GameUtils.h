@@ -48,6 +48,7 @@ namespace f4cf::game
 
     // settings
     RE::Setting* getIniSetting(const char* name, bool addNew = false);
+    RE::Setting* findSetting(const char* name);
 
     // nodes
     void updateDownFromRoot();

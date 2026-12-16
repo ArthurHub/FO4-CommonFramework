@@ -342,6 +342,20 @@ namespace f4cf::game
         return collection->GetSetting(name);
     }
 
+    /**
+     * A game setting ("fJumpHeightMin"), else an INI setting with its section ("bForceGodMode:VR"), by its name. Null,
+     * logged, where the game has neither.
+     */
+    RE::Setting* findSetting(const char* name)
+    {
+        if (const auto collection = RE::GameSettingCollection::GetSingleton()) {
+            if (const auto setting = collection->GetSetting(name)) {
+                return setting;
+            }
+        }
+        return getIniSetting(name);
+    }
+
     // TODO: this feels an overkill on how much it is called
     void updateDownFromRoot()
     {

@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Reading the load order on a worker**: `core/game/LoadOrder.h` has what an index of every item, NPC or quest reads:
+  `FormArrays::copy({ types })`, the form arrays copied on the game thread, as the game adds to some while a worker would
+  walk them; `getPluginRanks()`, each plugin's place in the load order, light plugins among the full ones; and
+  `readEditorIds(wanted)`, the forms by editor ID, without the map's entries that point to no form.
+  `BackgroundRead::get(Await)` waits or not as its caller says, and `game::findSetting(name)` finds a game or an INI setting
+  ([game README](../src/core/game/README.md#reading-the-load-order)).
 - **Forms by plugin, and their names**: `core/game/Forms.h` has `getPluginForm(form)`, the plugin that defines a form
   and its ID within it, and `findForm(plugin, localId)` back, for a form kept in a config or a file; `findPluginOf(formId)`
   by the load-order index, light plugins too, quick enough for a scan; `getFormName(form)` in UTF-8, over

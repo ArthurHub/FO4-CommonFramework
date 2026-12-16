@@ -9,6 +9,7 @@
 
 #include "core/common/BackgroundRead.h"
 
+using f4cf::common::Await;
 using f4cf::common::BackgroundRead;
 using f4cf::common::backgroundReadsFinished;
 
@@ -121,6 +122,30 @@ TEST_CASE("BackgroundRead: wait() after get() waits for the work get() started")
     CHECK(starts == 1);
 }
 
+TEST_CASE("BackgroundRead: get(Await::Yes) waits for the value, get(Await::No) never does")
+{
+    std::promise<void> release;
+    auto released = release.get_future().share();
+    BackgroundRead<int> read([released] {
+        return [released] {
+            released.wait();
+            return 7;
+        };
+    });
+
+    CHECK(read.get(Await::No) == nullptr);
+    std::thread releaser([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        release.set_value();
+    });
+    const auto value = read.get(Await::Yes);
+    releaser.join();
+    REQUIRE(value != nullptr);
+    CHECK(*value == 7);
+    CHECK(read.get(Await::No) == value);
+    CHECK(read.get(Await::Yes) == value);
+}
+
 TEST_CASE("BackgroundRead: an exception of the work is thrown again by every ask")
 {
     BackgroundRead<int> read([] {
@@ -131,6 +156,7 @@ TEST_CASE("BackgroundRead: an exception of the work is thrown again by every ask
 
     CHECK_THROWS_AS(read.wait(), std::runtime_error);
     CHECK_THROWS_AS(read.get(), std::runtime_error);
+    CHECK_THROWS_AS(read.get(Await::Yes), std::runtime_error);
     CHECK_THROWS_AS(read.wait(), std::runtime_error);
     CHECK_FALSE(read.reading());
 }

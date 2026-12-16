@@ -33,6 +33,9 @@ names each one's runtime.
 | [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
 | [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
 | [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
+| [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
+| [`Headings.h`](Headings.h) | A heading between the game's radians and degrees from 0 to under 360, to show or keep: `headingDegrees`, `headingRadians`. Plain std, unit tested. |
+| [`Settlements.h`](Settlements.h) | The settlement the player is in, by its workshop (`getSettlementWorkshop`), its name, happiness and build limit, what it has and what of it is damaged (`getSettlementObjects`), `repairSettlement`, and settlers and objects it counts as its own: `addSettler`, `addBuiltObject` ([Settlements](#settlements)). |
 | [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, and the game's speed, as slow motion (`setGameSpeed`) ([Time](#time)). |
 | [`GameCalendar.h`](GameCalendar.h) | The `GameTime` value, the days of a month in the game's calendar, and an hour as a clock: `clockText(13.5f)` is "13:30". Plain std, unit tested. |
 | [`Weather.h`](Weather.h) | The weather the sky shows (`getSkyWeather`), setting one at once or blended in (`setWeather`), keeping one (`holdWeather`), and what kind a weather is (`getWeatherKind`) ([Weather](#weather)). Its kinds are in [`WeatherKinds.h`](WeatherKinds.h), plain std, unit tested. |
@@ -428,6 +431,59 @@ for (const auto& [reference, distance] : game::findReferencesNear(player->GetPos
 - **`cell->worldSpace` is a pointer for an exterior cell only:** `getWorldspace(cell)` is null for an interior.
 - **A persistent reference has no parent cell while its cell is not loaded,** as a companion far away:
   `getReferenceCell` finds the one it is saved in.
+
+### Map markers
+
+```cpp
+#include "core/game/MapMarkers.h"
+
+// show every marker of the Commonwealth on the map, without fast travel to it
+for (const auto& marker : game::getMapMarkers()) {
+    if (marker.worldspace->formID == 0x3C) {
+        game::revealMapMarker(*marker.reference, false);
+    }
+}
+```
+
+- **A marker is a reference, not a record:** the game changes its flags and enables it as it runs, and a save has its own,
+  so the markers are read on the game thread, not by an index on a worker, and again after a load.
+- **One marker's flags now** are `reference->GetMapMarkerData()->flags`: `kVisible` is discovered, `kCanTravelTo` a fast
+  travel target. To reveal it, use the function: flags set alone are not saved, and the map is not told.
+- **Go to one** with `movePlayerTo(*marker.reference)`.
+
+### Settlements
+
+A settlement is its workshop, the workbench reference its things are linked to:
+
+```cpp
+#include "core/game/Placing.h"
+#include "core/game/Settlements.h"
+
+if (const auto workshop = game::getSettlementWorkshop()) {
+    game::repairSettlement(*workshop);
+
+    auto limit = game::getBuildLimit(*workshop);
+    limit.triangles *= 2.0f;
+    limit.draws *= 2.0f;
+    game::setBuildLimit(*workshop, limit);
+
+    // a settler, the game's WorkshopNPC (Fallout4.esm 0x20593), who finds work there
+    const auto placed = game::placeInWorld(*settler, position, heading).get();
+    if (const auto actor = placed ? placed->As<RE::Actor>() : nullptr) {
+        game::addSettler(*workshop, *actor, true);
+    }
+}
+```
+
+- **Placing is not enough:** the settlement counts what its workshop is linked to and its script was told of, so follow
+  `placeInWorld` with `addSettler`, or `addBuiltObject` for a workbench or a turret, which is an actor but no settler. Before
+  `deleteReference`, take it out again with `removeSettler` or `removeBuiltObject`.
+- **The script does it later:** those four queue a call to `WorkshopParentScript`, so the population does not change in the
+  frame of the call.
+- **A build limit of 0** is the game's default, not none: twice it is still the default.
+- **Its stock** is the workshop's own inventory: `addToInventory(*workshop, item, count)`.
+- **What an object gives** is its base of each of `getSettlementResources()`, as food or beds. The settlement's own numbers
+  are actor values of the workshop, Fallout4.esm's `WorkshopRating...` records, as `WorkshopRatingPopulation`.
 
 ### Time
 

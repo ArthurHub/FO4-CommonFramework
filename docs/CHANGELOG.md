@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Settlements and map markers**: `core/game/Settlements.h` has the settlement the player is in, by its workshop, its name,
+  happiness and build limit, read and set; what it has and what of it is damaged, `getSettlementObjects(workshop)`;
+  `repairSettlement(workshop)`, dead turrets too; and `addSettler` and `addBuiltObject`, which make what a mod
+  places the settlement's own, so it counts it. `MapMarkers.h` has every map marker of the load order,
+  `getMapMarkers()`, and `revealMapMarker(marker, fastTravel)`, which the save keeps. `Headings.h` turns a heading between
+  radians and degrees ([game README](../src/core/game/README.md#settlements)).
 - **The world**: `core/game/PlayerTravel.h` moves the player anywhere, `movePlayerTo(place, position, heading)` or
   `movePlayerTo(reference)`, and `getPlayerMoveBlock()` says why it cannot be done now, as from a chair, where the game
   would load without end; `moveToPlayer` brings an actor. `Places.h` has what a place is called, `getPlaceName(reference)`,

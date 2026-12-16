@@ -39,6 +39,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/GameCalendarTests.cpp
   core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
+  core/game/HeadingsTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
   core/game/WeatherKindsTests.cpp
@@ -78,6 +79,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/GameCalendar.cpp
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
+  ${SOURCE_DIR}/core/game/Headings.cpp
   ${SOURCE_DIR}/core/game/PerkRanks.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
   ${SOURCE_DIR}/core/game/WeatherKinds.cpp

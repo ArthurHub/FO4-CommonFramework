@@ -7,9 +7,9 @@
 #include <utility>
 #include <vector>
 
-// Reading the inventory of any reference, the player, an actor or a container: its stacks, taken at once under the
-// inventory's lock and read after it, so what a mod does with them, which the game locks the inventory for, is never done
-// under the lock.
+// The inventory of any reference, the player, an actor or a container: its stacks, taken at once under the inventory's lock
+// and read after it, so what a mod does with them, which the game locks the inventory for, is never done under the lock;
+// and adding, removing and renaming. Equipping is in Equipping.h, object mods in ObjectMods.h.
 namespace f4cf::game
 {
     /**
@@ -27,7 +27,9 @@ namespace f4cf::game
         InventoryStack(RE::ObjectRefHandle reference, RE::TESBoundObject& object, RE::BGSInventoryItem::Stack& stack, std::uint32_t index);
 
         /**
-         * Whether it is held or worn.
+         * Whether the game marks it as held or worn: the whole stack, where one copy of several is. More than one stack of an
+         * item can have the mark, with one copy equipped, as a copy split off an equipped stack can keep it (renameStack(),
+         * StackCopy::Spare in ObjectMods.h).
          */
         [[nodiscard]] bool isEquipped() const
         {
@@ -68,7 +70,7 @@ namespace f4cf::game
         }
 
         RE::TESBoundObject* object = nullptr; // never null
-        std::uint32_t index = 0; // its place in its item's chain of stacks, which RemoveItemData::stackData and EquipObject take
+        std::uint32_t index = 0; // its place in its item's chain of stacks, which the engine's calls tell it by
         std::uint32_t count = 0;
         REX::EnumSet<Flag, std::uint16_t> flags;
 
@@ -93,6 +95,11 @@ namespace f4cf::game
 
     std::vector<InventoryStack> getInventoryStacks(RE::TESObjectREFR& reference);
     std::vector<InventoryStack> getInventoryStacks(RE::TESObjectREFR& reference, const RE::TESBoundObject& object);
+
+    std::uint32_t addToInventory(RE::TESObjectREFR& reference, RE::TESBoundObject& object, std::uint32_t count);
+    void removeStack(RE::TESObjectREFR& reference, const InventoryStack& stack);
+    void emptyInventory(RE::TESObjectREFR& reference);
+    void renameStack(RE::TESObjectREFR& reference, const InventoryStack& stack, const std::string& name);
 
     bool isLiveMod(const RE::BGSMod::ObjectIndexData& mod);
 }

@@ -1,30 +1,15 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include <cstddef>
-
+#include "ZeroedObject.h"
 #include "core/game/Inventory.h"
 
+using f4cf::game::emptyInventory;
 using f4cf::game::getInventoryStacks;
 using f4cf::game::InventoryStack;
+using f4cf::tests::ZeroedObject;
 
 namespace
 {
-    /**
-     * Memory for one of the game's objects, all zeros, as no game is there to make one: for what reads its fields only.
-     */
-    template <class T>
-    class ZeroedObject
-    {
-    public:
-        T& get()
-        {
-            return *reinterpret_cast<T*>(_bytes);
-        }
-
-    private:
-        alignas(16) std::byte _bytes[sizeof(T)]{};
-    };
-
     /**
      * A stack of an inventory, with no extra data. It starts with a holder, the inventory, so the last InventoryStack to go
      * does not have the game delete it.
@@ -61,6 +46,13 @@ TEST_CASE("Inventory: a reference with no inventory has no stacks")
 
     REQUIRE(getInventoryStacks(reference.get()).empty());
     REQUIRE(getInventoryStacks(reference.get(), object.get()).empty());
+}
+
+TEST_CASE("Inventory: emptying a reference with no inventory does nothing")
+{
+    ZeroedObject<RE::TESObjectREFR> reference;
+
+    REQUIRE_NOTHROW(emptyInventory(reference.get()));
 }
 
 TEST_CASE("Inventory: a stack in any equip slot is equipped, and one only locked is not")

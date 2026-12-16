@@ -130,6 +130,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/config/OffsetsFilesTests.cpp
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
+  linked/core/game/EquippingTests.cpp
   linked/core/game/InventoryTests.cpp
   linked/core/modsconfig/ConfigPreviewsTests.cpp
   linked/core/render/CjkFontsTests.cpp

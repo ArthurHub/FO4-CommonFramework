@@ -23,7 +23,9 @@ names each one's runtime.
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
-| [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). |
+| [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). Changing it: `addToInventory`, `removeStack`, `emptyInventory`, `renameStack` ([Changing an inventory](#changing-an-inventory)). |
+| [`ObjectMods.h`](ObjectMods.h) | `attachMod` and `removeMod`: an object mod on a stack of any inventory, as the workbench does ([Changing an inventory](#changing-an-inventory)). |
+| [`Equipping.h`](Equipping.h) | `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -155,9 +157,7 @@ a container:
 const auto stacks = game::getInventoryStacks(container, fusionCore);
 for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
     if (it->getHealth().value_or(1.0f) < 0.1f) { // none is full
-        RE::TESObjectREFR::RemoveItemData data(it->object, static_cast<std::int32_t>(it->count));
-        data.stackData.push_back(it->index);
-        container.RemoveItem(data);
+        game::removeStack(container, *it);
     }
 }
 ```
@@ -165,10 +165,9 @@ for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
 - **The lock is not held** once the stacks are returned, so anything may be done with them. A mod that walks
   `inventoryList` itself holds its `rwLock` for the walk, and must not add, remove or equip under it: the game takes the
   same lock to write, and waits forever for the read to end.
-- **A stack's place** (`index`) is what `RemoveItemData::stackData` and `ActorEquipManager::EquipObject` take. A removal
-  moves the item's later stacks up, and an add, an equip or a mod can split, merge or reorder them: remove from the last to
-  the first, and take the stacks again after any other change. `isSameStack` finds one again across two reads, as to
-  tell the stack an add made or grew.
+- **A stack's place** (`index`) is what the game's calls tell it by. A removal moves the item's later stacks up, and an
+  add, an equip or a mod can split, merge or reorder them: remove from the last to the first, and take the stacks again
+  after any other change. `isSameStack` finds one again across two reads, as to tell the stack an add made or grew.
 - **For the work at hand:** the fields are those of the time the stacks were taken, while `getName()`, `getMods()` and the
   like read the stack as it is now, each under the lock. Don't keep stacks over frames, nor a raw pointer to a stack's
   extra data at all: the game frees and replaces it.
@@ -176,6 +175,49 @@ for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
   `object->GetBaseInstanceData()`: a part of the record, so never in a `BSTSmartPointer`.
 - **Not every entry of `getMods()` is attached:** one may be `disabled`, or dead (`isLiveMod` false), as a plugin no longer
   loaded leaves it.
+
+### Changing an inventory
+
+Adding, removing, renaming and mods work on any reference, equipping on an actor, `WeaponRedraw` on the player alone; all
+on the game thread. A stack given to them is one just taken: after the change, take the stacks again.
+
+A mod on the player's held weapon takes some frames, as the game equips the weapon again to build it anew:
+
+```cpp
+#include "core/game/Equipping.h"
+#include "core/game/ObjectMods.h"
+
+// the press: whether the weapon is drawn is read before the change
+const bool drawn = player->GetWeaponMagicDrawn();
+if (game::attachMod(*player, stack, *scope) && drawn) {
+    _redraw.emplace(); // std::optional<game::WeaponRedraw>
+    _redrawUntil = std::chrono::steady_clock::now() + 5s;
+}
+
+// onFrameUpdate: once the weapon is equipped again, until it is drawn
+if (_redraw) {
+    const auto stacks = game::getInventoryStacks(*player, *weapon);
+    const bool equipped = std::ranges::any_of(stacks, &game::InventoryStack::isEquipped);
+    if ((equipped && _redraw->poll()) || std::chrono::steady_clock::now() > _redrawUntil) {
+        _redraw.reset();
+    }
+}
+```
+
+- **At once or later:** an add, a removal, a name and a mod are in the inventory on return. An equip is done on a later
+  frame: take the stacks again until the item's `isEquipped()`, with a time limit.
+- **One copy changes:** a mod or a name on a stack of more than one splits a copy off it. Of an equipped stack, a mod goes
+  on the equipped copy, or with `StackCopy::Spare` on another; a name goes on another.
+- **A spare split off an equipped stack reads as equipped too:** the engine copies the stack's equipped flags to it, so
+  after `StackCopy::Spare` or `renameStack` on an equipped stack of more than one, two stacks are `isEquipped()` with one
+  copy held, and `reequipItem` may take the wrong one. Don't take the first equipped stack for the held one after that.
+  An item just added joins an equipped stack of the same build, so a change to it is such a split.
+- **Holstered on VR:** a re-equip, the game's own too, at times leaves the weapon holstered, the hand empty until the
+  trigger draws it, and the engine ignores a draw asked too soon. `WeaponRedraw` asks until it takes.
+- **Dead mods:** the engine removes the wrong mod of a stack where a dead one comes before it, so `attachMod` and
+  `removeMod` move those to the end first. A mod that calls the engine itself must too.
+- **What a change of data needs:** the game works some things out only as it equips an item, as a weapon's cone of fire:
+  after changing what they come from, `reequipHeldWeapon` or `reequipItem`.
 
 ## Game thread
 

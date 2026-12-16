@@ -1,5 +1,6 @@
 #include "Inventory.h"
 
+#include <ranges>
 #include <span>
 
 #include "Forms.h"
@@ -135,6 +136,53 @@ namespace f4cf::game
     std::vector<InventoryStack> getInventoryStacks(RE::TESObjectREFR& reference, const RE::TESBoundObject& object)
     {
         return readStacks(reference, &object);
+    }
+
+    /**
+     * Adds an amount of an item to a reference's inventory, silently, as RobCo PALM's Spawner does on VR
+     * (TESObjectREFR::AddInventoryItem, address library 78185), and gives back how many it has then
+     * (GetInventoryObjectCount, 333415). The item's stacks are to be taken again after. Game thread only.
+     */
+    std::uint32_t addToInventory(RE::TESObjectREFR& reference, RE::TESBoundObject& object, const std::uint32_t count)
+    {
+        reference.AddInventoryItem(&object, nullptr, count, nullptr, nullptr, nullptr);
+        return reference.GetInventoryObjectCount(&object);
+    }
+
+    /**
+     * Destroys a whole stack of a reference's inventory, whatever it is, equipped or a quest's too
+     * (TESObjectREFR::RemoveItem by its place). The item's stacks after it move up a place: go from the last stack to the
+     * first, and those still to remove hold. Game thread only.
+     */
+    void removeStack(RE::TESObjectREFR& reference, const InventoryStack& stack)
+    {
+        RE::TESObjectREFR::RemoveItemData data(stack.object, static_cast<std::int32_t>(stack.count));
+        data.stackData.push_back(stack.index);
+        data.reason = RE::ITEM_REMOVE_REASON::kNone;
+        reference.RemoveItem(data);
+    }
+
+    /**
+     * Destroys everything in a reference's inventory (removeStack()), equipped and quest items too. Game thread only.
+     */
+    void emptyInventory(RE::TESObjectREFR& reference)
+    {
+        for (const auto& stack : getInventoryStacks(reference) | std::views::reverse) {
+            removeStack(reference, stack);
+        }
+    }
+
+    /**
+     * Gives one copy of a stack a custom name, as the workbench's rename does (BGSInventoryItem::WriteTextExtra, vtable
+     * 1392075), unless a message or a quest names it. A stack of more than one has the copy split off it: take the stacks
+     * again after, whose getName() tells whether it took. Split off an equipped stack, the copy reads as isEquipped() too,
+     * as the engine copies the flags (so does the game's own rename). The game gets the text as it is. Game thread only.
+     */
+    void renameStack(RE::TESObjectREFR& reference, const InventoryStack& stack, const std::string& name)
+    {
+        RE::BGSInventoryItem::CheckStackIDFunctor compare(stack.index);
+        RE::BGSInventoryItem::WriteTextExtra write(name.c_str());
+        reference.FindAndWriteStackDataForInventoryItem(stack.object, compare, write);
     }
 
     /**

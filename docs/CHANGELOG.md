@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Changing an inventory**: `core/game/Inventory.h` has `addToInventory`, `removeStack`, `emptyInventory` and
+  `renameStack`, for any reference; `ObjectMods.h` has `attachMod` and `removeMod`, which change the mods of a stack as the
+  workbench does, also of an item carried more than once, and take off the right mod where a plugin no longer loaded left
+  dead ones; `Equipping.h` has `equipStack`, `reequipItem` and `reequipHeldWeapon`, so the game builds an item anew, and
+  `WeaponRedraw`, polled each frame, which draws the player's weapon again where VR leaves it holstered after that
+  ([game README](../src/core/game/README.md#changing-an-inventory)).
 - **Reading an inventory**: `core/game/Inventory.h` has `getInventoryStacks(reference)`, every stack of the player, an
   actor or a container, or one item's, taken under the inventory's lock and used after it, so a mod can remove or equip as
   it goes through them. An `InventoryStack` has its item, place, count and flags, and reads on demand its name, instance

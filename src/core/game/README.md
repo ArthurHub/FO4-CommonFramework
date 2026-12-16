@@ -23,6 +23,7 @@ names each one's runtime.
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
+| [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -140,6 +141,41 @@ common::BackgroundRead<std::vector<Weapon>> g_weapons([] {
 - **Forms by editor ID** (`readEditorIds`): the game's map of editor IDs has some types, as cells, and lacks others, as
   NPCs. Some of its entries point to no form, and a call on one crashes: each is checked
   against the form-by-ID map. To find one form by its editor ID, `RE::TESForm::GetFormByEditorID` does.
+
+## Inventories
+
+An inventory is a list of items, each with a chain of stacks: the copies that are alike, as a plain 10mm pistol and one
+with a scope are two stacks of one item. `getInventoryStacks` takes them all, or one item's, from the player, an actor or
+a container:
+
+```cpp
+#include "core/game/Inventory.h"
+
+// destroy the worn-out fusion cores: the last stack first, so the places of those left hold
+const auto stacks = game::getInventoryStacks(container, fusionCore);
+for (auto it = stacks.rbegin(); it != stacks.rend(); ++it) {
+    if (it->getHealth().value_or(1.0f) < 0.1f) { // none is full
+        RE::TESObjectREFR::RemoveItemData data(it->object, static_cast<std::int32_t>(it->count));
+        data.stackData.push_back(it->index);
+        container.RemoveItem(data);
+    }
+}
+```
+
+- **The lock is not held** once the stacks are returned, so anything may be done with them. A mod that walks
+  `inventoryList` itself holds its `rwLock` for the walk, and must not add, remove or equip under it: the game takes the
+  same lock to write, and waits forever for the read to end.
+- **A stack's place** (`index`) is what `RemoveItemData::stackData` and `ActorEquipManager::EquipObject` take. A removal
+  moves the item's later stacks up, and an add, an equip or a mod can split, merge or reorder them: remove from the last to
+  the first, and take the stacks again after any other change. `isSameStack` finds one again across two reads, as to
+  tell the stack an add made or grew.
+- **For the work at hand:** the fields are those of the time the stacks were taken, while `getName()`, `getMods()` and the
+  like read the stack as it is now, each under the lock. Don't keep stacks over frames, nor a raw pointer to a stack's
+  extra data at all: the game frees and replaces it.
+- **Instance data** is null for a stack with none of its own. The item is then as its record, whose data is
+  `object->GetBaseInstanceData()`: a part of the record, so never in a `BSTSmartPointer`.
+- **Not every entry of `getMods()` is attached:** one may be `disabled`, or dead (`isLiveMod` false), as a plugin no longer
+  loaded leaves it.
 
 ## Game thread
 

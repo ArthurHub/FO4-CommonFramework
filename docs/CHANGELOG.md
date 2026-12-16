@@ -9,6 +9,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Reading an inventory**: `core/game/Inventory.h` has `getInventoryStacks(reference)`, every stack of the player, an
+  actor or a container, or one item's, taken under the inventory's lock and used after it, so a mod can remove or equip as
+  it goes through them. An `InventoryStack` has its item, place, count and flags, and reads on demand its name, instance
+  data, mods, legendary effect, health, any extra data, and whether a quest needs it; `isLiveMod(mod)` tells the mods of a
+  plugin no longer loaded ([game README](../src/core/game/README.md#inventories)).
 - **Reading the load order on a worker**: `core/game/LoadOrder.h` has what an index of every item, NPC or quest reads:
   `FormArrays::copy({ types })`, the form arrays copied on the game thread, as the game adds to some while a worker would
   walk them; `getPluginRanks()`, each plugin's place in the load order, light plugins among the full ones; and

@@ -79,6 +79,37 @@ TEST_CASE("CommonUtils: the game's text in its code page becomes UTF-8 and back,
     }
 }
 
+TEST_CASE("CommonUtils: a file the game names in its code page is listed in UTF-8, and found again in the code page")
+{
+    const std::string name = "ZZ Caf\xC3\xA9 (_8B197FC5)";
+    const auto ansi = common::utf8ToAnsi(name);
+    if (ansi.find('?') != std::string::npos) {
+        SKIP("this Windows' code page has no \xC3\xA9");
+    }
+    REQUIRE(ansi != name);
+
+    // written as the game writes a save, through the file calls of the code page
+    const TempFolder folder;
+    const auto inFolder = [&folder](const std::string& file) {
+        return folder.path.string() + "\\" + file + ".fos";
+    };
+    const auto handle = CreateFileA(inFolder(ansi).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+    REQUIRE(handle != INVALID_HANDLE_VALUE);
+    CloseHandle(handle);
+
+    // listed as UTF-8, as game::getSaveFiles lists the saves folder
+    Strings listed;
+    for (const auto& entry : std::filesystem::directory_iterator(folder.path)) {
+        const auto stem = entry.path().stem().u8string();
+        listed.emplace_back(stem.begin(), stem.end());
+    }
+    REQUIRE(listed == Strings{ name });
+
+    // the listed name in the code page is the file a game call such as BGSSaveLoadManager::DeleteSaveFile takes
+    REQUIRE(DeleteFileA(inFolder(common::utf8ToAnsi(listed.front())).c_str()));
+    REQUIRE(std::filesystem::is_empty(folder.path));
+}
+
 TEST_CASE("CommonUtils: a name is made safe for a Windows path")
 {
     // letters, digits, and these four are kept

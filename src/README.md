@@ -106,7 +106,8 @@ controllers' input starts over then. F4SE reports nothing on quitting to the mai
 
 F4SE gives a plugin one listener per sender, and `ModBase` holds it, so a mod that needs another F4SE message overrides
 `onF4SEMessage(msg)`, called with every message after the lifecycle hooks have had theirs; the default does nothing.
-A message's data is its own: `kPreLoadGame`'s is the save's name, `dataLen` long.
+A message's data is its own: `kPreLoadGame`'s is the save's name, `dataLen` long, in the game's ANSI code page:
+`common::ansiToUtf8` makes it the UTF-8 that `game::getSaveFiles` and `onGameSaved` give.
 
 `onGameSaved` runs in the frame after each save, before `onFrameUpdate`, with the save's name in UTF-8, as it was given to
 the save (a console `save "<name>"`'s name, checked on VR). F4SE tells of it as the save call returns, while the `.fos` file

@@ -610,8 +610,10 @@ for (const auto& file : game::getSaveFiles()) {
 - **The saves folder** is the INI's `sLocalSavePath`, which Mod Organizer sets for a profile with its own saves: ask
   `getSaveFiles`, don't look in `Saves`.
 - **A load** is the game's, on a later frame: after `loadGame` the session ends as at any load.
-- **To delete one,** `RE::BGSSaveLoadManager::DeleteSaveFile(file)` takes F4SE's co-save too. Not with a game menu open, as
-  the Load menu's list would keep it.
+- **A name is UTF-8 here, the game's is ANSI:** these functions convert, but a call of the game's own takes the game's
+  code page, and a name F4SE gives is in it: `common::utf8ToAnsi` / `ansiToUtf8` at that call.
+- **To delete one,** `RE::BGSSaveLoadManager::DeleteSaveFile(common::utf8ToAnsi(file).c_str())` takes F4SE's co-save too.
+  Not with a game menu open, as the Load menu's list would keep it.
 
 ## Game thread
 

@@ -19,7 +19,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([game README](../src/core/game/README.md#changes-for-a-while)).
 - **Saves**: `core/game/SavedGames.h` has `saveGame(name)`, which writes over no save, `loadGame(file)`, and
   `getSaveFiles()`, from Mod Organizer's folder too; `SaveNames.h` tells whose each is, `playerIdOf(file)`. The new hook
-  `ModBase::onGameSaved(saveName)` runs in the frame after each save. `GameSettings.h` reads a setting by name, and
+  `ModBase::onGameSaved(saveName)` runs in the frame after each save. Their names are UTF-8; `kPreLoadGame`'s and the game's
+  own calls, as `DeleteSaveFile`, are in the ANSI code page (`common::ansiToUtf8` / `utf8ToAnsi`). `GameSettings.h` reads a setting by name, and
   `game::isSurvivalMode()` tells Survival ([game README](../src/core/game/README.md#saves)).
 - **Settlements and map markers**: `core/game/Settlements.h` has the settlement the player is in, by its workshop, its name,
   happiness and build limit, read and set; what it has and what of it is damaged, `getSettlementObjects(workshop)`;

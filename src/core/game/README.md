@@ -55,6 +55,7 @@ names each one's runtime.
 | [`SphereStyle.h`](SphereStyle.h) | How a sphere visual looks (activation spheres, the vrui fingertip marker): a mesh, and the color, glow, falloff and texture set on its shader at runtime. The presets (`findSphereStylePreset`). |
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
+| [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). Its queue and filters are in [`HitDelivery.h`](HitDelivery.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -638,6 +639,48 @@ void onHitOnWorkerThread(const std::uint32_t formID, const float damage)
   thread.
 - **A task that throws** stops the mod's frame, as any exception from its frame does.
 - devbench's game-thread actions go through the same queue.
+
+## Hits
+
+The game's hits, copied on the worker thread the game raises each on and handed to the mod on the game thread, with no
+sink of the mod's own:
+
+```cpp
+#include "core/game/Hits.h"
+
+// game thread, from onGameLoaded on; the same key replaces, unsubscribeFromHits(key) stops it
+game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<const game::Hit> hits) {
+    for (const auto& hit : hits) {
+        if (!hit.targetIsActor || !hit.usesHitData) {
+            continue; // a car or a sign; an explosion's copy for an actor it already reported
+        }
+        const auto at = hit.impact.value_or(hit.targetPosition); // an explosion strikes at no point
+        showDamage(hit.healthDamage, at, hit.flags.all(RE::HitData::Flag::kCritical));
+    }
+});
+```
+
+- **When:** once a frame, after the mod's `onFrameUpdate`, with the hits since the frame before that pass the filter
+  (`Player`: those the player dealt or took; `All`), in the order raised; not in a frame with none. The span is the
+  call's only: copy what is kept. A callback may subscribe or unsubscribe; one it adds is called from the next frame.
+- **Pays for what is asked.** The first subscription registers the framework's one `TESHitEvent` sink, never removed;
+  while no mod subscribes it returns at one atomic load, and a `Player`-only subscription copies no hit between others.
+- **The hit data first.** The game raises the event before it fills the event's own `target` and `cause`, so `target`
+  and `attacker` are the hit data's; the event's only where those are empty, which may not be set yet.
+- **Not every hit is an actor's.** A hit on what is not an actor (a car, a sign) has no hit-data target
+  (`targetIsActor` false). `usesHitData` is false for that, and for the copy an explosion raises for an actor it already
+  reported.
+- **Before the damage.** The event comes before its damage lands: `targetHealth`, read on the worker as the event came,
+  is the health before the hit.
+- **An explosion strikes at no point:** the game gives it (0,0,0), and `impact` is empty; `targetPosition` is where the
+  target stood.
+- **Kept values.** References are handles (`target.get()`), resolved on the game thread; hits raised before a save loads
+  come after it, with handles that resolve to nothing. Records (the weapon's, the damage types', the effects) are
+  pointers, as load-order records live as long as the game.
+- **At most 512 wait** for a frame (a mod without the frame hook, or a stopped one): past it the oldest are dropped and
+  logged, sampled. The last unsubscribe drops those waiting.
+- **Work on the worker, in the event,** as pairing a hit with an engine call the game makes next on the same thread,
+  needs a sink of the mod's own: the delivery comes a frame later on another thread.
 
 ## Co-save
 

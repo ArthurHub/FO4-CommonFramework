@@ -9,6 +9,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Hits**: `core/game/Hits.h` has `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one,
+  copied on the worker the game raises them on and handed to the mod on the game thread once a frame, after
+  `onFrameUpdate`, with no sink of its own ([game README](../src/core/game/README.md#hits)).
 - **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
   that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
   stay ([mod tests](mod-tests.md)).

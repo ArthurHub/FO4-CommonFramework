@@ -187,9 +187,12 @@ namespace f4cf::game
         return getPlayer()->IsSneaking();
     }
 
-    // Thanks Shizof and SmoothMovementVR for below code
-    // TODO: compare with FO4-CommonLib's PowerArmor::ActorInPowerArmor (extra data and the power armor race, untested on VR),
-    // especially while entering and leaving the frame, and use it if it agrees.
+    /**
+     * Whether the player's body is a power armor's: the armor in the body slot of the player's 3D, as SmoothMovementVR by
+     * Shizof reads it. For what goes by the body shown, as a hand's size or a UI offset. The engine's own state,
+     * RE::PowerArmor::ActorInPowerArmor, can differ: it changes at once as the game swaps the player in or out, before the
+     * body's 3D does, and it is also known while the player has no 3D, where this is false. Rules go by that one.
+     */
     bool isInPowerArmor()
     {
         const auto player = getPlayer();

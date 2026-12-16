@@ -28,6 +28,9 @@ names each one's runtime.
 | [`Equipping.h`](Equipping.h) | What an actor holds and wears: `getHeldWeapon`, `getEquippedWeapons`, `getWornArmor` by slot ([What is equipped](#what-is-equipped)). `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
 | [`BipedSlots.h`](BipedSlots.h) | An armor's biped slots by the Creation Kit's numbers, 30 to 61, listed there: `bipedSlotsOf(mask)`, `bipedSlotBit(slot)`. Plain std, unit tested. |
 | [`ItemFacts.h`](ItemFacts.h) | What an item is by its record or its instance: `getWeaponAmmo` (its ammo, its magazine, and how many of the ammo fill one), `getDefaultMods` (the mods it comes with), `isNonPlayable`. |
+| [`PowerArmor.h`](PowerArmor.h) | Power armor, of the player or any actor: the frame it is in (`getWornPowerArmorFrame`), its pieces by slot (`getWornPowerArmor`), their condition, the charge, `repairPowerArmor`, `refillPowerArmorCharge`. The frames standing in a cell (`findPowerArmorFrames`), and `placePowerArmor`, one with the contents given ([Power armor](#power-armor)). |
+| [`PowerArmorSlots.h`](PowerArmorSlots.h) | The six slots, and a piece's slot and family by its keywords: `powerArmorSlotOfKeyword`, `powerArmorKeywordToken` (`dn_PowerArmor_T45` is `T45`). Plain std, unit tested. |
+| [`Placing.h`](Placing.h) | `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
 | [`PlayerNodes.h`](PlayerNodes.h) | The player and its nodes on both runtimes: `isPlayerLoaded()`, `getPlayer()`, `getLoadedPlayer()` (null until a game is loaded), `getRootNode()`, `getFirstPersonSkeleton()`, `getWeaponNode()`... Those that read the player's 3D without a check are for while `isPlayerLoaded()`. |
 | [`VRPlayerNodes.h`](../../vr/game/VRPlayerNodes.h) | VR only. `getVRPlayerNodes()`, CommonLibF4's `RE::VRPlayerNodes` (wands, HMD, Pip-Boy, scope...), and accessors such as `getPrimaryWandNode()`. |
 | [`Hands.h`](../../vr/game/Hands.h) | VR only. `isPrimaryHand(hand)` by the player's handedness, and `setWandsVisibility`. |
@@ -257,6 +260,46 @@ if (_redraw) {
   `removeMod` move those to the end first. A mod that calls the engine itself must too.
 - **What a change of data needs:** the game works some things out only as it equips an item, as a weapon's cone of fire:
   after changing what they come from, `reequipHeldWeapon` or `reequipItem`.
+
+### Power armor
+
+Two ways to ask whether the player is in power armor, which differ for a short time as the player enters and leaves:
+
+| For | Use |
+|-----|-----|
+| Rules: what the player can do, wears or carries, of any actor | `RE::PowerArmor::ActorInPowerArmor(actor)`, the engine's own state, which the game swaps at once |
+| What goes by the body shown, as a hand's size or a UI offset | `isInPowerArmor()` ([`GameUtils.h`](GameUtils.h)), the player's 3D, which the game builds anew after the swap. False while the player has no 3D |
+
+Neither is true during the walk-in, before the swap.
+
+Placing a frame ready to enter takes some frames of the game:
+
+```cpp
+#include "core/game/Placing.h"
+#include "core/game/PowerArmor.h"
+
+// the press: the pieces and a fusion core, two meters ahead of the player
+const auto core = RE::TESForm::GetFormByID<RE::TESBoundObject>(game::FUSION_CORE_FORM_ID);
+_frame = game::placePowerArmor(position, heading, { helmet, torso, leftArm, rightArm, leftLeg, rightLeg, core });
+_show.emplace(_frame); // std::optional<game::DelayedEnable>
+_showUntil = std::chrono::steady_clock::now() + 5s;
+
+// onFrameUpdate, until the frame is there
+if (_show && (_show->poll() || std::chrono::steady_clock::now() > _showUntil)) {
+    _show.reset();
+}
+```
+
+- **A frame never shown is still there,** disabled, and the save keeps it, as it is persistent: after the time limit,
+  `Disable()` it and `SetWantsDelete(true)`.
+- **A piece's condition is kept twice** while it is worn: the stack's `getHealth()`, 0 to 1, which stays with the piece,
+  and the actor value (`getPowerArmorConditionValue`), a percent. A change made to one is not one to the other;
+  `repairPowerArmor` sets both.
+- **A broken piece is not worn:** the game takes it off at health 0 and leaves it in the inventory.
+- **The charge of a worn frame** is an actor value (`getPowerArmorCharge`); the core's health is written as the player
+  steps out. Of a frame standing in the world it is the core's `getHealth()`, none for a full one.
+- **An actor in power armor wears the frame too,** as an armor with the pieces' keyword (`isPowerArmorPiece`) and no slot.
+- **A worn frame's reference is disabled,** so a check for a reference that is gone must spare `getWornPowerArmorFrame`.
 
 ## Game thread
 

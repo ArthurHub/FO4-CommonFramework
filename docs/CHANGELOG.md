@@ -9,6 +9,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
+- **Power armor**: `core/game/PowerArmor.h` has the frame an actor is in, the pieces worn by slot with their health, the
+  condition and the charge, `repairPowerArmor(actor)`, broken pieces put on again too, and `refillPowerArmorCharge(actor)`;
+  `findPowerArmorFrames(cell)`; and `placePowerArmor`, a frame in the world with the pieces and core it is given.
+  `PowerArmorSlots.h` has a piece's slot and family by its keywords. `Placing.h` has `DelayedEnable`, polled each frame,
+  which shows a reference filled while it was disabled. The README says when `isInPowerArmor()` and the engine's
+  `RE::PowerArmor::ActorInPowerArmor` differ ([game README](../src/core/game/README.md#power-armor)).
 - **What an actor holds and wears**: `core/game/Equipping.h` has `getHeldWeapon(actor)`, the gun or melee weapon in hand
   with its instance data, aim model and muzzle flash, read under the game's lock; `getEquippedWeapons(actor)`, grenades and
   mines too; and `getWornArmor(actor, slot)`, as the hat in slot 30, also for an armor that fills several slots.

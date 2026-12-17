@@ -43,6 +43,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/HeadingsTests.cpp
   core/game/HeldSettingsTests.cpp
   core/game/HitDeliveryTests.cpp
+  core/game/PendingHitsTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
   core/game/SaveHoldsTests.cpp

@@ -16,9 +16,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `core/game/PerkEntryPoints.h` hooks `BGSEntryPoint::HandleEntryPoint` once for the DLL and calls a mod's handler of a perk
   entry point with the call and the result the perks gave, which it may change, with the engine's entry point table
   ([game README](../src/core/game/README.md#perk-entry-points)). The framework's trampoline grows by 64 bytes.
-- **Hits**: `core/game/Hits.h` has `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one,
-  copied on the worker the game raises them on and handed to the mod on the game thread once a frame, after
-  `onFrameUpdate`, with no sink of its own ([game README](../src/core/game/README.md#hits)).
+- **Hits and health loss**: `core/game/Hits.h` has `subscribeToHits(key, filter, callback)`: the game's hits, the player's
+  or every one, copied on the worker the game raises them on and handed to the mod on the game thread once a frame,
+  before `onFrameUpdate`, with no sink of its own, each with what the difficulty multiplies its `healthDamage` by
+  ([game README](../src/core/game/README.md#hits)). `subscribeToHealthLoss` hands every loss of health the same way, fire,
+  poison and bleeding too, with who dealt it and the hit it comes from
+  ([game README](../src/core/game/README.md#health-loss)). `registerFrameStartCallback` runs a subsystem's callback
+  before the mod's `onFrameUpdate`.
 - **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
   that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
   stay ([mod tests](mod-tests.md)).
@@ -93,6 +97,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `gameTextToUtf8` (`GameText.h`) for any text of the game's data, which an English plugin has in Windows-1252; and
   `getKeywordEditorIds(form)`. `FormIds.h` takes a form ID apart. `game::getLoadedPlayer()` is the player, null until a
   game is loaded ([game README](../src/core/game/README.md#forms)).
+- **FO4-CommonLib: the difficulty's damage multipliers and `HandleHealthDamage`'s slot**:
+  `GamePlayFormulas::GetDifficultyMultiplier(difficulty, value, toPlayer)`, the game's own rule for the damage the player
+  deals and takes, and `Actor::HandleHealthDamageSlot()`, its place in the vtable on each game.
 - **FO4-CommonLib: a `BSPointerHandle` from its native value**: `explicit BSPointerHandle(native_handle_type)` turns
   `native_handle()`, now `const`, back into a handle, for code that keeps a handle in plain data; `get()` still checks
   the value's age.

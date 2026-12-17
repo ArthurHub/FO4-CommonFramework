@@ -242,6 +242,15 @@ namespace f4cf
         }
 
         /**
+         * The callbacks run before the mod's onFrameUpdate, function-local as frameEndCallbacks is.
+         */
+        std::vector<void (*)()>& frameStartCallbacks()
+        {
+            static std::vector<void (*)()> callbacks;
+            return callbacks;
+        }
+
+        /**
          * Each frame while a game is loaded: what a hold does each frame, and every half second the held settings another
          * mod or the console changed, written again. Nothing to do while the mod holds nothing.
          */
@@ -268,6 +277,13 @@ namespace f4cf
     {
         if (callback) {
             frameEndCallbacks().push_back(callback);
+        }
+    }
+
+    void registerFrameStartCallback(void (*callback)())
+    {
+        if (callback) {
+            frameStartCallbacks().push_back(callback);
         }
     }
 
@@ -301,6 +317,7 @@ namespace f4cf
         perf::internal::sampleFrame();
         // declared out here: CPPTRACE_TRY runs its block in lambdas, and a site in there would be named after one
         static perf::Site frameEndCallbacksSite(__FUNCTION__, "frameEndCallbacks", __FILE__, __LINE__);
+        static perf::Site frameStartCallbacksSite(__FUNCTION__, "frameStartCallbacks", __FILE__, __LINE__);
         static perf::Site gameThreadTasksSite(__FUNCTION__, "gameThreadTasks", __FILE__, __LINE__);
 
         CPPTRACE_TRY
@@ -323,6 +340,14 @@ namespace f4cf
             GameRuntime::get().beforeModUpdate();
 
             finishSaves();
+
+            // the subsystems that hand the mod what came since the last frame, as the game's hits
+            if (auto& callbacks = frameStartCallbacks(); !callbacks.empty()) {
+                const perf::Scope perfScope(frameStartCallbacksSite);
+                for (std::size_t i = 0; i < callbacks.size(); ++i) {
+                    callbacks[i]();
+                }
+            }
 
             onFrameUpdate();
 

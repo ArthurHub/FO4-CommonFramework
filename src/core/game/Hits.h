@@ -10,8 +10,8 @@
 
 #include "HitDelivery.h"
 
-// The game's hits, copied on the worker thread the game raises each on and handed to the mod on the game thread once a
-// frame.
+// The game's hits, and the health actors lose, by a hit or anything else, copied on the worker thread each comes on and
+// handed to the mod on the game thread once a frame.
 namespace f4cf::game
 {
     /**
@@ -32,6 +32,8 @@ namespace f4cf::game
      */
     struct Hit
     {
+        // its number, which the HealthLoss it causes names; never 0
+        std::uint64_t id = 0;
         // the actor hit; else the reference the event names, where the game had set it yet
         RE::ObjectRefHandle target;
         // the hit data's aggressor; else the event's cause, where the game had set it yet
@@ -45,7 +47,11 @@ namespace f4cf::game
         bool onPlayer = false;
         // false for a hit on what is not an actor, and for the copy an explosion raises for an actor it already reported
         bool usesHitData = false;
+        // the health it takes before the difficulty, past what the target has left too: what the target loses is
+        // healthDamage * difficultyMult
         float healthDamage = 0.0f;
+        // what the difficulty multiplies its damage by: for a hit the player dealt or took, else 1
+        float difficultyMult = 1.0f;
         float totalDamage = 0.0f;
         float physicalDamage = 0.0f;
         float targetedLimbDamage = 0.0f;
@@ -75,8 +81,37 @@ namespace f4cf::game
         std::chrono::steady_clock::time_point time;
     };
 
+    /**
+     * Health an actor lost: to a hit, or with no hit to an effect (fire, poison, bleeding), a script or the console.
+     * An effect over time takes a little each frame, so it comes as one loss a frame. Healing is none. Kept as a
+     * Hit is.
+     */
+    struct HealthLoss
+    {
+        RE::ObjectRefHandle target;
+        // who the game says dealt it, as the thrower of a Molotov whose fire burns the target; none for the console
+        RE::ObjectRefHandle attacker;
+        std::uint32_t targetId = 0;
+        std::uint32_t attackerId = 0;
+        bool byPlayer = false;
+        bool onPlayer = false;
+        // what the target's Health dropped by, above 0, the difficulty in it. The game stops a dead actor's health at
+        // -30, so a killing hit's is less than its damage
+        float amount = 0.0f;
+        // the target's Health after it
+        float healthAfter = 0.0f;
+        // the Hit it comes from, 0 for none
+        std::uint64_t hitId = 0;
+        std::chrono::steady_clock::time_point time;
+    };
+
     using HitsCallback = std::function<void(std::span<const Hit> hits)>;
 
     bool subscribeToHits(const std::string& key, HitFilter filter, HitsCallback callback);
     void unsubscribeFromHits(const std::string& key);
+
+    using HealthLossCallback = std::function<void(std::span<const HealthLoss> losses)>;
+
+    bool subscribeToHealthLoss(const std::string& key, HitFilter filter, HealthLossCallback callback);
+    void unsubscribeFromHealthLoss(const std::string& key);
 }

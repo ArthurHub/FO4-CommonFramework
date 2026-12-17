@@ -1,8 +1,11 @@
 #include "Hits.h"
 
+#include <atomic>
 #include <utility>
 
+#include "PendingHits.h"
 #include "core/ModBase.h"
+#include "core/common/CallSiteHook.h"
 
 namespace f4cf::game
 {
@@ -11,11 +14,24 @@ namespace f4cf::game
         // below this squared length an impact location is the (0,0,0) the game gives an explosion's hit
         constexpr float NO_IMPACT_SQUARED = 1e-4f;
 
-        HitDelivery<Hit>& delivery()
+        HitDelivery<Hit>& hitDelivery()
         {
             static HitDelivery<Hit> instance;
             return instance;
         }
+
+        HitDelivery<HealthLoss>& healthLossDelivery()
+        {
+            static HitDelivery<HealthLoss> instance;
+            return instance;
+        }
+
+        // the last hit's ID, and the deliveries so far, which number the frames for the hits pending
+        std::atomic<std::uint64_t> g_lastHitId = 0;
+        std::atomic<std::uint64_t> g_frame = 0;
+
+        // this worker's hits whose loss of health comes next on it
+        thread_local PendingHits t_pendingHits;
 
         /**
          * An actor's Health now, none for what is not an actor. In the sink it is the health before the hit: the game
@@ -32,8 +48,22 @@ namespace f4cf::game
         }
 
         /**
+         * What the difficulty multiplies damage by, by the game's own rule (Actor::DoDamage): the player's damage taken,
+         * else the player's dealt, 1 for any other, a companion's too.
+         */
+        float difficultyMultOf(const bool byPlayer, const bool onPlayer)
+        {
+            const auto player = RE::PlayerCharacter::GetSingleton();
+            const auto values = RE::ActorValue::GetSingleton();
+            if ((!byPlayer && !onPlayer) || !player || !values || !values->health) {
+                return 1.0f;
+            }
+            return RE::GamePlayFormulas::GetDifficultyMultiplier(player->GetDifficultyLevel(), *values->health, onPlayer);
+        }
+
+        /**
          * The one sink of the game's hits, on the worker threads the game raises them on: copies a hit some subscriber
-         * wants and returns. The game raises the event before it fills the event's own target and cause, so the hit data's
+         * wants, notes one whose loss of health a subscriber wants, and returns. The game raises the event before it fills the event's own target and cause, so the hit data's
          * target and aggressor are read first; the event's only where those are empty, and they may not be set yet.
          * Reads nothing a worker must not but the target's health.
          */
@@ -42,9 +72,10 @@ namespace f4cf::game
         public:
             RE::BSEventNotifyControl ProcessEvent(const RE::TESHitEvent& event, RE::BSTEventSource<RE::TESHitEvent>*) override
             {
-                auto& hits = delivery();
-                // no subscriber: one load
-                if (!hits.wants(true, true)) {
+                auto& hits = hitDelivery();
+                auto& losses = healthLossDelivery();
+                // no subscriber: two loads
+                if (!hits.wants(true, true) && !losses.wants(true, true)) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
                 const auto& data = event.hitData;
@@ -55,12 +86,25 @@ namespace f4cf::game
                 const auto player = RE::PlayerCharacter::GetSingleton();
                 const bool byPlayer = player && attacker == player;
                 const bool onPlayer = player && target == player;
-                if (!hits.wants(byPlayer, onPlayer)) {
+                const bool takesHealth = event.usesHitData && actorTarget && data.healthDamage > 0.0f;
+                const bool lossWanted = takesHealth && losses.wants(byPlayer, onPlayer);
+                const bool hitWanted = hits.wants(byPlayer, onPlayer);
+                if (!hitWanted && !lossWanted) {
+                    return RE::BSEventNotifyControl::kContinue;
+                }
+
+                const auto id = g_lastHitId.fetch_add(1, std::memory_order_relaxed) + 1;
+                const float difficultyMult = actorTarget ? difficultyMultOf(byPlayer, onPlayer) : 1.0f;
+                if (lossWanted) {
+                    t_pendingHits.add(actorTarget->formID, id, data.healthDamage * difficultyMult, g_frame.load(std::memory_order_relaxed));
+                }
+                if (!hitWanted) {
                     return RE::BSEventNotifyControl::kContinue;
                 }
 
                 const auto& at = data.impactData.location;
-                Hit hit{ .target = target ? target->GetHandle() : RE::ObjectRefHandle(),
+                Hit hit{ .id = id,
+                    .target = target ? target->GetHandle() : RE::ObjectRefHandle(),
                     .attacker = attacker ? attacker->GetHandle() : RE::ObjectRefHandle(),
                     .targetId = target ? target->formID : 0,
                     .attackerId = attacker ? attacker->formID : 0,
@@ -69,6 +113,7 @@ namespace f4cf::game
                     .onPlayer = onPlayer,
                     .usesHitData = event.usesHitData,
                     .healthDamage = data.healthDamage,
+                    .difficultyMult = difficultyMult,
                     .totalDamage = data.totalDamage,
                     .physicalDamage = data.physicalDamage,
                     .targetedLimbDamage = data.targetedLimbDamage,
@@ -101,21 +146,95 @@ namespace f4cf::game
         };
 
         /**
-         * At the end of each frame, after the mod's onFrameUpdate: the hits since the frame before handed to the
-         * subscribers. One relaxed load while none waits. Drops past the capacity are logged, sampled.
+         * Copies a loss of health some subscriber wants, on the worker it comes on. The game calls HandleHealthDamage after
+         * the actor's Health dropped, with the amount negative.
+         */
+        void recordHealthLoss(RE::Actor* target, RE::Actor* attacker, const float change)
+        {
+            auto& losses = healthLossDelivery();
+            if (!target || !(change < 0.0f) || !losses.wants(true, true)) {
+                return;
+            }
+            const auto player = RE::PlayerCharacter::GetSingleton();
+            const bool byPlayer = player && attacker == player;
+            const bool onPlayer = player && target == player;
+            if (!losses.wants(byPlayer, onPlayer)) {
+                return;
+            }
+            const float amount = -change;
+            losses.push({ .target = target->GetHandle(),
+                .attacker = attacker ? attacker->GetHandle() : RE::ObjectRefHandle(),
+                .targetId = target->formID,
+                .attackerId = attacker ? attacker->formID : 0,
+                .byPlayer = byPlayer,
+                .onPlayer = onPlayer,
+                .amount = amount,
+                .healthAfter = healthOf(target).value_or(0.0f),
+                .hitId = t_pendingHits.take(target->formID, amount, g_frame.load(std::memory_order_relaxed)),
+                .time = std::chrono::steady_clock::now() });
+        }
+
+        /**
+         * Actor::HandleHealthDamage in one class's vtable. Each class has its own hook, as another plugin may have replaced
+         * the function in one of them alone.
+         */
+        template <class T>
+        struct HealthDamageHook
+        {
+            static void hook(RE::Actor* self, RE::Actor* attacker, const float change)
+            {
+                recordHealthLoss(self, attacker, change);
+                s_original(self, attacker, change);
+            }
+
+            /**
+             * Puts the hook in the class's vtable, chained onto what the slot holds. Workers may call through the slot as it
+             * is written, so what the hook calls on to is set first.
+             */
+            static void install(const std::string_view className)
+            {
+                REL::Relocation<std::uintptr_t> vtable{ T::VTABLE[0] };
+                const auto slot = RE::Actor::HandleHealthDamageSlot();
+                const auto held = reinterpret_cast<const std::uintptr_t*>(vtable.address())[slot];
+                s_original = reinterpret_cast<decltype(&hook)>(held);
+                vtable.write_vfunc(slot, &hook);
+                if (common::detail::isInsideGameImage(held)) {
+                    logger::info("Health loss: hooked {}::HandleHealthDamage", className);
+                } else {
+                    logger::info("Health loss: hooked {}::HandleHealthDamage, chained onto {}", className, common::describeHookOwner(held));
+                }
+            }
+
+            static inline decltype(&hook) s_original = nullptr;
+        };
+
+        /**
+         * Logs, sampled, what a delivery dropped past its capacity since the last time.
+         */
+        template <class T>
+        void logDropped(const HitDelivery<T>& delivery, const std::string_view what, std::uint64_t& logged)
+        {
+            if (const auto dropped = delivery.dropped(); dropped != logged) {
+                logged = dropped;
+                logger::sampleWarn(5000, "{}: {} dropped in all, more than {} waited for a frame", what, dropped, HitDelivery<T>::DEFAULT_CAPACITY);
+            }
+        }
+
+        /**
+         * Each frame before the mod's onFrameUpdate: the hits and the losses of health since the frame before handed to
+         * their subscribers. The losses are taken first and handed last, so a loss never comes before its hit.
          */
         void deliverHits()
         {
-            auto& hits = delivery();
-            if (!hits.hasWaiting()) {
-                return;
-            }
-            hits.deliver();
-            static std::uint64_t s_droppedLogged = 0;
-            if (const auto dropped = hits.dropped(); dropped != s_droppedLogged) {
-                s_droppedLogged = dropped;
-                logger::sampleWarn(5000, "Hits: {} dropped in all, more than {} waited for a frame", dropped, HitDelivery<Hit>::DEFAULT_CAPACITY);
-            }
+            g_frame.fetch_add(1, std::memory_order_relaxed);
+            const auto losses = healthLossDelivery().take();
+            hitDelivery().deliver();
+            healthLossDelivery().deliver(losses);
+
+            static std::uint64_t s_hitsLogged = 0;
+            static std::uint64_t s_lossesLogged = 0;
+            logDropped(hitDelivery(), "Hits", s_hitsLogged);
+            logDropped(healthLossDelivery(), "Health loss", s_lossesLogged);
         }
 
         /**
@@ -135,14 +254,28 @@ namespace f4cf::game
             // never removed: a worker may be inside it at any moment
             static HitSink s_sink;
             source->RegisterSink(&s_sink);
-            registerFrameEndCallback(&deliverHits);
+            registerFrameStartCallback(&deliverHits);
             s_registered = true;
             return true;
+        }
+
+        /**
+         * Hooks HandleHealthDamage, once, for every actor and for the player, whose class has a vtable of its own.
+         */
+        void hookHealthDamage()
+        {
+            static bool s_hooked = false;
+            if (s_hooked) {
+                return;
+            }
+            s_hooked = true;
+            HealthDamageHook<RE::Actor>::install("Actor");
+            HealthDamageHook<RE::PlayerCharacter>::install("PlayerCharacter");
         }
     }
 
     /**
-     * Calls `callback` on the game thread once a frame, after the mod's onFrameUpdate, with the hits since the call before
+     * Calls `callback` on the game thread once a frame, before the mod's onFrameUpdate, with the hits since the call before
      * that pass `filter`, in the order raised; not in a frame with none. The same key replaces the callback and filter.
      * The first subscription registers the framework's one TESHitEvent sink, so a game no mod asks pays nothing. Game
      * thread, from onGameLoaded on; the mod needs the frame hook. False where the sink could not register.
@@ -152,7 +285,7 @@ namespace f4cf::game
         if (!registerHitSink()) {
             return false;
         }
-        return delivery().subscribe(key, filter, std::move(callback));
+        return hitDelivery().subscribe(key, filter, std::move(callback));
     }
 
     /**
@@ -161,6 +294,28 @@ namespace f4cf::game
      */
     void unsubscribeFromHits(const std::string& key)
     {
-        delivery().unsubscribe(key);
+        hitDelivery().unsubscribe(key);
+    }
+
+    /**
+     * Calls `callback` as subscribeToHits does, with the losses of health since the call before, a hit's and any other's.
+     * A frame's hits are handed first, so a mod subscribed to both knows a loss's Hit. The first subscription hooks
+     * Actor::HandleHealthDamage, which stays.
+     */
+    bool subscribeToHealthLoss(const std::string& key, const HitFilter filter, HealthLossCallback callback)
+    {
+        if (!callback || !registerHitSink()) {
+            return false;
+        }
+        hookHealthDamage();
+        return healthLossDelivery().subscribe(key, filter, std::move(callback));
+    }
+
+    /**
+     * Stops the key's callback, as unsubscribeFromHits does.
+     */
+    void unsubscribeFromHealthLoss(const std::string& key)
+    {
+        healthLossDelivery().unsubscribe(key);
     }
 }

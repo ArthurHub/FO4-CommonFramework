@@ -56,7 +56,7 @@ names each one's runtime.
 | [`SphereStyle.h`](SphereStyle.h) | How a sphere visual looks (activation spheres, the vrui fingertip marker): a mesh, and the color, glow, falloff and texture set on its shader at runtime. The presets (`findSphereStylePreset`). |
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
-| [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). Its queue and filters are in [`HitDelivery.h`](HitDelivery.h), plain std, unit tested. |
+| [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -662,12 +662,12 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
             continue; // a car or a sign; an explosion's copy for an actor it already reported
         }
         const auto at = hit.impact.value_or(hit.targetPosition); // an explosion strikes at no point
-        showDamage(hit.healthDamage, at, hit.flags.all(RE::HitData::Flag::kCritical));
+        showDamage(hit.healthDamage * hit.difficultyMult, at, hit.flags.all(RE::HitData::Flag::kCritical));
     }
 });
 ```
 
-- **When:** once a frame, after the mod's `onFrameUpdate`, with the hits since the frame before that pass the filter
+- **When:** once a frame, before the mod's `onFrameUpdate`, with the hits since the frame before that pass the filter
   (`Player`: those the player dealt or took; `All`), in the order raised; not in a frame with none. The span is the
   call's only: copy what is kept. A callback may subscribe or unsubscribe; one it adds is called from the next frame.
 - **Pays for what is asked.** The first subscription registers the framework's one `TESHitEvent` sink, never removed;
@@ -677,6 +677,9 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
 - **Not every hit is an actor's.** A hit on what is not an actor (a car, a sign) has no hit-data target
   (`targetIsActor` false). `usesHitData` is false for that, and for the copy an explosion raises for an actor it already
   reported.
+- **`healthDamage` is before the difficulty.** The game multiplies the damage the player deals (`fDiffMultHPByPC*`) and
+  takes (`fDiffMultHPToPC*`), no one else's, as it takes the health: `difficultyMult` is that multiplier. On Very Hard
+  the target of the player's hit loses half of `healthDamage`.
 - **Before the damage.** The event comes before its damage lands: `targetHealth`, read on the worker as the event came,
   is the health before the hit.
 - **An explosion strikes at no point:** the game gives it (0,0,0), and `impact` is empty; `targetPosition` is where the
@@ -686,8 +689,34 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
   pointers, as load-order records live as long as the game.
 - **At most 512 wait** for a frame (a mod without the frame hook, or a stopped one): past it the oldest are dropped and
   logged, sampled. The last unsubscribe drops those waiting.
-- **Work on the worker, in the event,** as pairing a hit with an engine call the game makes next on the same thread,
-  needs a sink of the mod's own: the delivery comes a frame later on another thread.
+- **Work on the worker, in the event,** needs a sink of the mod's own: the delivery comes later on another thread.
+
+### Health loss
+
+A hit's event is not all the damage there is: fire, poison and bleeding raise none. `subscribeToHealthLoss` hands every
+loss of health, by `Actor::HandleHealthDamage`, which the game calls for each, with who dealt it:
+
+```cpp
+game::subscribeToHealthLoss("MyMod.losses", game::HitFilter::All, [](const std::span<const game::HealthLoss> losses) {
+    for (const auto& loss : losses) {
+        if (loss.hitId == 0 && loss.byPlayer) {
+            addBurn(loss.targetId, loss.amount); // the player's fire, poison or bleed: a little of it, this frame's
+        }
+    }
+});
+```
+
+- **As `subscribeToHits`** in when it calls, its filters, what is kept and how many wait. A frame's hits come before its
+  losses, so a mod subscribed to both has a loss's `Hit` by its `hitId`.
+- **An effect over time is one loss a frame**, of a fraction of a point, and one for each effect: a Molotov's fire is two.
+  A mod that shows it gathers it.
+- **`amount` is what Health dropped by**, the difficulty in it. A killing hit's is less than its damage: the game stops
+  a dead actor's health at -30. Healing is no loss.
+- **`hitId` is told by the target and the amount** on the hit's worker thread, where the game takes the health right after
+  the event, so a loss the game changed by much is still its hit's.
+- **The attacker is the game's**: a spell's caster, a Molotov's thrower, none for the console.
+- The first subscription hooks `HandleHealthDamage` in the vtables of `Actor` and `PlayerCharacter`, chained onto another
+  plugin's hook there, and never removed. With no subscriber it costs a loss one atomic load.
 
 ## Perk entry points
 

@@ -152,6 +152,22 @@ TEST_CASE("HitDelivery: a Player subscriber alone keeps no hit between others")
     CHECK_FALSE(delivery.hasWaiting());
 }
 
+TEST_CASE("HitDelivery: hits taken are delivered later, without those pushed since")
+{
+    HitDelivery<FakeHit> delivery;
+    Calls calls;
+    delivery.subscribe("a", HitFilter::All, calls.callback());
+    delivery.push(dealt(1));
+    const auto taken = delivery.take();
+    CHECK_FALSE(delivery.hasWaiting());
+    delivery.push(dealt(2));
+
+    delivery.deliver(taken);
+    CHECK(calls.calls == std::vector<std::vector<int>>{ { 1 } });
+    CHECK(delivery.take().size() == 1);
+    CHECK(delivery.take().empty());
+}
+
 TEST_CASE("HitDelivery: past the capacity the oldest are dropped and counted")
 {
     HitDelivery<FakeHit> delivery(3);

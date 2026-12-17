@@ -32,6 +32,12 @@ namespace f4cf
     void registerFrameEndCallback(void (*callback)());
 
     /**
+     * Register a callback to run in every frame right before the mod's onFrameUpdate, for a subsystem that hands the mod
+     * what came since the frame before. Otherwise as registerFrameEndCallback.
+     */
+    void registerFrameStartCallback(void (*callback)());
+
+    /**
      * The plugin's version data, which F4SE for 1.10.980 and later loads a plugin by, in place of F4SEPlugin_Query: its
      * name and version, through the Address Library with FO4-CommonLib's struct layouts, on 1.10.984 and 1.11.x. F4SE
      * for 1.10.984 reads the 1.10.980 flags and F4SE for 1.11.x the 1.11.137 ones, so both are set, and any 1.11.x

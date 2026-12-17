@@ -18,7 +18,7 @@
 namespace f4cf::game
 {
     /**
-     * Which hits a subscriber gets: those the player dealt or took, or every one.
+     * Which hits, or losses of health, a subscriber gets: those the player dealt or took, or every one.
      */
     enum class HitFilter : std::uint8_t
     {
@@ -35,7 +35,7 @@ namespace f4cf::game
     }
 
     /**
-     * Hits copied on the game's worker threads, held for the game thread and handed to each subscriber whose filter they
+     * Hits, or losses of health, copied on the game's worker threads, held for the game thread and handed to each subscriber whose filter they
      * pass, once a delivery, in the order pushed. At most `capacity` wait: past it the oldest is dropped and counted, as
      * when no frame runs to deliver them. `wants`, `push`, `hasWaiting` and `dropped` are for any thread, the rest for
      * the game thread. T has bool members `byPlayer` and `onPlayer`, and is copied for a subscriber that gets only some.
@@ -121,18 +121,34 @@ namespace f4cf::game
         }
 
         /**
-         * Hands the hits waiting to each subscriber, in the order subscribed, those that pass its filter, in the order
-         * pushed. A subscriber with none that pass is not called. One unsubscribed or replaced by an earlier callback of
-         * this delivery is not called, one subscribed in it is from the next. The span is valid only during the call.
+         * Takes the hits waiting, for a deliver() that comes later.
          */
-        void deliver()
+        std::vector<T> take()
         {
             std::vector<T> hits;
-            {
+            if (hasWaiting()) {
                 std::scoped_lock lock(_waitingLock);
                 hits.swap(_waiting);
                 _hasWaiting.store(false, std::memory_order_relaxed);
             }
+            return hits;
+        }
+
+        /**
+         * Hands the hits waiting to each subscriber.
+         */
+        void deliver()
+        {
+            deliver(take());
+        }
+
+        /**
+         * Hands hits taken before to each subscriber, in the order subscribed, those that pass its filter, in the order
+         * pushed. A subscriber with none that pass is not called. One unsubscribed or replaced by an earlier callback of
+         * this delivery is not called, one subscribed in it is from the next. The span is valid only during the call.
+         */
+        void deliver(const std::vector<T>& hits)
+        {
             if (hits.empty()) {
                 return;
             }

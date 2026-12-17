@@ -25,8 +25,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   before the mod's `onFrameUpdate`.
 - **A frame's game time, and body parts**: `core/game/GameTime.h` has `getFrameGameTime()`, the seconds of game time the
   frame took, slower in slow motion and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
-  `BodyParts.h` has an actor's body part by the limb a `Hit` names, `getBodyPart(actor, limb)`, and its name as VATS
-  shows it, `getBodyPartName(actor, limb)`.
+  `BodyParts.h` has an actor's body part by the place a `Hit`'s `damageLimb` names, `getBodyPart(actor, part)`, its name
+  as VATS shows it, `getBodyPartName(actor, part)`, and the limb it is of on any race, `getLimb(actor, part)`, by the
+  condition it has.
 - **Ray casts**: `core/game/RayCast.h` has `castRay(from, to, settings)`: what is between two points in the physics world,
   past the layers the ray passes through, the invisible volumes by default, as for a line of sight or what a wand points
   at. FO4-CommonLib names the layers, `RE::CollisionLayers::ACTOR_LAYERS`, `INVISIBLE_LAYERS` and `TRANSPARENT_LAYERS`, and

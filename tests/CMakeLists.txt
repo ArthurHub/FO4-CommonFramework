@@ -150,6 +150,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/config/ConfigReadersTests.cpp
   linked/core/config/DebugSectionTests.cpp
   linked/core/config/OffsetsFilesTests.cpp
+  linked/core/game/BodyPartsTests.cpp
   linked/core/game/CoSaveTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp

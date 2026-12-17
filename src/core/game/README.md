@@ -58,7 +58,7 @@ names each one's runtime.
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
-| [`BodyParts.h`](BodyParts.h) | An actor's body part by the limb a `Hit` names, `getBodyPart`, and its name as VATS shows it, `getBodyPartName` ([Hits](#hits)). |
+| [`BodyParts.h`](BodyParts.h) | An actor's body parts, by the place a `Hit`'s `damageLimb` names: the record (`getBodyPart`), its name as VATS shows it (`getBodyPartName`), the limb it is of, on any race (`getLimb`), and the same part on the other side (`getOppositeBodyPart`) ([Hits](#hits)). |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -718,8 +718,10 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
   is the health before the hit.
 - **An explosion strikes at no point:** the game gives it (0,0,0), and `impact` is empty; `targetPosition` is where the
   target stood.
-- **Where on the body:** `damageLimb` is a place in the actor's body parts, -1 for none, as an explosion's:
-  `getBodyPartName(actor, hit.damageLimb)` (`BodyParts.h`) is its name, "Left Arm".
+- **Where on the body:** `damageLimb` is a place in the actor's body parts, -1 for none, as an explosion's, and what is
+  there is the race's. `BodyParts.h` tells: `getLimb(actor, hit.damageLimb)` is the limb, as `Limb::LeftLeg`, by the
+  condition the hit lowers, and `getBodyPartName(actor, hit.damageLimb)` its name in the game's language, "Left Leg". A
+  foot is its leg, and a part that is no limb, as the camera's, has neither.
 - **Kept values.** References are handles (`target.get()`), resolved on the game thread; hits raised before a save loads
   come after it, with handles that resolve to nothing. Records (the weapon's, the damage types', the effects) are
   pointers, as load-order records live as long as the game.

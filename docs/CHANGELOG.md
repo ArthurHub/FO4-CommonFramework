@@ -27,6 +27,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   frame took, slower in slow motion and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
   `BodyParts.h` has an actor's body part by the limb a `Hit` names, `getBodyPart(actor, limb)`, and its name as VATS
   shows it, `getBodyPartName(actor, limb)`.
+- **Ray casts**: `core/game/RayCast.h` has `castRay(from, to, settings)`: what is between two points in the physics world,
+  past the layers the ray passes through, the invisible volumes by default, as for a line of sight or what a wand points
+  at. FO4-CommonLib names the layers, `RE::CollisionLayers::ACTOR_LAYERS`, `INVISIBLE_LAYERS` and `TRANSPARENT_LAYERS`, and
+  on flat 1.10.984 and later `bhkWorld::PickObject` has its address, and `bhkPickData`'s `GetHitFraction` and
+  `GetNiAVObject` the right ones ([game README](../src/core/game/README.md#ray-casts)).
 - **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
   that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
   stay ([mod tests](mod-tests.md)).

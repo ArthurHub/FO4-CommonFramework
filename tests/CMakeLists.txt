@@ -46,6 +46,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/PendingHitsTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PowerArmorSlotsTests.cpp
+  core/game/RayWalkTests.cpp
   core/game/SaveHoldsTests.cpp
   core/game/SaveNamesTests.cpp
   core/game/WeatherKindsTests.cpp

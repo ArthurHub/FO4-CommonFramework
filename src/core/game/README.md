@@ -33,6 +33,7 @@ names each one's runtime.
 | [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
 | [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
 | [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
+| [`RayCast.h`](RayCast.h) | What is between two points: `castRay(from, to, settings)` casts a ray through the physics world, past the layers it is told to pass through, and gives what stopped it and where ([Ray casts](#ray-casts)). The walk past them is in [`RayWalk.h`](RayWalk.h), plain std, unit tested. |
 | [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
 | [`Headings.h`](Headings.h) | A heading between the game's radians and degrees from 0 to under 360, to show or keep: `headingDegrees`, `headingRadians`. Plain std, unit tested. |
 | [`Settlements.h`](Settlements.h) | The settlement the player is in, by its workshop (`getSettlementWorkshop`), its name, happiness and build limit, what it has and what of it is damaged (`getSettlementObjects`), `repairSettlement`, and settlers and objects it counts as its own: `addSettler`, `addBuiltObject` ([Settlements](#settlements)). |
@@ -444,6 +445,36 @@ for (const auto& [reference, distance] : game::findReferencesNear(player->GetPos
 - **`cell->worldSpace` is a pointer for an exterior cell only:** `getWorldspace(cell)` is null for an interior.
 - **A persistent reference has no parent cell while its cell is not loaded,** as a companion far away:
   `getReferenceCell` finds the one it is saved in.
+
+### Ray casts
+
+`castRay` tells what is between two points, as whether one is seen from the other, or what a wand points at:
+
+```cpp
+#include "core/game/RayCast.h"
+
+// Can the player see the actor? Neither bodies nor glass block the view here
+namespace Layers = RE::CollisionLayers;
+const game::RaySettings sight{ .passThrough = Layers::INVISIBLE_LAYERS | Layers::TRANSPARENT_LAYERS | Layers::ACTOR_LAYERS, .endMargin = 15.0f };
+const bool seen = !game::castRay(eye, chest, sight).hit;
+
+// What is the wand pointing at?
+if (const auto hit = game::castRay(wand, wand + forward * 2000.0f).hit) {
+    const auto reference = RE::TESObjectREFR::FindReferenceFor3D(hit->object.get()); // null for the land and for merged statics
+}
+```
+
+- **The layers decide.** A ray stops on the first thing whose layer is not in `passThrough`. By default that leaves out the
+  invisible volumes, which fill the air of most cells, and no more: a mask of a mod's own adds
+  `RE::CollisionLayers::INVISIBLE_LAYERS` to it.
+- **It meets the body it starts in**, as the player's from the HMD. Pass through `ACTOR_LAYERS`, or start outside it.
+- **`endMargin` is for a point on a thing**, as a hit's impact: the ray ends that far before it, so the thing itself is not
+  in the way.
+- **No hit is not always clear.** `end` tells `Clear` from `NoWorld`, no physics world to cast in as while a cell loads,
+  and `CastLimit`, after 6 casts: each thing passed through takes one more. A test that only asks for a `hit` takes both
+  for clear.
+- **What it passed through** comes in the vector given as `passed`, to find why a ray ended where it did:
+  `RE::CollisionLayers::GetName(hit.filter)` names a layer.
 
 ### Map markers
 

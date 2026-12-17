@@ -1,5 +1,6 @@
 #include "GameTime.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "PlayerNodes.h"
@@ -115,5 +116,25 @@ namespace f4cf::game
         }
         timer->SetGlobalTimeMultiplier(speed, true);
         return true;
+    }
+
+    /**
+     * Whether a menu has stopped the game's time, as the pause menu does, by the engine's count of such menus. A menu that
+     * leaves the game running, as a dialogue, does not count.
+     */
+    bool isGamePaused()
+    {
+        const auto ui = RE::UI::GetSingleton();
+        return ui && ui->menuMode > 0;
+    }
+
+    /**
+     * The seconds of game time this frame took: the frame's, slower under slow motion, and 0 while a menu pauses the game,
+     * when the engine's own timer runs on.
+     */
+    float getFrameGameTime()
+    {
+        const auto timer = RE::BSTimer::GetSingleton();
+        return timer && !isGamePaused() ? (std::max)(timer->delta, 0.0f) : 0.0f;
     }
 }

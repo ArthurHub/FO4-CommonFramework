@@ -36,7 +36,7 @@ names each one's runtime.
 | [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
 | [`Headings.h`](Headings.h) | A heading between the game's radians and degrees from 0 to under 360, to show or keep: `headingDegrees`, `headingRadians`. Plain std, unit tested. |
 | [`Settlements.h`](Settlements.h) | The settlement the player is in, by its workshop (`getSettlementWorkshop`), its name, happiness and build limit, what it has and what of it is damaged (`getSettlementObjects`), `repairSettlement`, and settlers and objects it counts as its own: `addSettler`, `addBuiltObject` ([Settlements](#settlements)). |
-| [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, and the game's speed, as slow motion (`setGameSpeed`) ([Time](#time)). |
+| [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, the game's speed, as slow motion (`setGameSpeed`), and the game time a frame took (`getFrameGameTime`, `isGamePaused`) ([Time](#time)). |
 | [`GameCalendar.h`](GameCalendar.h) | The `GameTime` value, the days of a month in the game's calendar, and an hour as a clock: `clockText(13.5f)` is "13:30". Plain std, unit tested. |
 | [`Weather.h`](Weather.h) | The weather the sky shows (`getSkyWeather`), setting one at once or blended in (`setWeather`), keeping one (`holdWeather`), and what kind a weather is (`getWeatherKind`) ([Weather](#weather)). Its kinds are in [`WeatherKinds.h`](WeatherKinds.h), plain std, unit tested. |
 | [`Hostility.h`](Hostility.h) | An actor and the player: `isHostileToPlayer`, `makePlayerEnemy` (with the `DelayedAttack` that starts its attack), `makePlayerAlly`, and `makePeaceWithPlayer`, after the player hit it ([Enemies and allies](#enemies-and-allies)). |
@@ -57,6 +57,7 @@ names each one's runtime.
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
+| [`BodyParts.h`](BodyParts.h) | An actor's body part by the limb a `Hit` names, `getBodyPart`, and its name as VATS shows it, `getBodyPartName` ([Hits](#hits)). |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -517,6 +518,8 @@ if (auto time = game::getGameTime()) {
   does not, as waiting, sleeping and fast travel move the time too.
 - **`setGameSpeed`** is slow motion, the whole game's, and not the clock's timescale. The game neither saves it nor resets it
   at a load, so put 1 back in `onGameSessionLoaded`.
+- **What moves or fades with the game** goes by `getFrameGameTime()`, the seconds of game time the frame took: slower in
+  slow motion, 0 while `isGamePaused()`. The engine's own `BSTimer::delta` runs on in the pause menu.
 
 ### Weather
 
@@ -684,6 +687,8 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
   is the health before the hit.
 - **An explosion strikes at no point:** the game gives it (0,0,0), and `impact` is empty; `targetPosition` is where the
   target stood.
+- **Where on the body:** `damageLimb` is a place in the actor's body parts, -1 for none, as an explosion's:
+  `getBodyPartName(actor, hit.damageLimb)` (`BodyParts.h`) is its name, "Left Arm".
 - **Kept values.** References are handles (`target.get()`), resolved on the game thread; hits raised before a save loads
   come after it, with handles that resolve to nothing. Records (the weapon's, the damage types', the effects) are
   pointers, as load-order records live as long as the game.

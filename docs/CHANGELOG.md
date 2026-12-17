@@ -23,6 +23,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   poison and bleeding too, with who dealt it and the hit it comes from
   ([game README](../src/core/game/README.md#health-loss)). `registerFrameStartCallback` runs a subsystem's callback
   before the mod's `onFrameUpdate`.
+- **A frame's game time, and body parts**: `core/game/GameTime.h` has `getFrameGameTime()`, the seconds of game time the
+  frame took, slower in slow motion and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
+  `BodyParts.h` has an actor's body part by the limb a `Hit` names, `getBodyPart(actor, limb)`, and its name as VATS
+  shows it, `getBodyPartName(actor, limb)`.
 - **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
   that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
   stay ([mod tests](mod-tests.md)).
@@ -100,6 +104,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **FO4-CommonLib: the difficulty's damage multipliers and `HandleHealthDamage`'s slot**:
   `GamePlayFormulas::GetDifficultyMultiplier(difficulty, value, toPlayer)`, the game's own rule for the damage the player
   deals and takes, and `Actor::HandleHealthDamageSlot()`, its place in the vtable on each game.
+- **FO4-CommonLib: an actor's body parts**: `Actor::GetBodyPartData()`, its race's or the game's default, and
+  `Actor::GetNodeFromBodyPart(limb)`, the node where a limb comes off.
 - **FO4-CommonLib: a `BSPointerHandle` from its native value**: `explicit BSPointerHandle(native_handle_type)` turns
   `native_handle()`, now `const`, back into a handle, for code that keeps a handle in plain data; `get()` still checks
   the value's age.

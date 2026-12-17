@@ -59,6 +59,7 @@ names each one's runtime.
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
 | [`BodyParts.h`](BodyParts.h) | An actor's body parts, by the place a `Hit`'s `damageLimb` names: the record (`getBodyPart`), its name as VATS shows it (`getBodyPartName`), the limb it is of, on any race (`getLimb`), and the same part on the other side (`getOppositeBodyPart`) ([Hits](#hits)). |
+| [`DamageTypes.h`](DamageTypes.h) | What kind of damage a damage type is, `getDamageKind(type, weapon)`: energy, fire, cryo..., a mod's own type too ([Hits](#hits)). The kinds and their IDs are in [`DamageKinds.h`](DamageKinds.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -722,6 +723,10 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
   there is the race's. `BodyParts.h` tells: `getLimb(actor, hit.damageLimb)` is the limb, as `Limb::LeftLeg`, by the
   condition the hit lowers, and `getBodyPartName(actor, hit.damageLimb)` its name in the game's language, "Left Leg". A
   foot is its leg, and a part that is no limb, as the camera's, has neither.
+- **What kind of damage:** `damageTypes` has the weapon's types and their amounts, before resistance, and none for plain
+  physical damage, which is in `physicalDamage`. `getDamageKind(*damage.type, hit.weapon)` (`DamageTypes.h`) is a type's
+  kind, as `DamageKind::Fire`, by the resistance that stops it. Pass the weapon: the game's data has the Cryolator's, the
+  Flamer's, the Shishkebab's and the Tesla Rifle's damage as energy.
 - **Kept values.** References are handles (`target.get()`), resolved on the game thread; hits raised before a save loads
   come after it, with handles that resolve to nothing. Records (the weapon's, the damage types', the effects) are
   pointers, as load-order records live as long as the game.

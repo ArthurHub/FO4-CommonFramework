@@ -43,7 +43,8 @@ The template's [`tests/CMakeLists.txt`](../mod-template/tests/CMakeLists.txt) is
 file goes in it, with the mod's sources it covers:
 
 - **plain** (`${PROJECT_NAME}_tests`): the test file and the mod's plain-std `.cpp` files, linked with
-  `F4CF::test_main`.
+  `F4CF::test_main`. For a plain-std header of the framework's that they include, add the framework's `src/` to the
+  target's include folders.
 - **linked** (`${PROJECT_NAME}_linked_tests`): the test file and the mod's `.cpp` files, compiled with the mod's
   PCH and linked with `F4CF::framework`, `test_main` and `test_no_game`. The mod's `resources.rc` is among
   its sources, so `ConfigBase` reads the mod's default config from the executable as it does from the DLL.

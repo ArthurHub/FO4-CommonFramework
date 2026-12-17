@@ -36,6 +36,7 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/BipedSlotsTests.cpp
   core/game/ConsoleLinesTests.cpp
+  core/game/DamageKindsTests.cpp
   core/game/FormIdsTests.cpp
   core/game/GameCalendarTests.cpp
   core/game/GameTextTests.cpp
@@ -84,6 +85,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/flat/imgui/CanvasWindowLogic.cpp
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
+  ${SOURCE_DIR}/core/game/DamageKinds.cpp
   ${SOURCE_DIR}/core/game/GameCalendar.cpp
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp
@@ -152,6 +154,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/config/OffsetsFilesTests.cpp
   linked/core/game/BodyPartsTests.cpp
   linked/core/game/CoSaveTests.cpp
+  linked/core/game/DamageTypesTests.cpp
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp
   linked/core/game/HeldGlobalsTests.cpp

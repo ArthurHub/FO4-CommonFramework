@@ -28,6 +28,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `BodyParts.h` has an actor's body part by the place a `Hit`'s `damageLimb` names, `getBodyPart(actor, part)`, its name
   as VATS shows it, `getBodyPartName(actor, part)`, and the limb it is of on any race, `getLimb(actor, part)`, by the
   condition it has.
+- **Kinds of damage**: `core/game/DamageTypes.h` has `getDamageKind(type, weapon)`: whether a damage type of a `Hit`, a
+  weapon or an armor is energy, fire, cryo, electrical, radiation, poison or physical, by the resistance that stops it, so
+  a mod's own type too, and for a weapon the game's data has as energy, as the Cryolator, what it is
+  ([game README](../src/core/game/README.md#hits)).
 - **Ray casts**: `core/game/RayCast.h` has `castRay(from, to, settings)`: what is between two points in the physics world,
   past the layers the ray passes through, the invisible volumes by default, as for a line of sight or what a wand points
   at. FO4-CommonLib names the layers, `RE::CollisionLayers::ACTOR_LAYERS`, `INVISIBLE_LAYERS` and `TRANSPARENT_LAYERS`, and

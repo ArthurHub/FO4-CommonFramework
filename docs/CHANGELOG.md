@@ -104,6 +104,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **FO4-CommonLib: the difficulty's damage multipliers and `HandleHealthDamage`'s slot**:
   `GamePlayFormulas::GetDifficultyMultiplier(difficulty, value, toPlayer)`, the game's own rule for the damage the player
   deals and takes, and `Actor::HandleHealthDamageSlot()`, its place in the vtable on each game.
+- **FO4-CommonLib: `MiddleHighProcessData` on VR**: `headNode` to `animationVariableCache`, the active effects and the
+  animation graph among them, were read 8 bytes too early on VR; the fields after them and flat's were right.
+  `ACTOR_LOS_LOCATION` has its values, for `Actor::CalculateLOSLocation`: where an actor's eye, head or torso is, by the
+  bones its race names, creatures and robots too.
 - **FO4-CommonLib: an actor's body parts**: `Actor::GetBodyPartData()`, its race's or the game's default, and
   `Actor::GetNodeFromBodyPart(limb)`, the node where a limb comes off.
 - **FO4-CommonLib: a `BSPointerHandle` from its native value**: `explicit BSPointerHandle(native_handle_type)` turns

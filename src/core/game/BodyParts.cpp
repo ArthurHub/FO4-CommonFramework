@@ -66,6 +66,16 @@ namespace f4cf::game
     }
 
     /**
+     * What a hit on a body part multiplies its damage to health by, the race's for the part: a human's head 2, an Assaultron's
+     * 0.33. A Hit's healthDamage has it in it and its totalDamage not. 1 for no part, and for one the race leaves at 0.
+     */
+    float getBodyPartDamageMult(const RE::Actor& actor, const std::int32_t part)
+    {
+        const auto data = actor.GetBodyPartData();
+        return data ? bodyPartDamageMultOf(*data, part) : 1.0f;
+    }
+
+    /**
      * The limb a body part is of, by the condition a hit on it lowers: a human's LeftLeg1 and LeftFoot are its left leg.
      * Nothing for a part that is no limb, as the camera's, or one the actor has not.
      */
@@ -101,6 +111,15 @@ namespace f4cf::game
     const RE::BGSBodyPart* bodyPartOf(const RE::BGSBodyPartData& data, const std::int32_t part)
     {
         return part >= 0 && part < PLACES ? data.partArray[part] : nullptr;
+    }
+
+    /**
+     * The damage multiplier of the part at a place of a race's body part data; 1 for none, or for one at 0 or below.
+     */
+    float bodyPartDamageMultOf(const RE::BGSBodyPartData& data, const std::int32_t part)
+    {
+        const auto record = bodyPartOf(data, part);
+        return record && record->data.damageMult > 0.0f ? record->data.damageMult : 1.0f;
     }
 
     /**

@@ -26,8 +26,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A frame's game time, and body parts**: `core/game/GameTime.h` has `getFrameGameTime()`, the seconds of game time the
   frame took, slower in slow motion and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
   `BodyParts.h` has an actor's body part by the place a `Hit`'s `damageLimb` names, `getBodyPart(actor, part)`, its name
-  as VATS shows it, `getBodyPartName(actor, part)`, and the limb it is of on any race, `getLimb(actor, part)`, by the
-  condition it has.
+  as VATS shows it, `getBodyPartName(actor, part)`, the limb it is of on any race, `getLimb(actor, part)`, by the
+  condition it has, and what it multiplies a hit's damage by, `getBodyPartDamageMult(actor, part)`, which a `Hit`'s
+  `healthDamage` has in it and its `totalDamage` not ([game README](../src/core/game/README.md#hits)).
 - **Kinds of damage**: `core/game/DamageTypes.h` has `getDamageKind(type, weapon)`: whether a damage type of a `Hit`, a
   weapon or an armor is energy, fire, cryo, electrical, radiation, poison or physical, by the resistance that stops it, so
   a mod's own type too, and for a weapon the game's data has as energy, as the Cryolator, what it is

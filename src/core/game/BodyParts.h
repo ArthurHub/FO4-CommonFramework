@@ -30,6 +30,7 @@ namespace f4cf::game
 
     const RE::BGSBodyPart* getBodyPart(const RE::Actor& actor, std::int32_t part);
     std::string getBodyPartName(const RE::Actor& actor, std::int32_t part);
+    float getBodyPartDamageMult(const RE::Actor& actor, std::int32_t part);
     std::optional<Limb> getLimb(const RE::Actor& actor, std::int32_t part);
     std::int32_t getOppositeBodyPart(const RE::Actor& actor, std::int32_t part);
     std::string_view limbId(Limb limb);
@@ -37,6 +38,7 @@ namespace f4cf::game
     // Internal: what the functions above read off the records, for the unit tests, which have no actor
     const RE::BGSBodyPart* bodyPartOf(const RE::BGSBodyPartData& data, std::int32_t part);
     const RE::BGSBodyPart* namedBodyPartOf(const RE::BGSBodyPartData& data, std::int32_t part);
+    float bodyPartDamageMultOf(const RE::BGSBodyPartData& data, std::int32_t part);
     std::int32_t oppositeBodyPartOf(const RE::BGSBodyPartData& data, std::int32_t part, const RE::ActorValue& values);
     std::optional<Limb> limbOfCondition(const RE::ActorValueInfo* condition, const RE::ActorValue& values);
 }

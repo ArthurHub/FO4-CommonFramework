@@ -58,7 +58,7 @@ names each one's runtime.
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
-| [`BodyParts.h`](BodyParts.h) | An actor's body parts, by the place a `Hit`'s `damageLimb` names: the record (`getBodyPart`), its name as VATS shows it (`getBodyPartName`), the limb it is of, on any race (`getLimb`), and the same part on the other side (`getOppositeBodyPart`) ([Hits](#hits)). |
+| [`BodyParts.h`](BodyParts.h) | An actor's body parts, by the place a `Hit`'s `damageLimb` names: the record (`getBodyPart`), its name as VATS shows it (`getBodyPartName`), the limb it is of, on any race (`getLimb`), what it multiplies a hit's damage by (`getBodyPartDamageMult`), and the same part on the other side (`getOppositeBodyPart`) ([Hits](#hits)). |
 | [`DamageTypes.h`](DamageTypes.h) | What kind of damage a damage type is, `getDamageKind(type, weapon)`: energy, fire, cryo..., a mod's own type too ([Hits](#hits)). The kinds and their IDs are in [`DamageKinds.h`](DamageKinds.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
@@ -715,6 +715,12 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
 - **`healthDamage` is before the difficulty.** The game multiplies the damage the player deals (`fDiffMultHPByPC*`) and
   takes (`fDiffMultHPToPC*`), no one else's, as it takes the health: `difficultyMult` is that multiplier. On Very Hard
   the target of the player's hit loses half of `healthDamage`.
+- **`healthDamage` has the body part's multiplier in it, `totalDamage` not.** A race gives each body part a damage
+  multiplier (a human's head 2, an Assaultron's 0.33): `getBodyPartDamageMult(actor, hit.damageLimb)` (`BodyParts.h`).
+  A head shot has `healthDamage` past `totalDamage`; the total times it is the damage the part took.
+- **Before and after resistance.** `physicalDamage` is after resistance, and `physicalDamage + resistedPhysicalDamage`
+  before; `totalDamage` has the physical damage before resistance and the typed damage after it (a Cryolator's hit: 20
+  cryo in `damageTypes`, 0.2 resisted, a total of 19.8).
 - **Before the damage.** The event comes before its damage lands: `targetHealth`, read on the worker as the event came,
   is the health before the hit.
 - **An explosion strikes at no point:** the game gives it (0,0,0), and `impact` is empty; `targetPosition` is where the
@@ -722,7 +728,8 @@ game::subscribeToHits("MyMod.hits", game::HitFilter::Player, [](const std::span<
 - **Where on the body:** `damageLimb` is a place in the actor's body parts, -1 for none, as an explosion's, and what is
   there is the race's. `BodyParts.h` tells: `getLimb(actor, hit.damageLimb)` is the limb, as `Limb::LeftLeg`, by the
   condition the hit lowers, and `getBodyPartName(actor, hit.damageLimb)` its name in the game's language, "Left Leg". A
-  foot is its leg, and a part that is no limb, as the camera's, has neither.
+  foot is its leg, and a part that is no limb, as the camera's, has neither. `getBodyPartDamageMult` is what the part
+  multiplies the damage by.
 - **What kind of damage:** `damageTypes` has the weapon's types and their amounts, before resistance, and none for plain
   physical damage, which is in `physicalDamage`. `getDamageKind(*damage.type, hit.weapon)` (`DamageTypes.h`) is a type's
   kind, as `DamageKind::Fire`, by the resistance that stops it. Pass the weapon: the game's data has the Cryolator's, the

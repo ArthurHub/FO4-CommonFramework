@@ -226,3 +226,21 @@ TEST_CASE("BodyParts: a part with no side, or whose other side the race has not,
         CHECK(race.opposite(part) == NO_BODY_PART);
     }
 }
+
+TEST_CASE("BodyParts: a part's damage multiplier is its race's, and 1 for no part or one left at 0")
+{
+    ZeroedObject<Data> data;
+    ZeroedObject<RE::BGSBodyPart> head;
+    ZeroedObject<RE::BGSBodyPart> torso;
+    head.get().data.damageMult = 0.33f;
+    data.get().partArray[Data::Head1] = &head.get();
+    data.get().partArray[Data::Torso] = &torso.get();
+
+    CHECK(bodyPartDamageMultOf(data.get(), Data::Head1) > 0.32f);
+    CHECK(bodyPartDamageMultOf(data.get(), Data::Head1) < 0.34f);
+    CHECK(bodyPartDamageMultOf(data.get(), Data::Torso) > 0.99f);
+    CHECK(bodyPartDamageMultOf(data.get(), Data::Torso) < 1.01f);
+    CHECK(bodyPartDamageMultOf(data.get(), Data::LeftArm1) > 0.99f);
+    CHECK(bodyPartDamageMultOf(data.get(), NO_BODY_PART) < 1.01f);
+    CHECK(bodyPartDamageMultOf(data.get(), NO_BODY_PART) > 0.99f);
+}

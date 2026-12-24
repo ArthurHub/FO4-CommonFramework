@@ -10,9 +10,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 ## Unreleased
 
 - **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
-  `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, else a long
-  jump at game load, chained onto another plugin's jump there (`E9`, `FF 25` or a hot patch) in that jump's own form, so a
-  hook after it chains too; `place()` tells whether its jump is still there ([common README](../src/core/common/README.md#hooking-a-functions-start)).
+  `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before
+  the function or, by `paddingBack`, in filler up to 126 bytes back, else a long jump at game load, chained onto another
+  plugin's jump there (`E9`, `FF 25` or a hot patch) in that jump's own form, so a hook after it chains too; `place()`
+  tells whether its jump is still there ([common README](../src/core/common/README.md#hooking-a-functions-start)).
   `core/game/PerkEntryPoints.h` hooks `BGSEntryPoint::HandleEntryPoint` once for the DLL and calls a mod's handler of a perk
   entry point with the call and the result the perks gave, which it may change, with the engine's entry point table
   ([game README](../src/core/game/README.md#perk-entry-points)). The framework's trampoline grows by 64 bytes.

@@ -96,13 +96,17 @@ namespace f4cf::common
     }
 
     /**
-     * The 2 bytes a hot patch stores over a function's start: a short jump from the end of those 2 bytes back to the
-     * long jump in the padding, the start minus 5, so an offset of -7 (EB F9).
+     * The 2 bytes a hot patch stores over a function's start: a short jump from the end of those 2 bytes to the long jump
+     * `back` bytes before the start, so for the 5 right before it an offset of -7 (EB F9). None where the long jump would
+     * reach over the start, or is further back than a short jump goes.
      */
-    std::array<std::uint8_t, SHORT_JUMP_SIZE> shortJumpBack()
+    std::optional<std::array<std::uint8_t, SHORT_JUMP_SIZE>> shortJumpBack(const std::size_t back)
     {
-        constexpr auto offset = -static_cast<int>(HOT_PATCH_PADDING + SHORT_JUMP_SIZE);
-        return { SHORT_JUMP_OPCODE, static_cast<std::uint8_t>(static_cast<std::int8_t>(offset)) };
+        if (back < LONG_JUMP_SIZE || back > MAX_PADDING_BACK) {
+            return std::nullopt;
+        }
+        const auto offset = -static_cast<int>(back + SHORT_JUMP_SIZE);
+        return std::array{ SHORT_JUMP_OPCODE, static_cast<std::uint8_t>(static_cast<std::int8_t>(offset)) };
     }
 
     /**
@@ -166,12 +170,12 @@ namespace f4cf::common
 
     /**
      * Reads how a hook goes on a function's start. The expected prologue (whole instructions, at least 5 bytes, none
-     * RIP-relative, which a thunk copies) means untouched: a hot patch where 5 int3 bytes come before a 2-aligned start,
-     * written safely while the game runs, else a long jump over the start, only at game load. Another hook's jump (E9,
-     * FF 25, or a short jump to an E9 in the padding) is chained onto by rewriting its 4-byte offset, safe while the game
-     * runs where that offset is 4-aligned. Anything else is Invalid.
+     * RIP-relative, which a thunk copies) means untouched: a hot patch where the 5 bytes `paddingBack` before a 2-aligned
+     * start are int3, safe while the game runs, else a long jump over the start, only at game load. Another hook's jump
+     * (E9, FF 25, or a short jump back to an E9) is chained onto by rewriting its 4-byte offset, safe while the game runs
+     * where that offset is 4-aligned. Anything else is Invalid.
      */
-    FunctionStartPlan planFunctionStartHook(const FunctionStartBytes& bytes, const std::span<const std::uint8_t> prologue)
+    FunctionStartPlan planFunctionStartHook(const FunctionStartBytes& bytes, const std::span<const std::uint8_t> prologue, const std::size_t paddingBack)
     {
         FunctionStartPlan plan{ .function = bytes.function };
         if (prologue.size() < LONG_JUMP_SIZE) {
@@ -184,12 +188,13 @@ namespace f4cf::common
         }
         if (std::ranges::equal(prologue, bytes.start.first(prologue.size()))) {
             plan.state = FunctionStartState::Untouched;
-            const auto padding = bytes.before.size() >= HOT_PATCH_PADDING ? bytes.before.last(HOT_PATCH_PADDING) : std::span<const std::uint8_t>{};
-            const bool padded = !padding.empty() && std::ranges::all_of(padding, [](const std::uint8_t b) {
+            const auto padding = shortJumpBack(paddingBack) ? bytesAt(bytes, bytes.function - paddingBack, HOT_PATCH_PADDING) : std::nullopt;
+            const bool padded = padding && std::ranges::all_of(*padding, [](const std::uint8_t b) {
                 return b == INT3;
             });
             plan.form = padded && isAtomicStore(bytes.function, SHORT_JUMP_SIZE) ? FunctionStartForm::HotPatch : FunctionStartForm::LongJump;
             plan.whileRunning = plan.form == FunctionStartForm::HotPatch;
+            plan.paddingAt = plan.whileRunning ? bytes.function - paddingBack : 0;
             return plan;
         }
         readJump(bytes, plan);
@@ -206,15 +211,15 @@ namespace f4cf::common
     {
         if (plan.state == FunctionStartState::Untouched) {
             const bool hotPatch = plan.form == FunctionStartForm::HotPatch;
-            const auto at = hotPatch ? plan.function - HOT_PATCH_PADDING : plan.function;
+            const auto at = hotPatch ? plan.paddingAt : plan.function;
             const auto jump = longJump(at, jumpTo);
-            if (!jump) {
+            const auto shortJump = shortJumpBack(plan.function - at);
+            if (!jump || (hotPatch && !shortJump)) {
                 return std::nullopt;
             }
             std::vector<PatchWrite> writes{ { .address = at, .bytes = { jump->begin(), jump->end() } } };
             if (hotPatch) {
-                const auto shortJump = shortJumpBack();
-                writes.push_back({ .address = plan.function, .bytes = { shortJump.begin(), shortJump.end() }, .atomic = true });
+                writes.push_back({ .address = plan.function, .bytes = { shortJump->begin(), shortJump->end() }, .atomic = true });
             }
             return writes;
         }

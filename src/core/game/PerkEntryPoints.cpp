@@ -26,8 +26,9 @@ namespace f4cf::game
         // HandleEntryPoint's start, which the hook goes over: the 4 instructions FO4-CommonLib's hook site has, the same in
         // VR 1.2.72 (0x14054B7E0) and flat 1.10.163 (0x140560D00), 1.10.984 (0x1405C4B70) and 1.11.240 (0x140618860), none
         // with a RIP-relative operand, so a thunk runs them as they are copied, and each 16-byte aligned. The 5 int3 bytes a
-        // hot patch needs before the start are there in VR (16, at 0x14054B7D0) and 1.10.163 (16), not in 1.10.984 and
-        // 1.11.240 (1). Checked in the decrypted exes with capstone, and in the VR game with devbench's memory.
+        // hot patch needs are right before the start in VR (16, at 0x14054B7D0) and 1.10.163 (16), and 0x69 before it in
+        // 1.10.984 and 1.11.240 (9, filler between two earlier functions), where the hook site's PaddingAddress is. Checked
+        // in the decrypted exes with capstone, and in the VR game with devbench's memory.
 #ifdef ENABLE_FALLOUT_VR
         constexpr auto& HOOK_SITE = RE::VRHookSites::HandleEntryPointStart;
 #else
@@ -212,6 +213,16 @@ namespace f4cf::game
         }
 
         /**
+         * How far before HandleEntryPoint the hook site's int3 padding begins; right before it where the site gives none, so
+         * the start's own check says why it cannot be hot patched.
+         */
+        std::size_t paddingBack()
+        {
+            const auto padding = HOOK_SITE.PaddingAddress();
+            return padding ? HOOK_SITE.address() - padding : common::HOT_PATCH_PADDING;
+        }
+
+        /**
          * Installs the hook at the moment given, under the install's lock, after the table is found: true where it went
          * in, the reason kept otherwise. Every outcome is logged.
          */
@@ -222,7 +233,13 @@ namespace f4cf::game
                 logger::error("Entry point hook not installed: {}", state.failure);
                 return false;
             }
-            auto hook = common::writeFunctionStartHook(state.function, HOOK_SITE.expected, reinterpret_cast<std::uintptr_t>(&detour), g_original, "Entry point hook", moment);
+            auto hook = common::writeFunctionStartHook(state.function,
+                HOOK_SITE.expected,
+                reinterpret_cast<std::uintptr_t>(&detour),
+                g_original,
+                "Entry point hook",
+                moment,
+                paddingBack());
             if (!hook.written()) {
                 state.failure = hook.failure();
                 return false;
@@ -245,8 +262,8 @@ namespace f4cf::game
     /**
      * At game load (onGameLoaded), finds HandleEntryPoint at FO4-CommonLib's hook site (VR 0x14054B7E0; flat's function
      * is ID 714336 on 1.10.163, 2206243 on NG and AE) and picks when the hook goes in: where it can be written safely
-     * while the game runs (VR and flat 1.10.163 have room for a hot patch) it waits for the first use; where not (flat
-     * 1.10.984 and 1.11.240) it goes in now, while no other thread runs the function. Game thread only.
+     * while the game runs, as every supported game has room for a hot patch, it waits for the first use; where another
+     * plugin's jump or bytes leave no safe write, it goes in now, while no other thread runs the function. Game thread only.
      */
     void preparePerkEntryPointHook()
     {
@@ -257,7 +274,7 @@ namespace f4cf::game
         }
         state.prepared = true;
         state.function = HOOK_SITE.address();
-        const auto start = common::inspectFunctionStart(state.function, HOOK_SITE.expected, common::HookMoment::WhileRunning);
+        const auto start = common::inspectFunctionStart(state.function, HOOK_SITE.expected, common::HookMoment::WhileRunning, paddingBack());
         state.atFirstUse = start.state != common::FunctionStartState::Invalid && start.whileRunning;
         if (state.atFirstUse) {
             logger::debug("Entry point hook: HandleEntryPoint at {:X} takes a {} at first use",
@@ -311,7 +328,7 @@ namespace f4cf::game
         } else {
             result.whyNot = findTable();
             if (result.whyNot.empty()) {
-                result.whyNot = common::inspectFunctionStart(state.function, HOOK_SITE.expected, common::HookMoment::WhileRunning).problem;
+                result.whyNot = common::inspectFunctionStart(state.function, HOOK_SITE.expected, common::HookMoment::WhileRunning, paddingBack()).problem;
             }
         }
         return result;

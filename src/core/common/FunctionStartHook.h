@@ -67,7 +67,7 @@ namespace f4cf::common
         HookPlace place() const;
 
     private:
-        friend FunctionStartHook writeFunctionStartHook(std::uintptr_t, std::span<const std::uint8_t>, std::uintptr_t, std::uintptr_t&, std::string_view, HookMoment);
+        friend FunctionStartHook writeFunctionStartHook(std::uintptr_t, std::span<const std::uint8_t>, std::uintptr_t, std::uintptr_t&, std::string_view, HookMoment, std::size_t);
 
         std::uintptr_t _function = 0;
         std::vector<std::uint8_t> _prologue;
@@ -77,8 +77,8 @@ namespace f4cf::common
         std::string _failure;
     };
 
-    FunctionStart inspectFunctionStart(std::uintptr_t function, std::span<const std::uint8_t> prologue, HookMoment moment);
+    FunctionStart inspectFunctionStart(std::uintptr_t function, std::span<const std::uint8_t> prologue, HookMoment moment, std::size_t paddingBack = HOT_PATCH_PADDING);
 
     FunctionStartHook writeFunctionStartHook(std::uintptr_t function, std::span<const std::uint8_t> prologue, std::uintptr_t hook, std::uintptr_t& original,
-        std::string_view hookName, HookMoment moment);
+        std::string_view hookName, HookMoment moment, std::size_t paddingBack = HOT_PATCH_PADDING);
 }

@@ -94,7 +94,7 @@ namespace f4cf::common
          * Why a plan cannot be written while the game runs: a long jump over an untouched start, or a found jump whose
          * offset is no atomic store.
          */
-        std::string notWhileRunning(const FunctionStartPlan& plan, const StartCopy& copy)
+        std::string notWhileRunning(const FunctionStartPlan& plan, const StartCopy& copy, const std::size_t paddingBack)
         {
             if (plan.state == FunctionStartState::AlreadyHooked) {
                 return std::format("the hook found ({}) is chained onto only at game load: its jump's offset at {:X} is not one atomic store",
@@ -104,9 +104,13 @@ namespace f4cf::common
             if (!isAtomicStore(plan.function, SHORT_JUMP_SIZE)) {
                 return std::format("the function at {:X} is not 2-byte aligned, so its short jump is not one atomic store", plan.function);
             }
-            return std::format("the {} bytes before the function are not int3 padding (another plugin may use them), so the hook goes in only at game load: {}",
+            if (!shortJumpBack(paddingBack)) {
+                return std::format("the padding {} bytes before the function is out of a short jump's reach, so the hook goes in only at game load", paddingBack);
+            }
+            return std::format("the {} bytes {} before the function are not int3 padding (another plugin may use them), so the hook goes in only at game load: {}",
                 HOT_PATCH_PADDING,
-                hexBytes(std::span(copy.before).last(HOT_PATCH_PADDING)));
+                paddingBack,
+                hexBytes(std::span(copy.before).last(paddingBack).first(HOT_PATCH_PADDING)));
         }
 
         /**
@@ -115,7 +119,7 @@ namespace f4cf::common
          * hook, a write not safe while the game runs, too little trampoline.
          */
         std::string planHook(const std::uintptr_t function, const std::span<const std::uint8_t> prologue, const std::uintptr_t hook, const HookMoment moment,
-            FunctionStartPlan& plan)
+            const std::size_t paddingBack, FunctionStartPlan& plan)
         {
             if (!function) {
                 return "the function has no address on this game";
@@ -124,7 +128,7 @@ namespace f4cf::common
             if (!copy) {
                 return std::format("the function at {:X} is not in executable memory", function);
             }
-            plan = planFunctionStartHook(copy->bytes(), prologue);
+            plan = planFunctionStartHook(copy->bytes(), prologue, paddingBack);
             if (plan.state == FunctionStartState::Invalid) {
                 return std::format("the function does not start as expected, nor with another plugin's jump: {}", plan.problem);
             }
@@ -140,7 +144,7 @@ namespace f4cf::common
                 }
             }
             if (moment == HookMoment::WhileRunning && !plan.whileRunning) {
-                return notWhileRunning(plan, *copy);
+                return notWhileRunning(plan, *copy, paddingBack);
             }
             const auto needed = trampolineNeeded(plan, prologue.size());
             if (const auto free = F4SE::GetTrampoline().free_size(); free < needed) {
@@ -207,12 +211,12 @@ namespace f4cf::common
 
     /**
      * What a function's start holds and whether a hook can go on it at the moment given, read without writing to the
-     * game: cheap enough for a check each frame.
+     * game: cheap enough for a check each frame. `paddingBack` as writeFunctionStartHook takes it.
      */
-    FunctionStart inspectFunctionStart(const std::uintptr_t function, const std::span<const std::uint8_t> prologue, const HookMoment moment)
+    FunctionStart inspectFunctionStart(const std::uintptr_t function, const std::span<const std::uint8_t> prologue, const HookMoment moment, const std::size_t paddingBack)
     {
         FunctionStartPlan plan;
-        auto problem = planHook(function, prologue, 0, moment, plan);
+        auto problem = planHook(function, prologue, 0, moment, paddingBack, plan);
         return { .state = plan.state, .form = plan.form, .target = plan.target, .whileRunning = plan.whileRunning, .problem = std::move(problem) };
     }
 
@@ -229,17 +233,18 @@ namespace f4cf::common
      * Detours a function's start to the hook, game thread only. `prologue` is the function's first whole instructions,
      * at least 5 bytes, none RIP-relative. Untouched, it is hot patched where int3 padding allows, else a long jump goes
      * over it at game load, the prologue run from a thunk; over another plugin's jump it chains, keeping that jump's form.
+     * The 5 int3 bytes begin `paddingBack` before the start, right before it unless given, at most MAX_PADDING_BACK.
      * `original`, what the hook calls on to, is set before any thread can reach the hook. Each outcome is logged.
      */
     FunctionStartHook writeFunctionStartHook(const std::uintptr_t function, const std::span<const std::uint8_t> prologue, const std::uintptr_t hook, std::uintptr_t& original,
-        const std::string_view hookName, const HookMoment moment)
+        const std::string_view hookName, const HookMoment moment, const std::size_t paddingBack)
     {
         FunctionStartHook result;
         result._function = function;
         result._prologue.assign(prologue.begin(), prologue.end());
 
         FunctionStartPlan plan;
-        result._failure = planHook(function, prologue, hook, moment, plan);
+        result._failure = planHook(function, prologue, hook, moment, paddingBack, plan);
         if (!result._failure.empty()) {
             logger::warn("{} not installed: {}", hookName, result._failure);
             return result;

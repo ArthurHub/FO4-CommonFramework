@@ -22,8 +22,10 @@ namespace f4cf::common
     inline constexpr std::size_t INDIRECT_JUMP_SIZE = 6;
     // jmp qword ptr [rip+0], then the absolute address
     inline constexpr std::size_t ABSOLUTE_JUMP_SIZE = 14;
-    // the int3 bytes a hot patch needs right before a function: the long jump goes there
+    // the int3 bytes a hot patch needs before a function: the long jump goes there, right before the start or further back
     inline constexpr std::size_t HOT_PATCH_PADDING = LONG_JUMP_SIZE;
+    // how far before a function's start the padding can begin: as far as a short jump at the start reaches
+    inline constexpr std::size_t MAX_PADDING_BACK = 126;
     // the bytes before a function's start read for a hot patch: a short jump at the start lands at most 126 bytes back,
     // where a hot patch puts its long jump in alignment filler further back than right before the start
     inline constexpr std::size_t BEFORE_START_READ = 128;
@@ -103,6 +105,8 @@ namespace f4cf::common
         FunctionStartState state = FunctionStartState::Invalid;
         FunctionStartForm form = FunctionStartForm::None;
         std::uintptr_t function = 0;
+        // Untouched, HotPatch: where the long jump goes, the padding's first byte
+        std::uintptr_t paddingAt = 0;
         // AlreadyHooked: where its jump lands; 0 for an indirect jump whose address is outside the bytes read
         std::uintptr_t target = 0;
         // IndirectJump: where the address it jumps to is
@@ -115,14 +119,14 @@ namespace f4cf::common
         std::string problem;
     };
 
-    std::array<std::uint8_t, SHORT_JUMP_SIZE> shortJumpBack();
+    std::optional<std::array<std::uint8_t, SHORT_JUMP_SIZE>> shortJumpBack(std::size_t back);
     std::optional<std::array<std::uint8_t, LONG_JUMP_SIZE>> longJump(std::uintptr_t from, std::uintptr_t to);
     std::array<std::uint8_t, ABSOLUTE_JUMP_SIZE> absoluteJump(std::uintptr_t to);
     std::vector<std::uint8_t> thunk(std::span<const std::uint8_t> copied, std::uintptr_t back);
     bool isAtomicStore(std::uintptr_t address, std::size_t size);
     std::string hexBytes(std::span<const std::uint8_t> bytes);
 
-    FunctionStartPlan planFunctionStartHook(const FunctionStartBytes& bytes, std::span<const std::uint8_t> prologue);
+    FunctionStartPlan planFunctionStartHook(const FunctionStartBytes& bytes, std::span<const std::uint8_t> prologue, std::size_t paddingBack = HOT_PATCH_PADDING);
     std::optional<std::vector<PatchWrite>> functionStartWrites(const FunctionStartPlan& plan, std::uintptr_t jumpTo);
     HookPlace placeOfHook(const FunctionStartBytes& now, std::span<const PatchWrite> written, std::span<const std::uint8_t> prologue);
 }

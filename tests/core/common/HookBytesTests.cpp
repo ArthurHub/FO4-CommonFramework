@@ -92,13 +92,24 @@ namespace
 
 TEST_CASE("HookBytes: the short jump over a function's start lands on the long jump in its padding")
 {
-    const auto bytes = shortJumpBack();
-    CHECK(bytes == std::array<std::uint8_t, 2>{ 0xEB, 0xF9 });
+    const auto bytes = shortJumpBack(HOT_PATCH_PADDING);
+    REQUIRE(bytes);
+    CHECK(*bytes == std::array<std::uint8_t, 2>{ 0xEB, 0xF9 });
     // the offset counts from the byte after the short jump
-    const auto landing = static_cast<std::int64_t>(START + SHORT_JUMP_SIZE) + static_cast<std::int8_t>(bytes[1]);
+    const auto landing = static_cast<std::int64_t>(START + SHORT_JUMP_SIZE) + static_cast<std::int8_t>((*bytes)[1]);
     CHECK(landing == static_cast<std::int64_t>(START - HOT_PATCH_PADDING));
     // the long jump fills the padding to the start, so 5 bytes of int3 are all it needs
     CHECK(HOT_PATCH_PADDING == LONG_JUMP_SIZE);
+}
+
+TEST_CASE("HookBytes: a short jump goes back as far as its 8-bit offset, and never to a long jump over the start")
+{
+    // flat 1.10.984 and 1.11.240's filler, 0x69 before HandleEntryPoint
+    CHECK(shortJumpBack(0x69) == std::array<std::uint8_t, 2>{ 0xEB, 0x95 });
+    CHECK(shortJumpBack(MAX_PADDING_BACK) == std::array<std::uint8_t, 2>{ 0xEB, 0x80 });
+    CHECK_FALSE(shortJumpBack(MAX_PADDING_BACK + 1));
+    CHECK_FALSE(shortJumpBack(HOT_PATCH_PADDING - 1));
+    CHECK_FALSE(shortJumpBack(0));
 }
 
 TEST_CASE("HookBytes: a long jump counts its offset from the byte after it")
@@ -173,6 +184,46 @@ TEST_CASE("HookBytes: an untouched function with int3 padding takes a hot patch,
     CHECK((*writes)[1].address == game.function());
     CHECK((*writes)[1].bytes == std::vector<std::uint8_t>{ 0xEB, 0xF9 });
     CHECK((*writes)[1].atomic);
+}
+
+TEST_CASE("HookBytes: a function whose padding is further back takes a hot patch there, and another chains onto it")
+{
+    constexpr std::size_t BACK = 0x69;
+    FakeFunction game(0x90);
+    std::fill_n(game.memory.begin() + FakeFunction::AT - BACK, 9, std::uint8_t{ 0xCC });
+    game.memory[FakeFunction::AT - 1] = 0xCC;
+    // the padding right before the start is too short, so without the distance it is a long jump at game load
+    CHECK(planFunctionStartHook(game.bytes(), PROLOGUE).form == FunctionStartForm::LongJump);
+
+    const auto plan = planFunctionStartHook(game.bytes(), PROLOGUE, BACK);
+    CHECK(plan.form == FunctionStartForm::HotPatch);
+    CHECK(plan.whileRunning);
+    const auto stub = game.function() + STUB_OFFSET;
+    const auto writes = functionStartWrites(plan, stub);
+    REQUIRE(writes);
+    REQUIRE(writes->size() == 2);
+    CHECK((*writes)[0].address == game.function() - BACK);
+    CHECK((*writes)[0].bytes == longJumpBytes(game.function() - BACK, stub));
+    CHECK((*writes)[1].bytes == std::vector<std::uint8_t>{ 0xEB, 0x95 });
+    CHECK((*writes)[1].atomic);
+    game.write(*writes);
+    CHECK(placeOfHook(game.bytes(), *writes, PROLOGUE) == HookPlace::InPlace);
+
+    // the next hook follows the short jump, whatever distance it knows, and its write is one atomic store
+    const auto next = planFunctionStartHook(game.bytes(), PROLOGUE);
+    CHECK(next.state == FunctionStartState::AlreadyHooked);
+    CHECK(next.target == stub);
+    CHECK(next.whileRunning);
+}
+
+TEST_CASE("HookBytes: padding out of a short jump's reach, or not int3, is no hot patch")
+{
+    FakeFunction game;
+    CHECK(planFunctionStartHook(game.bytes(), PROLOGUE, MAX_PADDING_BACK).form == FunctionStartForm::HotPatch);
+    CHECK(planFunctionStartHook(game.bytes(), PROLOGUE, MAX_PADDING_BACK + 1).form == FunctionStartForm::LongJump);
+    CHECK(planFunctionStartHook(game.bytes(), PROLOGUE, 0).form == FunctionStartForm::LongJump);
+    game.memory[FakeFunction::AT - 0x69 + 4] = 0x90;
+    CHECK(planFunctionStartHook(game.bytes(), PROLOGUE, 0x69).form == FunctionStartForm::LongJump);
 }
 
 TEST_CASE("HookBytes: an untouched function without the padding takes a long jump, only at game load")

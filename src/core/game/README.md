@@ -796,10 +796,11 @@ game::removePerkEntryPointHandler("MyMod.noSpread", RE::BGSEntryPoint::ENTRY_POI
 - **One hook for the DLL**, on the function's start ([`common::writeFunctionStartHook`](../common/README.md#hooking-a-functions-start)),
   chained with other plugins' hooks of it: a second framework mod's chains onto the first's. It is never removed; an
   entry point with no handler costs it one flag.
-- **When it goes in:** `preparePerkEntryPointHook` in `onGameLoaded`. VR and flat 1.10.163 have 5 int3 bytes before the
-  function: the hook waits for the first `installPerkEntryPointHook`, a hot patch while the game runs, or a chain onto
-  one. Flat 1.10.984 and 1.11.240 have none: it goes in at once, while no other thread runs the function, and
-  `installPerkEntryPointHook` only answers whether it did. `getPerkEntryPointHookState()` tells why it cannot go in now
+- **When it goes in:** `preparePerkEntryPointHook` in `onGameLoaded`. Every supported game has room for a hot patch, right
+  before the function (VR, flat 1.10.163) or in filler 0x69 bytes back (1.10.984, 1.11.240): the hook waits for the first
+  `installPerkEntryPointHook`, a hot patch while the game runs, or a chain onto one. Where another plugin's jump or bytes
+  leave no safe write, it goes in at once, while no other thread runs the function, and `installPerkEntryPointHook` only
+  answers whether it did. `getPerkEntryPointHookState()` tells why it cannot go in now
   (`whyNot`, for a row's check), why the last try failed, the DLL it chained onto, and whether its jump is still
   there (`place`: covered by a hook written after it, or gone).
 - **Handlers run on the thread that calls the function**, the game thread or a worker (detection, AI), many times a

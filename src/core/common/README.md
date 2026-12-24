@@ -223,8 +223,10 @@ if (!hook.written()) {
 ```
 
 - **Untouched**, the start the expected bytes: where 5 int3 bytes come before a 2-aligned start it is hot patched, a
-  long jump into the padding, then a short jump over the start back to it (`EB F9`). Else a long jump goes over the
-  start (`E9 rel32`). The thunk runs the copied instructions and jumps on past them.
+  long jump into the padding, then a short jump over the start back to it (`EB F9`). Where the start has no padding right
+  before it, `paddingBack` says how far back alignment filler another function leaves begins, at most 126 bytes: a hook
+  site's `PaddingAddress()` gives it. Else a long jump goes over the start (`E9 rel32`). The thunk runs the copied
+  instructions and jumps on past them.
 - **Chained** onto another plugin's jump at the start: a long jump (`E9`, F4SE's `write_branch<5>`), an indirect jump
   (`FF 25`, through an address in place or elsewhere), or a short jump to a long jump in the padding (a hot patch, as this
   hook and another framework mod's copy of it leave one). The hook calls on to where that jump lands, and only the jump's
@@ -235,13 +237,13 @@ if (!hook.written()) {
   or in no code, a jump to this very hook, too little trampoline.
 - **While the game runs** (`HookMoment::WhileRunning`) only writes no thread can see half of are made. The hot patch's
   long jump goes into padding no thread runs, then its short jump is one atomic 2-byte store. A chain onto a hot patch
-  rewrites the padding's offset only, its opcode and the start's `EB F9` left as they are: the offset ends at the start,
-  so on a 4-aligned function (the game's are 16-aligned) it is one aligned 4-byte locked store, and a thread fetching that
+  rewrites the padding's offset only, its opcode and the start's short jump left as they are: where that offset is
+  4-aligned, as right before a 16-aligned function, it is one aligned 4-byte locked store, and a thread fetching that
   jump, also one already through the short jump, takes the old target, a hook that stays valid, or the new, never a mix:
   the rule JIT compilers patch live call offsets by. A long jump over the start, and a chain onto a long or indirect jump
   at the start, whose offsets are not aligned, are written only at game load (`HookMoment::AtLoad`), when no other thread
   runs the function; asked while the game runs, they are refused saying so. `inspectFunctionStart(function, prologue,
-  moment)` answers beforehand without writing, cheap enough for a row's check, so a caller picks its moment: the
+  moment, paddingBack)` answers beforehand without writing, cheap enough for a row's check, so a caller picks its moment: the
   [perk entry-point hook](../game/README.md#perk-entry-points) waits for its first use where it can, else goes in at load.
 - **Checking it later:** `hook.place()` is `InPlace` while its jump is as written; `Covered` where another hook's jump went
   over it in a form that chains, which runs this hook if it calls on, as a framework hook does; `Gone` where the start is

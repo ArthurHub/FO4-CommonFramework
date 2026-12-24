@@ -19,8 +19,8 @@ namespace f4cf::game
         constexpr std::uint32_t MOUSE_BUTTONS = 8;
 
         // the wheel's ids in the queue, a button event of the mouse for each notch, with a value of 120 or -120 and then 0
-        constexpr std::uint32_t WHEEL_UP_ID = 0x800;
-        constexpr std::uint32_t WHEEL_DOWN_ID = 0x900;
+        constexpr auto WHEEL_UP_ID = static_cast<std::uint32_t>(RE::BS_BUTTON_CODE::kWheelUp);
+        constexpr auto WHEEL_DOWN_ID = static_cast<std::uint32_t>(RE::BS_BUTTON_CODE::kWheelDown);
 
         /**
          * F4SE's code of a key, mouse or gamepad button event: the key's code as the game has it, a mouse button's after

@@ -1,29 +1,35 @@
 #include "SavedGames.h"
 
+#include <array>
 #include <filesystem>
 #include <format>
 #include <system_error>
 
 #include "Console.h"
 #include "GameUtils.h"
-#include "core/config/ConfigBase.h"
+#include "core/common/CommonUtils.h"
 
 namespace
 {
     constexpr auto SAVE_EXTENSION = ".fos";
+    // the characters GetSaveDirectoryPath writes at most
+    constexpr std::size_t SAVE_PATH_SIZE = 260;
 
     /**
-     * The folder of the game's saves: `sLocalSavePath` of the INI under the game's folder of My Games, `Saves\` by
-     * default. With Mod Organizer's saves of a profile it is another one, `__MO_Saves\`.
+     * The folder of the game's saves as the game has it: `sLocalSavePath` of the INI under its folder of My Games, whose name
+     * a store's edition has its own of ("Fallout4 GOG"), and another one with Mod Organizer's saves of a profile. In the
+     * ANSI code page, as the game opens its files. Empty before the game has its save manager.
      */
     std::filesystem::path savesFolder()
     {
-        std::string folder = "Saves\\";
-        if (const auto setting = f4cf::game::getIniSetting("sLocalSavePath:General");
-            setting && setting->GetType() == RE::Setting::SETTING_TYPE::kString && !setting->GetString().empty()) {
-            folder = setting->GetString();
+        const auto manager = RE::BGSSaveLoadManager::GetSingleton();
+        if (!manager) {
+            return {};
         }
-        return std::filesystem::path(f4cf::config::myGamesPath()) / folder;
+        std::array<char, SAVE_PATH_SIZE> folder{};
+        manager->GetSaveDirectoryPath(folder.data());
+        const auto path = f4cf::common::ansiToUtf8(folder.data());
+        return { std::u8string(path.begin(), path.end()) };
     }
 
     /**

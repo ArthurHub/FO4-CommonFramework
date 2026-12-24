@@ -1,7 +1,6 @@
 #include "NpcTemplates.h"
 
 #include <algorithm>
-#include <bit>
 
 namespace
 {
@@ -11,17 +10,16 @@ namespace
     constexpr int MAX_TEMPLATE_DEPTH = 16;
 
     /**
-     * The template an NPC takes a part from, as the engine's TESActorBaseData::GetTemplateForm (VR 0x14014F4C0) finds it:
-     * none where the part's use flag is off, else the part's own template (templateForms, the record's TPTA, 13 slots by the
-     * flag's bit, from SetTemplateForm at VR 0x14014F520) where it has one, else baseTemplateForm (TPLT).
+     * The template an NPC takes a part from, as the engine's TESActorBaseData::GetTemplateForm finds it, read here so the unit
+     * tests run it without the game: none where the part's use flag is off, else the part's own template (templateForms, the
+     * record's TPTA) where it has one, else baseTemplateForm (TPLT).
      */
     const RE::TESForm* templateFor(const RE::TESNPC& npc, const UseFlag part)
     {
         if (!npc.actorData.templateUseFlags.all(part)) {
             return nullptr;
         }
-        const auto slot = std::countr_zero(static_cast<unsigned>(part));
-        const auto own = npc.templateForms ? npc.templateForms[slot] : nullptr;
+        const auto own = npc.templateForms ? npc.templateForms[RE::TESActorBaseData::TemplateIndex(part)] : nullptr;
         return own ? own : npc.baseTemplateForm;
     }
 

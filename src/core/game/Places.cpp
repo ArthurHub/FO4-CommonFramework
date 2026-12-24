@@ -57,7 +57,7 @@ namespace f4cf::game
     }
 
     /**
-     * The loaded cells whose references may be near the player: an interior's own cell alone; in an exterior the loaded
+     * The loaded cells whose references may be near the player, from the engine's own grid of them: an interior's own cell alone; in an exterior the loaded
      * grid, 25 cells at uGridsToLoad 5, and the worldspace's persistent cell, which holds its persistent references
      * wherever they stand. One of those in a loaded cell is in both cells' lists. Empty while the player is in no cell.
      */
@@ -72,10 +72,13 @@ namespace f4cf::game
         if (cell->IsInterior()) {
             cells.push_back(cell);
         } else if (const auto world = getWorldspace(*cell)) {
-            // the loaded grid is the worldspace's attached cells
-            for (const auto& [key, loaded] : world->cellMap) {
-                if (loaded && loaded->cellState == RE::TESObjectCELL::CELL_STATE::kAttached) {
-                    cells.push_back(loaded);
+            const auto tes = RE::TES::GetSingleton();
+            const auto grid = tes ? tes->gridCells : nullptr;
+            for (std::uint32_t x = 0; grid && x < static_cast<std::uint32_t>(grid->dimension); ++x) {
+                for (std::uint32_t y = 0; y < static_cast<std::uint32_t>(grid->dimension); ++y) {
+                    if (const auto loaded = grid->GetCell(x, y); loaded && loaded->IsAttached()) {
+                        cells.push_back(loaded);
+                    }
                 }
             }
             if (world->persistentCell) {

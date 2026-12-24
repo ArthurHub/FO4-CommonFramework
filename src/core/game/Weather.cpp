@@ -82,8 +82,8 @@ namespace f4cf::game
      */
     WeatherKind getWeatherKind(const RE::TESWeather& weather)
     {
-        // the classification flags' byte of its data, and the day fog's far distance in its fog data
-        constexpr std::size_t CLASSIFICATION = 11;
+        constexpr auto CLASSIFICATION = static_cast<std::size_t>(RE::TESWeather::WeatherData::kFlags);
+        // the day fog's far distance in its fog data
         constexpr std::size_t DAY_FOG_FAR = 1;
         const auto editorId = weather.GetFormEditorID();
         return getWeatherKind(editorId ? editorId : "", static_cast<std::uint8_t>(weather.weatherData[CLASSIFICATION]), weather.fogData[DAY_FOG_FAR]);

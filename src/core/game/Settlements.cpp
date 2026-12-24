@@ -7,31 +7,19 @@
 
 namespace
 {
-    // Fallout4.esm's WorkshopItemKeyword, the keyword everything of a settlement is linked to its workshop by (the engine's
-    // Workshop::GetWorkshopLinkedRefKeyword)
+    // Fallout4.esm's WorkshopItemKeyword, the keyword everything of a settlement is linked to its workshop by, which the
+    // engine's Workshop::GetWorkshop follows
     constexpr std::uint32_t WORKSHOP_ITEM_KEYWORD = 0x00054BA6;
 
     // the vanilla quest whose script, WorkshopParentScript, keeps every workshop and its settlers
     constexpr std::uint32_t WORKSHOP_PARENT_QUEST = 0x0002058E;
 
-    // the workshop's actor values: WorkshopParentScript's WorkshopMaxTriangles and WorkshopMaxDraws, which are the engine's
-    // own, no records of Fallout4.esm, and its record WorkshopRatingHappiness
-    constexpr std::uint32_t WORKSHOP_MAX_TRIANGLES = 0x00000349;
-    constexpr std::uint32_t WORKSHOP_MAX_DRAWS = 0x0000034B;
+    // a workshop's happiness, WorkshopParentScript's WorkshopRatingHappiness: a record of Fallout4.esm, while its build
+    // limit is the engine's own actor values
     constexpr std::uint32_t WORKSHOP_HAPPINESS = 0x00129157;
 
-    // a workshop actor's wounded flag, WorkshopParentScript's WorkshopActorWounded: an engine actor value, no record of
-    // Fallout4.esm, which workshopObjectActorScript.HandleDeath sets and HandleRepair clears
-    constexpr std::uint32_t WORKSHOP_ACTOR_WOUNDED = 0x0000033B;
-
-    RE::ActorValueInfo* findActorValue(const std::uint32_t formId)
+    float baseActorValue(const RE::TESObjectREFR& reference, const RE::ActorValueInfo* info)
     {
-        return RE::TESForm::GetFormByID<RE::ActorValueInfo>(formId);
-    }
-
-    float baseActorValue(const RE::TESObjectREFR& reference, const std::uint32_t formId)
-    {
-        const auto info = findActorValue(formId);
         return info ? reference.GetBaseActorValue(*info) : 0.0f;
     }
 
@@ -44,9 +32,9 @@ namespace
         return setting && setting->GetType() == RE::Setting::SETTING_TYPE::kUInt ? static_cast<float>(setting->GetUInt()) : 0.0f;
     }
 
-    void setBaseActorValue(RE::TESObjectREFR& reference, const std::uint32_t formId, const float value)
+    void setBaseActorValue(RE::TESObjectREFR& reference, RE::ActorValueInfo* info, const float value)
     {
-        if (const auto info = findActorValue(formId)) {
+        if (info) {
             reference.SetBaseActorValue(*info, value);
         }
     }
@@ -69,7 +57,7 @@ namespace
      * Repairs a workshop actor, a turret or a settler, as a turret's workshopObjectActorScript.HandleRepair does, through
      * the engine calls behind it: a dead or downed one resurrected as Papyrus Actor.Resurrect does (its inventory reset, its
      * 3D attached where it has it), as the engine's repair does nothing for a dead actor (Workshop::IsWorkshopItem, VR
-     * 0x202730), its wounded flag cleared, then the repair.
+     * 0x202730), the wounded flag workshopObjectActorScript.HandleDeath set cleared, then the repair.
      */
     void repairActor(RE::Actor& actor, RE::TaskQueueInterface& tasks)
     {
@@ -77,7 +65,7 @@ namespace
         if (actor.IsDead(false)) {
             actor.Resurrect(true, actor.Get3D() != nullptr);
         }
-        if (const auto wounded = findActorValue(WORKSHOP_ACTOR_WOUNDED)) {
+        if (const auto wounded = RE::ActorValue::GetSingleton()->workshopActorWounded) {
             actor.SetActorValue(*wounded, 0.0f);
         }
         tasks.QueueWorkshopItemRepair(&actor);
@@ -116,7 +104,7 @@ namespace f4cf::game
      */
     float getSettlementHappiness(const RE::TESObjectREFR& workshop)
     {
-        const auto info = findActorValue(WORKSHOP_HAPPINESS);
+        const auto info = RE::TESForm::GetFormByID<RE::ActorValueInfo>(WORKSHOP_HAPPINESS);
         return info ? workshop.GetActorValue(*info) : 0.0f;
     }
 
@@ -126,7 +114,8 @@ namespace f4cf::game
      */
     BuildLimit getBuildLimit(const RE::TESObjectREFR& workshop)
     {
-        return { .triangles = baseActorValue(workshop, WORKSHOP_MAX_TRIANGLES), .draws = baseActorValue(workshop, WORKSHOP_MAX_DRAWS) };
+        const auto values = RE::ActorValue::GetSingleton();
+        return { .triangles = baseActorValue(workshop, values->workshopMaxTriangles), .draws = baseActorValue(workshop, values->workshopMaxDraws) };
     }
 
     /**
@@ -152,8 +141,9 @@ namespace f4cf::game
      */
     void setBuildLimit(RE::TESObjectREFR& workshop, const BuildLimit& limit)
     {
-        setBaseActorValue(workshop, WORKSHOP_MAX_TRIANGLES, limit.triangles);
-        setBaseActorValue(workshop, WORKSHOP_MAX_DRAWS, limit.draws);
+        const auto values = RE::ActorValue::GetSingleton();
+        setBaseActorValue(workshop, values->workshopMaxTriangles, limit.triangles);
+        setBaseActorValue(workshop, values->workshopMaxDraws, limit.draws);
     }
 
     /**
@@ -285,7 +275,7 @@ namespace f4cf::game
      */
     bool removeBuiltObject(RE::TESObjectREFR& object)
     {
-        const auto workshop = object.GetLinkedRef(workshopItemKeyword());
+        const auto workshop = RE::Workshop::GetWorkshop(object);
         return workshop && callWorkshopParent("RemoveObjectPUBLIC", &object, workshop);
     }
 }

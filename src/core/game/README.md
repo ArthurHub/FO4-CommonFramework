@@ -650,8 +650,9 @@ for (const auto& file : game::getSaveFiles()) {
 - **A file's name carries the character:** the game reads the player ID after the name's first `-` or `_`, so `saveGame`
   makes them spaces and adds the ID: "Before the fight (_8B197FC5)". A save made with the console's `save` and a name alone
   has none.
-- **The saves folder** is the INI's `sLocalSavePath`, which Mod Organizer sets for a profile with its own saves: ask
-  `getSaveFiles`, don't look in `Saves`.
+- **The saves folder** is the game's own answer, `RE::BGSSaveLoadManager::GetSaveDirectoryPath`: a store's edition has its
+  own folder of My Games, and Mod Organizer sets another for a profile with its own saves. Ask `getSaveFiles`, don't look
+  in `Saves`.
 - **A load** is the game's, on a later frame: after `loadGame` the session ends as at any load.
 - **A name is UTF-8 here, the game's is ANSI:** these functions convert, but a call of the game's own takes the game's
   code page, and a name F4SE gives is in it: `common::utf8ToAnsi` / `ansiToUtf8` at that call.

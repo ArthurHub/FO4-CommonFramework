@@ -23,6 +23,7 @@ Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFrame
 
 - [Fallout 4 VR](https://store.steampowered.com/app/611660/)
 - [Fallout 4 VR Script Extender (F4SEVR)](https://f4se.silverlock.org/)
+- [VR Address Library for F4SEVR Plugins](https://www.nexusmods.com/fallout4/mods/64879) 1.14.0 or newer
 - TODO: any other required mods (e.g. [FRIK](https://github.com/rollingrock/Fallout-4-VR-Body))
 
 ## Installation

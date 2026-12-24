@@ -88,7 +88,7 @@ namespace f4cf::game
 
         // a handle, not a pointer per stack: a reference counts its holders in 10 bits, fewer than the stacks of a large inventory
         RE::ObjectRefHandle _reference;
-        // the stack, not its extra data list: CommonLib has no destructor for a list, so the last release of one would leak what is in it
+        // the stack, not its extra data list: CommonLib's list does not call the engine's destructor, so its last release would leak what is in it
         RE::BSTSmartPointer<RE::BGSInventoryItem::Stack> _stack;
     };
 

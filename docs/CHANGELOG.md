@@ -25,6 +25,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines
   with the functions named, and `checkConditions`, each line and the whole evaluated now, and `StoryManager.h` has `getStoryStarts(quest)`, the Story Manager's nodes and event that
   start a quest.
+- **Idles, sounds and an actor's effects**: `core/game/Idles.h` plays an idle animation on an actor near the player, has it
+  leave the one it plays; `Sounds.h` plays a sound descriptor where a reference is, by a handle that stops it; `Spells.h`
+  has `getActiveEffects`, the effects an actor is under, and `hasOwnSpell`, whether a spell is the actor's own or its
+  record's ([game README](../src/core/game/README.md)).
 - **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
   `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before
   the function or, by `paddingBack`, in filler up to 126 bytes back, else a long jump at game load, chained onto another

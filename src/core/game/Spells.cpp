@@ -1,5 +1,7 @@
 #include "Spells.h"
 
+#include <algorithm>
+
 namespace
 {
     // the actor's caster that casts at once, with no hand and no magicka: the last of Actor::magicCasters. FO4-CommonLib
@@ -39,5 +41,28 @@ namespace f4cf::game
             }
         }
         return effects;
+    }
+
+    /**
+     * The place of an effect among those of the spell or item it comes from. With that spell it tells apart the effects the
+     * game holds off, whose uniqueID is 0 until they first act. 0 for one that comes from nothing.
+     */
+    std::uint32_t getEffectPlace(const RE::ActiveEffect& effect)
+    {
+        if (!effect.spell) {
+            return 0;
+        }
+        const auto& items = effect.spell->listOfEffects;
+        const auto found = std::ranges::find(items, effect.effect);
+        return found == items.end() ? 0 : static_cast<std::uint32_t>(found - items.begin());
+    }
+
+    /**
+     * Whether a spell is one of the actor's own, which it was given in the game and its save keeps (Actor::AddSpell,
+     * RemoveSpell), not one its base record or its race gives every actor of them: Actor::HasSpell answers for all three.
+     */
+    bool hasOwnSpell(const RE::Actor& actor, const RE::SpellItem& spell)
+    {
+        return std::ranges::find(actor.addedSpells, &spell) != actor.addedSpells.end();
     }
 }

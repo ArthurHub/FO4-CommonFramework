@@ -210,17 +210,21 @@ namespace f4cf::imgui::controls
             .held = labelled.row.held,
             .pressed = labelled.row.pressed };
         const int decimals = (std::max)(text.decimals, 0);
-        SliderTyping typing{ .enabled = text.typed && !text.format, .number = { .decimals = decimals > 0, .min = range.min, .max = range.max } };
+        const int typedDecimals = (std::max)(text.typedDecimals.value_or(decimals), 0);
+        const auto& typedRange = text.typedRange ? *text.typedRange : range;
+        SliderTyping typing{ .enabled = text.typed && !text.format,
+            .number = { .decimals = typedDecimals > 0, .min = typedRange.min, .max = typedRange.max },
+            .range = text.typedRange };
         if (typing.enabled) {
             typing.text = std::format("{:.{}f}", value, decimals);
-            typing.value = [decimals](const std::string_view typed) -> std::optional<float> {
+            typing.value = [typedDecimals](const std::string_view typed) -> std::optional<float> {
                 float number = 0.0f;
                 const auto* end = typed.data() + typed.size();
                 const auto [read, error] = std::from_chars(typed.data(), end, number);
                 if (error != std::errc() || read != end || typed.empty()) {
                     return std::nullopt;
                 }
-                const double scale = std::pow(10.0, decimals);
+                const double scale = std::pow(10.0, typedDecimals);
                 return static_cast<float>(std::round(number * scale) / scale);
             };
         }

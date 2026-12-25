@@ -59,6 +59,10 @@ namespace f4cf::imgui::controls
         // range where the value is typed in the slider's own units, with no `value`
         NumberField number;
 
+        // the range a typed value is put in, in the slider's units, where it may go past the slider's; none for the
+        // slider's own
+        std::optional<SliderRange> range;
+
         // the text the edit starts with, as the box shows the number with no unit; empty for the value as `std::format`
         // writes it
         std::string text;

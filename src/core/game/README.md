@@ -616,6 +616,9 @@ game::saveHolds().hold("noDamage", {
   stays in memory, `putBack` takes off; where a load needs another rule, give `afterLoad`.
 - **One hold for one thing:** two on the same global put back each other's value.
 - **The value put back is the one from before,** over what a script or the console wrote to a held global meanwhile.
+- **A setting's kind** is the value's: a float, a `bool`, an `std::int32_t`, an `std::uint32_t` or a text, and `hold`
+  refuses another kind than the setting's. `game::readSetting` (`GameSettings.h`) has a setting's value now. A color or a
+  character is not held.
 - **Settings are in no save,** so `heldSettings()` has nothing to do at one, and a load does not put them back: a mod whose
   change ends with the session calls `putBackAll()` in `onGameSessionLoaded`. Script mods such as Game Configuration Menu
   write their own values at every load: a held setting is checked every half second and written again. What the game

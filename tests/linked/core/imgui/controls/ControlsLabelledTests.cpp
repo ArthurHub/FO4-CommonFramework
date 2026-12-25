@@ -293,7 +293,7 @@ TEST_CASE("Controls labelled: a text's press starts its edit, and the text is wr
 
 TEST_CASE("Controls labelled: a press on a slider's value types one, rounded to its decimals, and none with a format")
 {
-    const auto typed = [](const SliderText& text) {
+    const auto typed = [](const SliderText& text, const char* number = "3.14") {
         TestContext context;
         float value = 2.0f;
         const auto rows = [&] {
@@ -304,7 +304,7 @@ TEST_CASE("Controls labelled: a press on a slider's value types one, rounded to 
         const ImVec2 valueBox(row.Max.x - 50.0f, row.GetCenter().y);
         context.press(rows, valueBox);
         context.frame(rows, valueBox);
-        ImGui::GetIO().AddInputCharactersUTF8("3.14");
+        ImGui::GetIO().AddInputCharactersUTF8(number);
         context.frame(rows, valueBox);
         for (const bool down : { true, false }) {
             ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, down);
@@ -313,6 +313,10 @@ TEST_CASE("Controls labelled: a press on a slider's value types one, rounded to 
         return value;
     };
     CHECK(common::fEqual(typed({ .decimals = 1, .unit = " m" }), 3.1f));
+    CHECK(common::fEqual(typed({ .decimals = 0, .typedDecimals = 2 }), 3.14f));
+    CHECK(common::fEqual(typed({ .decimals = 1 }, "250"), 10.0f));
+    CHECK(common::fEqual(typed({ .decimals = 1, .typedRange = SliderRange{ .min = -500.0f, .max = 500.0f } }, "250"), 250.0f));
+    CHECK(common::fEqual(typed({ .decimals = 1, .typedRange = SliderRange{ .min = -500.0f, .max = 500.0f } }, "900"), 500.0f));
     CHECK(common::fEqual(typed({ .format =
                                      [](const float value) {
                                          return std::format("{}", value);

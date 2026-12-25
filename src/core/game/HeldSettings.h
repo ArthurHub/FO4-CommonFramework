@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -13,9 +14,9 @@
 namespace f4cf::game
 {
     /**
-     * A float or binary setting's value, the two kinds that can be held.
+     * A setting's value, of the kinds that can be held: a float, a binary, an int, an unsigned int or a string setting's.
      */
-    using SettingValue = std::variant<float, bool>;
+    using SettingValue = std::variant<float, bool, std::int32_t, std::uint32_t, std::string>;
 
     /**
      * How settings are read and written in the game, by name ("fJumpHeightMin", "bForceGodMode:VR"): ModBase gives the
@@ -23,7 +24,7 @@ namespace f4cf::game
      */
     struct SettingAccess
     {
-        // the setting's value now, empty where the game has no float or binary setting of that name
+        // the setting's value now, empty where the game has no setting of that name, or one of another kind
         std::function<std::optional<SettingValue>(const std::string&)> read;
         // sets the setting to a value of its kind
         std::function<void(const std::string&, const SettingValue&)> write;
@@ -56,6 +57,7 @@ namespace f4cf::game
             return _held.contains(name);
         }
 
+        [[nodiscard]] std::optional<SettingValue> original(std::string_view name) const;
         [[nodiscard]] std::vector<Held> held() const;
 
         // Internal: ModBase calls these.

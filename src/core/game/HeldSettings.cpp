@@ -10,18 +10,16 @@ namespace
 
     /**
      * Whether a setting's value is the one held: a float within a part in a hundred thousand, as a setting written and
-     * read back may round; a binary exactly.
+     * read back may round; the other kinds exactly.
      */
     bool sameValue(const SettingValue& a, const SettingValue& b)
     {
-        if (a.index() != b.index()) {
-            return false;
+        const auto f = std::get_if<float>(&a);
+        const auto g = std::get_if<float>(&b);
+        if (f && g) {
+            return std::fabs(*f - *g) <= 0.00001f * (std::max)({ 1.0f, std::fabs(*f), std::fabs(*g) });
         }
-        if (const auto f = std::get_if<float>(&a)) {
-            const auto g = std::get<float>(b);
-            return std::fabs(*f - g) <= 0.00001f * (std::max)({ 1.0f, std::fabs(*f), std::fabs(g) });
-        }
-        return std::get<bool>(a) == std::get<bool>(b);
+        return a == b;
     }
 }
 
@@ -87,6 +85,15 @@ namespace f4cf::game
         while (!_held.empty()) {
             putBack(_held.begin()->first);
         }
+    }
+
+    /**
+     * The value a held setting goes back to, the game's own; none for a setting that is not held.
+     */
+    std::optional<SettingValue> HeldSettings::original(const std::string_view name) const
+    {
+        const auto found = _held.find(name);
+        return found == _held.end() ? std::nullopt : std::optional(found->second.original);
     }
 
     /**

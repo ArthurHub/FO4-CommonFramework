@@ -49,6 +49,7 @@ TEST_CASE("HeldSettings: holds a setting, and puts back its value from before th
     CHECK(held.hold("fJumpHeightMin", 500.0f));
     CHECK(held.isHeld("fJumpHeightMin"));
     CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(500.0f, 0.0001f));
+    CHECK(held.original("fJumpHeightMin") == SettingValue(90.0f));
     REQUIRE(held.held().size() == 1);
     CHECK(held.held()[0].name == "fJumpHeightMin");
     CHECK_THAT(std::get<float>(held.held()[0].original), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
@@ -56,8 +57,39 @@ TEST_CASE("HeldSettings: holds a setting, and puts back its value from before th
     held.putBack("fJumpHeightMin");
 
     CHECK_FALSE(held.isHeld("fJumpHeightMin"));
+    CHECK_FALSE(held.original("fJumpHeightMin"));
     CHECK_THAT(game.number("fJumpHeightMin"), Catch::Matchers::WithinAbs(90.0f, 0.0001f));
     CHECK(held.held().empty());
+}
+
+TEST_CASE("HeldSettings: whole numbers and texts are held and go back, and another kind of number is refused")
+{
+    FakeGame game;
+    game.settings["iMaxCrimeDistance"] = std::int32_t{ -1 };
+    game.settings["uMaxAnisotropy"] = std::uint32_t{ 16 };
+    game.settings["sYes"] = std::string("Yes");
+    HeldSettings held;
+    held.setAccess(game.access());
+
+    CHECK(held.hold("iMaxCrimeDistance", 25));
+    CHECK(held.hold("uMaxAnisotropy", std::uint32_t{ 4 }));
+    CHECK(held.hold("sYes", "Sure"));
+    CHECK_FALSE(held.hold("uMaxAnisotropy", 8));
+    CHECK_FALSE(held.hold("iMaxCrimeDistance", 2.5f));
+
+    CHECK(game.settings["iMaxCrimeDistance"] == SettingValue(25));
+    CHECK(game.settings["uMaxAnisotropy"] == SettingValue(std::uint32_t{ 4 }));
+    CHECK(game.settings["sYes"] == SettingValue("Sure"));
+    CHECK(held.keepHeld().empty());
+    game.settings["sYes"] = std::string("Oui");
+    CHECK(held.keepHeld() == std::vector<std::string>{ "sYes" });
+    CHECK(game.settings["sYes"] == SettingValue("Sure"));
+
+    held.putBackAll();
+
+    CHECK(game.settings["iMaxCrimeDistance"] == SettingValue(-1));
+    CHECK(game.settings["uMaxAnisotropy"] == SettingValue(std::uint32_t{ 16 }));
+    CHECK(game.settings["sYes"] == SettingValue("Yes"));
 }
 
 TEST_CASE("HeldSettings: a binary setting goes back as it was")

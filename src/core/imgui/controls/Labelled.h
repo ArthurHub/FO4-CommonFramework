@@ -62,6 +62,12 @@ namespace f4cf::imgui::controls
 
         // a press on the box of the value types one, with its decimals; never for a value that `format` writes
         bool typed = true;
+
+        // the range a typed value is put in, where it may go past the slider's; none for the slider's own
+        std::optional<SliderRange> typedRange;
+
+        // the most decimals a typed value keeps, where the value can have more than its row shows; none for `decimals`
+        std::optional<int> typedDecimals;
     };
 
     // the seconds a press is held on an action's button before it types an exact amount

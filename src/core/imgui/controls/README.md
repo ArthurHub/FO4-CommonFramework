@@ -186,7 +186,7 @@ controls::drawSlider(id, right, top, row, edit.value, range, controls::Tone::Nor
   `imgui::NumberField`: with decimals or not, and with no range of its own the slider's. A caller that shows
   the value in other units than it keeps, as a percentage, gives `text`, the number the edit starts with, and
   `value`, the value a typed text is, or none to refuse it, and the range typed in as `number`'s; by default they are
-  the plain number. While the ray is on
+  the plain number. `range` lets a typed value go past the slider's range. While the ray is on
   the box, it has a button's look under the ray and `edit.valuePointed` is true, for a help line.
 - **The thumbstick** of the pointing hand steps the slider whose row the ray is on, once the ray is there 0.3 s. A
   push that began with the ray elsewhere steps nothing until it is let go. On flat the gamepad's left stick does the
@@ -412,7 +412,8 @@ their own between the edit and the draw, as a pending value, builds them from th
 - **`labelledSlider`'s text** is the value with `SliderText`'s `decimals` and its `unit`, or the whole text its
   `format` writes, as a time "21:14" or a stop's value for a slider over a list's places. It is written each frame
   from the value shown, so a drag shows it before it is let go, and goes to the detail size where it is too wide. A
-  press on its box types a value, rounded to its `decimals` (whole for none); `typed` off, or a `format`, turns that off.
+  press on its box types a value, rounded to its `decimals` (whole for none) and put in the slider's range, or in
+  `typedRange`, a wider one; `typedDecimals` keeps more decimals than the row shows; `typed` off, or a `format`, turns that off.
 - **`labelledDropdown`** takes the list's `ListExtras` (each option's count in `details`, `leads`, a rule), shows the
   chosen option's detail in its closed box and its text without the leading spaces that indent it in the list, and
   writes the option the ray is on in the open list to `pointed`, where given, for a help line.

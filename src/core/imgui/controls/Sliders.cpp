@@ -174,16 +174,17 @@ namespace
         }
         const auto text = typing.text.empty() ? std::format("{}", value) : typing.text;
         f4cf::imgui::NumberField taken = typing.number;
+        const auto& typedRange = typing.range ? *typing.range : range;
         if (!taken.hasRange() && !typing.value) {
-            taken.min = range.min;
-            taken.max = range.max;
+            taken.min = typedRange.min;
+            taken.max = typedRange.max;
         }
         const auto typed = textEdit(textId, valueBox, start, text, { .number = taken, .selectAll = true }, { .padding = sliderValuePadding() });
         edit.pulse = edit.pulse || typed.pulse;
         if (typed.write) {
             if (const auto number = typing.value ? typing.value(*typed.write) : wholeNumber(*typed.write)) {
-                const float clamped = std::clamp(*number, range.min, range.max);
-                const float put = typing.snap ? onStep(range, clamped) : clamped;
+                const float clamped = std::clamp(*number, typedRange.min, typedRange.max);
+                const float put = typing.snap ? onStep(typedRange, clamped) : clamped;
                 edit.value = put;
                 edit.write = f4cf::common::fNotEqual(put, value);
             }

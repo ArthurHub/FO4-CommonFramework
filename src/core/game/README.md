@@ -75,6 +75,7 @@ names each one's runtime.
 | [`DamageTypes.h`](DamageTypes.h) | What kind of damage a damage type is, `getDamageKind(type, weapon)`: energy, fire, cryo..., a mod's own type too ([Hits](#hits)). The kinds and their IDs are in [`DamageKinds.h`](DamageKinds.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`HeldGlobals.h`](HeldGlobals.h) | Globals held at other values: the steps of such a hold, and each one's value from before. |
+| [`HeldKeyword.h`](HeldKeyword.h) | A keyword held on an actor: the steps of such a hold, which leave one the actor had already. |
 | [`HeldSettings.h`](HeldSettings.h) | `heldSettings()`: game and INI settings changed while the mod wants them, kept against other mods, and put back ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
 | [`GameSettings.h`](GameSettings.h) | A game or INI setting's value by name: `getFloatSetting`, `getIntSetting`. |
 | [`SavedGames.h`](SavedGames.h) | The game's saves: `saveGame` by a name, `loadGame`, every save in the folder (`getSaveFiles`) and the character's ID in their names (`getPlayerId`) ([Saves](#saves)). |
@@ -647,6 +648,7 @@ the mod removed, leaves nothing to clean up.
 ```cpp
 #include "core/game/Forms.h"
 #include "core/game/HeldGlobals.h"
+#include "core/game/HeldKeyword.h"
 #include "core/game/HeldSettings.h"
 #include "core/game/SaveHolds.h"
 
@@ -660,20 +662,17 @@ game::heldSettings().hold("fJumpHeightMin", 300.0f);
 game::saveHolds().release("legendary");
 game::heldSettings().putBack("fJumpHeightMin");
 
-// any other change: how it is made and taken back, as a keyword on the player
-game::saveHolds().hold("noDamage", {
-    .apply = [keyword] {
-        const auto player = game::getLoadedPlayer();
-        if (!player || static_cast<RE::IKeywordFormBase&>(*player).HasKeyword(keyword)) {
-            return false; // not the mod's to take off again
-        }
-        player->AddKeyword(keyword);
-        return true;
+// a keyword on the player, one they had already left on them
+game::saveHolds().hold("noDamage", game::heldKeywordSteps([] { return game::getPlayer(); }, keyword));
+
+// any other change: how it is made and taken back, as a weapon's damage
+game::saveHolds().hold("damage", {
+    .apply = [weapon, damage] {
+        *damage = std::exchange(weapon->weaponData.attackDamage, 500);
+        return true; // false where nothing was changed, and so nothing is to be taken back
     },
-    .putBack = [keyword] {
-        if (const auto player = game::getLoadedPlayer()) {
-            player->RemoveKeyword(keyword);
-        }
+    .putBack = [weapon, damage] {
+        weapon->weaponData.attackDamage = *damage;
     } });
 ```
 

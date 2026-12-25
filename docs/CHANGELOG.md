@@ -64,7 +64,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   stay ([mod tests](mod-tests.md)).
 - **Changes no save keeps**: `core/game/SaveHolds.h` has `saveHolds().hold(name, steps)`, a change to something the game
   saves, as a keyword on an actor, which `ModBase` takes back before each save, makes again after it and ends at a load, so
-  it is in no save, also after a crash or without the mod. `HeldGlobals.h` has the steps for globals. `HeldSettings.h` has
+  it is in no save, also after a crash or without the mod. `HeldGlobals.h` has the steps for globals, `HeldKeyword.h` a keyword's on an actor. `HeldSettings.h` has
   `heldSettings().hold(name, value)` for game and INI settings, numbers, switches and texts, written again where another
   mod changes them, and put back ([game README](../src/core/game/README.md#changes-for-a-while)).
 - **Saves**: `core/game/SavedGames.h` has `saveGame(name)`, which writes over no save, `loadGame(file)`, and

@@ -169,6 +169,7 @@ add_executable(${PROJECT_NAME}_linked_tests
   linked/core/game/DebugInventoryTests.cpp
   linked/core/game/EquippingTests.cpp
   linked/core/game/HeldGlobalsTests.cpp
+  linked/core/game/HeldKeywordTests.cpp
   linked/core/game/HostilityTests.cpp
   linked/core/game/InventoryTests.cpp
   linked/core/game/ItemFactsTests.cpp

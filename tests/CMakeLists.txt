@@ -47,6 +47,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/HeadingsTests.cpp
   core/game/HeldSettingsTests.cpp
   core/game/HitDeliveryTests.cpp
+  core/game/MeshEdgesTests.cpp
   core/game/PendingHitsTests.cpp
   core/game/PerkRanksTests.cpp
   core/game/PluginsTests.cpp
@@ -98,6 +99,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/GameThread.cpp
   ${SOURCE_DIR}/core/game/Headings.cpp
   ${SOURCE_DIR}/core/game/HeldSettings.cpp
+  ${SOURCE_DIR}/core/game/MeshEdges.cpp
   ${SOURCE_DIR}/core/game/PerkRanks.cpp
   ${SOURCE_DIR}/core/game/Plugins.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp

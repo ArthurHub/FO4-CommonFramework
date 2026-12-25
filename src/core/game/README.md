@@ -36,6 +36,8 @@ names each one's runtime.
 | [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
 | [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`, `movePlayerToSquare` of a worldspace; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
 | [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
+| [`Collision.h`](Collision.h) | The physics world's bodies near a place, each with its shape, layer and whose it is: `findCollisionBodies`, `updateCollisionBodies`, and `CollisionMeshes`, their shapes as lines ([Collision](#collision)). |
+| [`MeshEdges.h`](MeshEdges.h) | Plain std: a triangle mesh as the lines that show its shape, `makeEdgeMesh`, those inside a flat face left out, and `edgesNear` a place. |
 | [`RayCast.h`](RayCast.h) | What is between two points: `castRay(from, to, settings)` casts a ray through the physics world, past the layers it is told to pass through, and gives what stopped it and where ([Ray casts](#ray-casts)). The walk past them is in [`RayWalk.h`](RayWalk.h), plain std, unit tested. |
 | [`Pointing.h`](Pointing.h) | What the player points at: `getThingsOnRay(ray, range, most)`, the things a ray meets one behind another, each with its place and reference, and `getGroundUnder(position, depth)` ([Pointing](#pointing)). |
 | [`ScreenRay.h`](../../flat/game/ScreenRay.h) | Flat only. `getScreenRay(pixel)`, the ray through a pixel of the screen, as the mouse's, and `getScreenPixel(position)`, where a point of the world is on the screen. |
@@ -488,6 +490,37 @@ if (const auto hit = game::castRay(wand, wand + forward * 2000.0f).hit) {
   for clear.
 - **What it passed through** comes in the vector given as `passed`, to find why a ray ended where it did:
   `RE::CollisionLayers::GetName(hit.filter)` names a layer.
+
+### Collision
+
+What things collide with: the bodies of the physics world, as a missing or misplaced one shows nowhere in the game.
+
+```cpp
+#include "core/game/Collision.h"
+
+// now and then: it walks every body of the world
+auto bodies = game::findCollisionBodies(player->data.location, 700.0f); // nearest first, in game units
+
+// each frame
+game::updateCollisionBodies(bodies);       // where they are now, those gone dropped
+meshes.build(bodies, 1500us);              // game::CollisionMeshes meshes; a few shapes a frame, until it answers 0
+for (const auto& body : bodies) {
+    if (body.capsule) {
+        // a capsule or a ball, in the body's space
+    } else if (const auto* mesh = meshes.find(body)) {
+        // mesh->points in the body's space, mesh->edges between them; no edges: a shape Havok makes no mesh of
+    }
+}
+```
+
+- **The shape is Havok's own mesh of it,** which every shape class can make: a hull's faces moved out by its radius, a
+  building's triangles, a compound's parts where they are. So a new kind of shape needs no code here.
+- **A body is not a reference.** An actor has one for each limb; the land and the statics a cell merged have none of
+  theirs, and `reference` is null.
+- **The layer** is `RE::CollisionLayers::GetLayer(body.filter)`, its name `GetName(body.filter)`.
+- **On the game thread, from `onFrameUpdate`:** each function takes the world's read lock, which a physics step's own
+  callbacks must not wait for.
+- `shape` only tells one shape from another: never read it, the body may be gone.
 
 ### Pointing
 

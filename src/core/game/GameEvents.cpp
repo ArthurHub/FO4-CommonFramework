@@ -152,17 +152,17 @@ namespace f4cf::game
 
         GameEvent read(const RE::TESSceneEvent& event)
         {
-            return { .kind = Scene, .form = event.unk00, .number = static_cast<std::int32_t>(event.unk04) };
+            return { .kind = Scene, .form = event.sceneID, .number = static_cast<std::int32_t>(event.type.underlying()) };
         }
 
         GameEvent read(const RE::TESTopicInfoEvent& event)
         {
-            return { .kind = Line, .subject = idOf(event.ref), .form = event.unk10, .number = static_cast<std::int32_t>(event.unk14) };
+            return { .kind = Line, .subject = idOf(event.ref), .form = event.topicInfoID, .number = static_cast<std::int32_t>(event.type.underlying()) };
         }
 
         GameEvent read(const RE::TESPackageEvent& event)
         {
-            return { .kind = Package, .subject = idOf(event.ref), .form = event.packageID, .number = static_cast<std::int32_t>(event.unk0C) };
+            return { .kind = Package, .subject = idOf(event.ref), .form = event.packageID, .number = static_cast<std::int32_t>(event.type.underlying()) };
         }
 
         GameEvent read(const RE::TESActiveEffectApplyRemoveEvent& event)

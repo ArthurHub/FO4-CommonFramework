@@ -16,6 +16,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   put it in the mod's requirements. Members and virtual slots named `Unk_` got their names, so a mod that used the old
   ones takes the new. `CombatUtilities::CalculateProjectileLOS` with a `bhkPickData` returns the 3D it hit, not
   a `bool`: compare it with null. `isMovementSafe` casts a plain ray now, where a wide first projectile crashed the game.
+  `BSSkin::Instance` has its bones and transforms as arrays, `bones` and `worldTransforms`: the old `bonesCount` was the
+  room in the array, not the bones in it. `BSPreCulledObjects::QEnabled` answers whether they are in use now, and
+  `QWantEnabled` is the flag it was. `bhkWorld::EnableCollision` is static. 13 game events, `PackageLocation` and eight
+  lighting materials have names for their `unk` members.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

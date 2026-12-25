@@ -1,6 +1,7 @@
 #include "Console.h"
 
 #include <atomic>
+#include <memory>
 #include <mutex>
 
 #include "core/common/CommonUtils.h"
@@ -65,6 +66,25 @@ namespace f4cf::game::console
         const auto before = s_lines.lastNumber();
         RE::Console::ExecuteCommand(common::utf8ToAnsi(command).c_str());
         return before;
+    }
+
+    /**
+     * Compiles and runs a console command, in UTF-8, at once, against `target` and not the console's selected reference:
+     * null for a command on the game itself, which some, as tai, take a selected actor in place of. False where it does not
+     * compile. Not for a command that leaves the world (load, coc, qqq), which hangs the game run in place: executeCommand
+     * queues it. Game thread.
+     */
+    bool runCommand(const std::string_view command, RE::TESObjectREFR* target)
+    {
+        const auto factory = RE::ConcreteFormFactory<RE::Script>::GetFormFactory();
+        const std::unique_ptr<RE::Script> script(factory ? factory->Create() : nullptr);
+        if (!script) {
+            return false;
+        }
+        RE::ScriptCompiler compiler;
+        script->SetText(common::utf8ToAnsi(command));
+        script->CompileAndRun(&compiler, RE::COMPILER_NAME::kSystemWindow, target);
+        return script->header.isCompiled;
     }
 
     /**

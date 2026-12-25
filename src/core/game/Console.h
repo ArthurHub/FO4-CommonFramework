@@ -15,6 +15,7 @@ namespace f4cf::game::console
     [[nodiscard]] bool isCapturing();
     [[nodiscard]] const ConsoleLines& lines();
     std::uint64_t executeCommand(std::string_view command);
+    bool runCommand(std::string_view command, RE::TESObjectREFR* target = nullptr);
 }
 
 // Internal: the runtime's side of the capture (vr/game/ConsoleCaptureVR.cpp, flat/game/ConsoleCaptureFlat.cpp).

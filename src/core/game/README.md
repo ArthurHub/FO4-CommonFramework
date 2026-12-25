@@ -43,7 +43,7 @@ names each one's runtime.
 | [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, the game's speed, as slow motion (`setGameSpeed`), and the game time a frame took (`getFrameGameTime`, `isGamePaused`) ([Time](#time)). |
 | [`GameCalendar.h`](GameCalendar.h) | The `GameTime` value, the days of a month in the game's calendar, and an hour as a clock: `clockText(13.5f)` is "13:30". Plain std, unit tested. |
 | [`Weather.h`](Weather.h) | The weather the sky shows (`getSkyWeather`), setting one at once or blended in (`setWeather`), keeping one (`holdWeather`), and what kind a weather is (`getWeatherKind`) ([Weather](#weather)). Its kinds are in [`WeatherKinds.h`](WeatherKinds.h), plain std, unit tested. |
-| [`Hostility.h`](Hostility.h) | An actor and the player: `isHostileToPlayer`, `makePlayerEnemy` (with the `DelayedAttack` that starts its attack), `makePlayerAlly`, and `makePeaceWithPlayer`, after the player hit it ([Enemies and allies](#enemies-and-allies)). |
+| [`Hostility.h`](Hostility.h) | An actor and the player: `isHostileToPlayer`, `makePlayerEnemy` (with the `DelayedAttack` that starts its attack), `makePlayerAlly`, `makePeaceWithPlayer`, after the player hit it, and `pacify`, which has it attack nobody ([Enemies and allies](#enemies-and-allies)). |
 | [`Factions.h`](Factions.h) | How a faction treats the player, and setting it: `getReactionToPlayer`, `setReactionToPlayer`. `joinOnlyFaction`: an actor in one faction alone ([Enemies and allies](#enemies-and-allies)). |
 | [`Companions.h`](Companions.h) | `getCompanions()`: the companion and Dogmeat with the player, of a mod that does not use the game's quest too. |
 | [`NpcTemplates.h`](NpcTemplates.h) | What an NPC's record takes from its templates: whether it is leveled, and the race it will have (`getNpcTemplateFacts`), the factions it may have (`getNpcFactions`), each part from its own template where the record has one (`templateForms`), else the record's template. Safe on a worker. |
@@ -70,7 +70,7 @@ names each one's runtime.
 | [`SavedGames.h`](SavedGames.h) | The game's saves: `saveGame` by a name, `loadGame`, every save in the folder (`getSaveFiles`) and the character's ID in their names (`getPlayerId`) ([Saves](#saves)). |
 | [`SaveNames.h`](SaveNames.h) | A save's name and its file's: `cleanSaveName`, `saveFileName`, `saveNameOf`, `playerIdOf`. Plain std, unit tested. |
 | [`CoSave.h`](CoSave.h) | The mod's records in F4SE's co-save, which `ModBase` hands to `onCoSaveWrite` and `onCoSaveRead`: `CoSaveWriter` (`write`, `writeText`, `writeValue`), `CoSaveReader` (`next`, `resolveFormID`), `coSaveTag` ([Co-save](#co-save)). |
-| [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame ([Console](#console)). |
+| [`Console.h`](Console.h) | The game console: `startCapture()` copies every line it prints from then on, and the lines waiting in its buffer, into `lines()` (`ConsoleLines`: numbered in order, the last 4000, `since(n)` for those after a number); `executeCommand(command)` gives a command to the game as typed, which runs it on a later frame, and `runCommand(command, target)` runs one at once ([Console](#console)). |
 | [`GameMenusHandler.h`](GameMenusHandler.h) | Menu open and close events, and `isVatsActive`, `isInScopeMenu`, `isFavoritesMenuOpen`. |
 | [`GameInput.h`](../../flat/game/GameInput.h) | Flat only. `GameInput::get().wasPressed(code)`: a key, mouse or gamepad button pressed in the game's input queue since the frame before, by F4SE's code (a key's virtual-key code, the mouse from 256, the wheel 264 and 265, a gamepad button from 266 to 281 in F4SE's order), read before anything stops it, so a mod's key is seen while an ImGui canvas takes the input. `pressedKeys()`: each press of the frame with the Shift, Ctrl and Alt held as it went down (`MODIFIER_SHIFT` 1, `MODIFIER_CONTROL` 2, `MODIFIER_ALT` 4, MCM's bits), for a key the player binds. `isHeld(code)` is whether a key or button is down now, for a chord of a gamepad's buttons. `wasPressed(combo)` is an `input::KeyCombo` pressed, its key with exactly its modifiers and its held codes held: a key a mod reads from its config with `getKeyComboValue`, `"Ctrl+45"`. A stick's push is not a button: `thumbstick(left)` is where the left or right stick is pushed now. |
 | [`HiddenMenu.h`](../../flat/game/HiddenMenu.h) | Flat only. A menu of the framework's own with the game's `CursorMenu.swf` loaded and never shown, taking no button event: the base of the draw host's menu and the ImGui input menu. A subclass can load another menu's movie by its name with the game's `LoadMovie` instead, so F4SE's plugins' Scaleform callbacks run on it, as MCM adds `root.mcm` to a hidden `MainMenu.swf`. |
@@ -368,6 +368,8 @@ if (const auto spawned = _spawned.get(); spawned && !spawned->IsDeleted()) {
   an enemy must leave its own. `getNpcFactions` finds them through the templates of a leveled NPC.
 - **An actor the player hit stays hostile** after its combat is stopped: by its anger, and by its crime faction, which a
   companion has of its own. `makePeaceWithPlayer` undoes all three; then ask `isHostileToPlayer` for some frames.
+- **An enemy by its factions is one still at peace.** `pacify` makes it Unaggressive too, which the game saves, so it
+  attacks nobody until attacked, and `isPacified` tells it.
 - **A faction's reaction is not all:** one that holds the player an enemy, or expelled them, treats them as an enemy
   whatever its reaction. `getReactionToPlayer` and `setReactionToPlayer` take the marks in.
 
@@ -905,8 +907,10 @@ for (const auto& line : game::console::lines().since(after)) { ... }  // a frame
   queues it, then runs it on a later frame against the console's selected reference, as a command typed into the
   console. Its output comes then, in `lines()`, after the number `executeCommand` returned, with whatever else was
   printed meanwhile. As the game runs it from its own queue, a command that leaves the world (`load`, `coc`, `qqq`)
-  is safe to give from anywhere on the game thread. To have a command's output at once, devbench's `console` tool
-  compiles and runs it in place (`Script::CompileAndRun`).
+  is safe to give from anywhere on the game thread.
+- **Or at once.** `runCommand` compiles and runs a command in place (`Script::CompileAndRun`), against the reference given
+  or none, whatever the console has selected: a toggle as `tai` acts on the selected actor alone where there is one. Never
+  for a command that leaves the world, which hangs the game run in place.
 - **Threads.** A print can come from any thread, so `lines()` is safe from any thread. `startCapture` and
   `executeCommand` are game thread calls.
 - **Text** comes in the game's ANSI code page and is kept in UTF-8; a command is given in UTF-8.

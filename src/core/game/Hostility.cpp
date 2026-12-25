@@ -8,6 +8,8 @@ namespace
 {
     // Aggression's Aggressive: attacks the enemies it sees, the least an enemy has
     constexpr float AGGRESSIVE = 1.0f;
+    // attacks nobody of its own accord
+    constexpr float UNAGGRESSIVE = 0.0f;
 
     /**
      * Puts an actor in a faction of Fallout4.esm alone; false where it can not be (joinOnlyFaction).
@@ -100,5 +102,27 @@ namespace f4cf::game
         }
         actor.StopCombat();
         actor.SetAngryAtPlayer(false);
+    }
+
+    /**
+     * Whether an actor attacks nobody of its own accord: Unaggressive, and in no combat.
+     */
+    bool isPacified(RE::Actor& actor)
+    {
+        const auto aggression = RE::ActorValue::GetSingleton()->aggression;
+        return aggression && actor.GetActorValue(*aggression) < AGGRESSIVE && !actor.IsInActiveCombat();
+    }
+
+    /**
+     * Has an actor attack nobody until it is attacked, whoever its enemies are: at peace with the player, its combat ended,
+     * and Unaggressive. The game saves the Aggression.
+     */
+    void pacify(RE::Actor& actor)
+    {
+        const auto aggression = RE::ActorValue::GetSingleton()->aggression;
+        if (aggression && actor.GetActorValue(*aggression) >= AGGRESSIVE) {
+            actor.SetBaseActorValue(*aggression, UNAGGRESSIVE);
+        }
+        makePeaceWithPlayer(actor);
     }
 }

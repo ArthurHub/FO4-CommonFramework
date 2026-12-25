@@ -27,4 +27,6 @@ namespace f4cf::game
     [[nodiscard]] std::optional<DelayedAttack> makePlayerEnemy(RE::Actor& actor);
     bool makePlayerAlly(RE::Actor& actor);
     void makePeaceWithPlayer(RE::Actor& actor);
+    bool isPacified(RE::Actor& actor);
+    void pacify(RE::Actor& actor);
 }

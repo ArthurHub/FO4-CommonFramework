@@ -152,6 +152,20 @@ namespace f4cf::game
     }
 
     /**
+     * Has the game work out again what it keeps of an actor's items, after their data was changed in place: the
+     * resistances its worn armor gives, the damage resistance too (ActorUtils::CalculateDamageTypeResistances calls
+     * Actor::ResetArmorRating, 1309095), and the weight it carries, which the inventory weighs anew below 0
+     * (TESObjectREFR::GetWeightInContainer, 1377567). A weapon's data needs none of it. Game thread only.
+     */
+    void refreshItemValues(RE::Actor& actor)
+    {
+        RE::ActorUtils::CalculateDamageTypeResistances(actor);
+        if (actor.inventoryList) {
+            actor.inventoryList->cachedWeight = -1.0f;
+        }
+    }
+
+    /**
      * Whether the weapon is drawn, or no player is there. Until it is, asks the game to draw it at the first call and every
      * DRAW_RETRY after (PlayerCharacter::DrawWeaponMagicHands, VR's vtable +0x648, as the game's own equip draw calls it).
      * It never gives up: the caller stops polling after a time of its own, some seconds, and leaves the draw to the trigger.

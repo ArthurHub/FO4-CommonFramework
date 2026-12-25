@@ -28,7 +28,7 @@ names each one's runtime.
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
 | [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). Changing it: `addToInventory`, `removeStack`, `emptyInventory`, `renameStack` ([Changing an inventory](#changing-an-inventory)). |
 | [`ObjectMods.h`](ObjectMods.h) | `attachMod` and `removeMod`: an object mod on a stack of any inventory, as the workbench does ([Changing an inventory](#changing-an-inventory)). |
-| [`Equipping.h`](Equipping.h) | What an actor holds and wears: `getHeldWeapon`, `getEquippedWeapons`, `getWornArmor` by slot ([What is equipped](#what-is-equipped)). `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
+| [`Equipping.h`](Equipping.h) | What an actor holds and wears: `getHeldWeapon`, `getEquippedWeapons`, `getWornArmor` by slot ([What is equipped](#what-is-equipped)). `equipStack`, by its place. `reequipItem` and `reequipHeldWeapon`: what is equipped, equipped again so the game builds it anew. `refreshItemValues`: the resistances and weight the game keeps, worked out again after a change of item data. `WeaponRedraw`: the player's weapon drawn again after that ([Changing an inventory](#changing-an-inventory)). |
 | [`BipedSlots.h`](BipedSlots.h) | An armor's biped slots by the Creation Kit's numbers, 30 to 61, listed there: `bipedSlotsOf(mask)`, `bipedSlotBit(slot)`. Plain std, unit tested. |
 | [`ItemFacts.h`](ItemFacts.h) | What an item is by its record or its instance: `getWeaponAmmo` (its ammo, its magazine, and how many of the ammo fill one), `getDefaultMods` (the mods it comes with), `isNonPlayable`. |
 | [`PowerArmor.h`](PowerArmor.h) | Power armor, of the player or any actor: the frame it is in (`getWornPowerArmorFrame`), its pieces by slot (`getWornPowerArmor`), their condition, the charge, `repairPowerArmor`, `refillPowerArmorCharge`. The frames standing in a cell (`findPowerArmorFrames`), and `placePowerArmor`, one with the contents given ([Power armor](#power-armor)). |
@@ -288,7 +288,8 @@ if (_redraw) {
 - **Dead mods:** the engine removes the wrong mod of a stack where a dead one comes before it, so `attachMod` and
   `removeMod` move those to the end first. A mod that calls the engine itself must too.
 - **What a change of data needs:** the game works some things out only as it equips an item, as a weapon's cone of fire:
-  after changing what they come from, `reequipHeldWeapon` or `reequipItem`.
+  after changing what they come from, `reequipHeldWeapon` or `reequipItem`. The resistances worn armor gives and the
+  weight carried it keeps too: after a change of an item's rating, resistances or weight, `refreshItemValues(actor)`.
 
 ### Power armor
 

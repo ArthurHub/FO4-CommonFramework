@@ -43,6 +43,7 @@ namespace f4cf::game
     bool equipStack(RE::Actor& actor, const InventoryStack& stack);
     bool reequipItem(RE::Actor& actor, RE::TESBoundObject& object);
     RE::TESObjectWEAP* reequipHeldWeapon(RE::Actor& actor);
+    void refreshItemValues(RE::Actor& actor);
 
     /**
      * Draws the player's weapon again after a re-equip (reequipItem(), reequipHeldWeapon(), and what attachMod() and

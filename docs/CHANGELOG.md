@@ -14,7 +14,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   layouts, virtual slots and IDs put right: `game::isMovementSafe` and `startCombat`'s `TaskQueue` have their addresses on
   1.10.984 and later. **Upgrading:** players need VR Address Library 1.14.0 or newer, which the game says at its start:
   put it in the mod's requirements. Members and virtual slots named `Unk_` got their names, so a mod that used the old
-  ones takes the new.
+  ones takes the new. `CombatUtilities::CalculateProjectileLOS` with a `bhkPickData` returns the 3D it hit, not
+  a `bool`: compare it with null. `isMovementSafe` casts a plain ray now, where a wide first projectile crashed the game.
 - **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
   `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before
   the function or, by `paddingBack`, in filler up to 126 bytes back, else a long jump at game load, chained onto another

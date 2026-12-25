@@ -235,41 +235,19 @@ namespace f4cf::game
      */
     bool isMovementSafe(RE::PlayerCharacter* player, const RE::NiPoint3& currentPos, const RE::NiPoint3& targetPos)
     {
-        // Create a pick data structure for ray casting
-        RE::bhkPickData pickData;
-
-        // Set up the ray from current position to target position
-        pickData.SetStartEnd(currentPos, targetPos);
-
-        // Configure collision filter to use the player's collision layer
-        pickData.collisionFilter = player->GetCollisionFilter();
-
-        // Use projectile LOS calculation for collision detection
-        // This is a reliable method used by the game for checking clear paths
-        if (const auto dataHandler = RE::TESDataHandler::GetSingleton()) {
-            // Try to get any BGSProjectile from the form arrays for LOS calculation
-            auto& projectileArray = dataHandler->GetFormArray<RE::BGSProjectile>();
-            if (!projectileArray.empty()) {
-                const auto projectile = projectileArray[0]; // Use the first available projectile
-                if (projectile && RE::CombatUtilities::CalculateProjectileLOS(player, projectile, pickData)) {
-                    // If LOS calculation succeeded, check if there was a hit
-                    if (pickData.HasHit()) {
-                        const auto hitFraction = pickData.GetHitFraction();
-                        // If hit fraction is very close to 1.0, the collision is at the target (acceptable)
-                        // If hit fraction is significantly less than 1.0, there's an obstacle in the way
-                        if (hitFraction < 0.9f) {
-                            return false;
-                        }
-                    }
-                    // No collision detected or collision is at the target, movement is safe
-                    return true;
-                }
-            }
+        const auto cell = player->parentCell;
+        if (!cell) {
+            return true;
         }
 
-        // Fallback: if we can't get a projectile or LOS calculation fails,
-        // allow movement but log a warning. This is safer than blocking all movement.
-        return true;
+        RE::bhkPickData pickData;
+        pickData.SetStartEnd(currentPos, targetPos);
+        // the player's own filter, so the ray meets what the player's body would
+        pickData.collisionFilter = player->GetCollisionFilter();
+        (void)cell->Pick(pickData);
+
+        // a hit in the last tenth is what stands at the target itself
+        return !pickData.HasHit() || pickData.GetHitFraction() >= 0.9f;
     }
 
     /**
@@ -324,8 +302,9 @@ namespace f4cf::game
     }
 
     /**
-     * Any BGSProjectile form, to satisfy APIs like CombatUtilities::CalculateProjectileLOS that only use the
-     * projectile for collision-shape defaults. Null when no projectile forms are loaded.
+     * Any BGSProjectile form, for engine calls that need one of any kind. Null when no projectile forms are loaded.
+     * Which one it is depends on the load order: CombatUtilities::CalculateProjectileLOS crashes on one whose collision
+     * radius is 5 or more, unless its bhkPickData has a hit collector.
      */
     RE::BGSProjectile* getAnyProjectile()
     {

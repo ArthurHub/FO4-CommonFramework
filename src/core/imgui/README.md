@@ -297,6 +297,8 @@ panel->setContent([this] {
   built, after the mod's frame: the content reads this frame's, `onFrameUpdate` the last one's.
 - **Cost:** none for a canvas that isn't interactive. With no interactive canvas shown and no press
   held, nothing is read from the game.
+- **The same ray in the world:** `imgui::pointer().handRay(primaryHand)`, on a canvas or not, for what the hand points at
+  ([`Pointing.h`](../game/README.md#pointing)).
 
 ### How the pointer looks
 

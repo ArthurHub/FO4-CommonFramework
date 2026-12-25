@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
 #include "ImGuiPointerLogic.h"
 #include "core/common/MatrixUtils.h"
+#include "core/game/Pointing.h"
 #include "core/imgui/ImGuiCanvas.h"
 #include "core/imgui/InputSource.h"
 
@@ -193,6 +195,8 @@ namespace f4cf::imgui
         {
             return _state;
         }
+
+        std::optional<game::Ray> handRay(bool primaryHand) const;
 
         // Internal: used by the layer while building a frame.
         void update(const std::vector<internal::PointerTarget>& targets);

@@ -208,6 +208,16 @@ namespace f4cf::imgui
     }
 
     /**
+     * Where a hand points now, by the style's ray, on a canvas or not: to point at the world with the ray the player knows
+     * from the panels (game::getThingsOnRay). None without the hand's wand.
+     */
+    std::optional<game::Ray> Pointer::handRay(const bool primaryHand) const
+    {
+        const auto sample = sampleWand(primaryHand, false);
+        return sample.valid ? std::optional(game::Ray{ .origin = sample.origin, .direction = sample.direction }) : std::nullopt;
+    }
+
+    /**
      * A hand's pointer from its wand: the ray from the wand's UI node, moved and turned by the style's
      * offset, and the wand's trigger.
      * The UI node is at the wand's node, turned the way the hand aims a weapon: the node a weapon hangs on

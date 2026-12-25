@@ -37,6 +37,8 @@ names each one's runtime.
 | [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`, `movePlayerToSquare` of a worldspace; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
 | [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
 | [`RayCast.h`](RayCast.h) | What is between two points: `castRay(from, to, settings)` casts a ray through the physics world, past the layers it is told to pass through, and gives what stopped it and where ([Ray casts](#ray-casts)). The walk past them is in [`RayWalk.h`](RayWalk.h), plain std, unit tested. |
+| [`Pointing.h`](Pointing.h) | What the player points at: `getThingsOnRay(ray, range, most)`, the things a ray meets one behind another, each with its place and reference, and `getGroundUnder(position, depth)` ([Pointing](#pointing)). |
+| [`ScreenRay.h`](../../flat/game/ScreenRay.h) | Flat only. `getScreenRay(pixel)`, the ray through a pixel of the screen, as the mouse's, and `getScreenPixel(position)`, where a point of the world is on the screen. |
 | [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
 | [`Headings.h`](Headings.h) | A heading between the game's radians and degrees from 0 to under 360, to show or keep: `headingDegrees`, `headingRadians`. Plain std, unit tested. |
 | [`Settlements.h`](Settlements.h) | The settlement the player is in, by its workshop (`getSettlementWorkshop`), its name, happiness and build limit, what it has and what of it is damaged (`getSettlementObjects`), `repairSettlement`, and settlers and objects it counts as its own: `addSettler`, `addBuiltObject` ([Settlements](#settlements)). |
@@ -483,6 +485,29 @@ if (const auto hit = game::castRay(wand, wand + forward * 2000.0f).hit) {
   for clear.
 - **What it passed through** comes in the vector given as `passed`, to find why a ray ended where it did:
   `RE::CollisionLayers::GetName(hit.filter)` names a layer.
+
+### Pointing
+
+`getThingsOnRay` is `castRay` for a player who points: the first thing on a ray with its reference, or several, one
+behind another, past the player's own body. The ray is a wand's on VR and the mouse's on flat:
+
+```cpp
+#include "core/game/Pointing.h"
+
+#ifdef ENABLE_FALLOUT_VR
+const auto ray = imgui::pointer().handRay(true);          // the primary hand's, as it points at a panel
+#else
+const auto ray = game::getScreenRay({ .x = mouse.x, .y = mouse.y });  // flat/game/ScreenRay.h
+#endif
+if (const auto things = ray ? game::getThingsOnRay(*ray, 8192.0f) : std::vector<game::PointedThing>(); !things.empty()) {
+    const auto& [position, distance, reference] = things.front();
+}
+```
+
+- **No reference:** the land, and statics the game merged into the cell's mesh. The ray ends there.
+- **What has no collision**, as a marker or a trigger volume, no ray meets.
+- **`getGroundUnder`** is the floor under a point, through bodies: give a point above the surface.
+- Game thread only.
 
 ### Map markers
 

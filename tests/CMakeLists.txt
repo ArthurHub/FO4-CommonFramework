@@ -35,6 +35,7 @@ add_executable(${PROJECT_NAME}_tests
   flat/imgui/CanvasWindowLogicTests.cpp
   flat/imgui/ImGuiCursorLogicTests.cpp
   core/game/BipedSlotsTests.cpp
+  core/game/ConditionLinesTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/DamageKindsTests.cpp
   core/game/FormIdsTests.cpp
@@ -50,6 +51,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/RayWalkTests.cpp
   core/game/SaveHoldsTests.cpp
   core/game/SaveNamesTests.cpp
+  core/game/ScriptValuesTests.cpp
   core/game/WeatherKindsTests.cpp
   core/imgui/CanvasGripLogicTests.cpp
   core/imgui/FlatPlacementTests.cpp
@@ -84,6 +86,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/config/ValueParsers.cpp
   ${SOURCE_DIR}/flat/imgui/CanvasWindowLogic.cpp
   ${SOURCE_DIR}/flat/imgui/ImGuiCursorLogic.cpp
+  ${SOURCE_DIR}/core/game/ConditionLines.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/DamageKinds.cpp
   ${SOURCE_DIR}/core/game/GameCalendar.cpp
@@ -95,6 +98,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
   ${SOURCE_DIR}/core/game/SaveHolds.cpp
   ${SOURCE_DIR}/core/game/SaveNames.cpp
+  ${SOURCE_DIR}/core/game/ScriptValues.cpp
   ${SOURCE_DIR}/core/game/WeatherKinds.cpp
   ${SOURCE_DIR}/core/imgui/CanvasGripLogic.cpp
   ${SOURCE_DIR}/core/imgui/FlatPlacement.cpp

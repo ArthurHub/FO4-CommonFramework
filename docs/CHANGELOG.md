@@ -15,6 +15,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   1.10.984 and later. **Upgrading:** players need VR Address Library 1.14.0 or newer, which the game says at its start:
   put it in the mod's requirements. Members and virtual slots named `Unk_` got their names, so a mod that used the old
   ones takes the new.
+- **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
+  `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
+  ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines
+  with the functions named, and `StoryManager.h` has `getStoryStarts(quest)`, the Story Manager's nodes and event that
+  start a quest.
 - **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
   `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before
   the function or, by `paddingBack`, in filler up to 126 bytes back, else a long jump at game load, chained onto another

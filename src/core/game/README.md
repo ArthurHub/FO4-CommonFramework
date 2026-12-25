@@ -21,6 +21,9 @@ names each one's runtime.
 | [`EquippedWeaponHandler.h`](../../vr/game/EquippedWeaponHandler.h) | Detects a change of the equipped weapon or of power armor: `detectChange()` each frame, then read `weaponName()`, `weaponNameExtended()` (a "Rifle" suffix for a weapon that is both), `isMelee()`... Also the throwable, which exists only mid-throw (`detectThrowableChange()`). Detection only: the caller decides what a change does. |
 | [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), an enabled plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
+| [`Scripts.h`](Scripts.h) | `readAttachedScripts(form)`: every Papyrus script attached to a form, with its variables and properties as they are now ([Papyrus](#papyrus)). The values and the rules of names and handles are in [`ScriptValues.h`](ScriptValues.h), plain std, unit tested. |
+| [`Conditions.h`](Conditions.h) | `readConditions(condition)`: a form's conditions line by line, each its function by the game's name, its parameters, comparison and value, and what it is asked of. As text, `conditionText`, in [`ConditionLines.h`](ConditionLines.h), plain std, unit tested. Nothing is evaluated. |
+| [`StoryManager.h`](StoryManager.h) | What starts a quest: the Story Manager's nodes that hold it, up to their event's, with their conditions (`getStoryStarts`), and an event's name (`getStoryEventName`). |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
 | [`Inventory.h`](Inventory.h) | The stacks of any reference's inventory: `getInventoryStacks(reference)`, or of one item, each an `InventoryStack` with its name, instance data, mods, health and extra data read on demand ([Inventories](#inventories)). Changing it: `addToInventory`, `removeStack`, `emptyInventory`, `renameStack` ([Changing an inventory](#changing-an-inventory)). |
@@ -955,10 +958,16 @@ Papyrus compiler gives it: the declaring script and the event joined by `_`, not
 [`PapyrusGatewayBase`](PapyrusGatewayBase.h) wraps the second: a script calls the gateway's native to
 register itself, and the mod then calls functions on it with `executePapyrusScript("Fn", args...)`.
 
+**Reading what a form's scripts hold**, a quest's say, is [`readAttachedScripts(form)`](Scripts.h): each script with its
+state, its variables and its properties, a value as a `ScriptValue`: a number, a text, an object with the form or the
+alias it is of, a struct with its members, an array with its size and first elements. The game thread only, and not each
+frame: a script may have hundreds.
+
 - **Only the variadic calls.** `DispatchStaticCall` / `DispatchMethodCall` with the arguments listed
   build the argument callable Fallout 4 VR expects. The overloads that take a callable themselves
   (`SendEvent`, `ForEachBoundObject`, a dispatch given a lambda) don't compile on VR: its callable has
-  an older layout than `std::function`, which a C++ lambda can't be made into.
+  an older layout than `std::function`, which a C++ lambda can't be made into. For the scripts bound to a form, use
+  `readAttachedScripts`.
 
 ## Activation spheres
 

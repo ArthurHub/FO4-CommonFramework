@@ -98,12 +98,33 @@ namespace f4cf::game
     }
 
     /**
-     * Moves the player into a cell with no position known, as the console's coc: to its COC marker, else its center. The
+     * Moves the player into a cell with no position known, as the console's coc: to its COC marker, else to one of its doors. The
      * game moves on a later frame. False where getPlayerMoveBlock() has a reason or the game finds no place in the cell.
      */
     bool movePlayerToCell(RE::TESObjectCELL& cell)
     {
         return !getPlayerMoveBlock() && getPlayer()->CenterOnCell(nullptr, &cell);
+    }
+
+    /**
+     * Moves the player to a grid square of a worldspace, 4096 units a side and 0, 0 at its center, as the console's cow:
+     * to the cell's COC marker, else a spot of it on the ground. The cell is read from the plugins where it is not loaded.
+     * The game moves on a later frame. False where getPlayerMoveBlock() has a reason or no plugin has a cell there.
+     */
+    bool movePlayerToSquare(RE::TESWorldSpace& world, const std::int32_t x, const std::int32_t y)
+    {
+        const auto tes = RE::TES::GetSingleton();
+        if (!tes || getPlayerMoveBlock()) {
+            return false;
+        }
+        // as cow has it (Fallout4VR.exe 0x5099E0), without the empty cell it makes where the plugins have none
+        tes->CancelMasterFileLoads();
+        auto cell = world.GetCellFromKey((static_cast<std::uint32_t>(x) << 16) | (static_cast<std::uint32_t>(y) & 0xFFFF));
+        if (!cell) {
+            cell = world.LoadCell(x, y);
+        }
+        tes->ResumeMasterFileLoads();
+        return cell && getPlayer()->CenterOnCell(nullptr, cell);
     }
 
     /**

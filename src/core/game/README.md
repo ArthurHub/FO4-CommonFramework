@@ -34,7 +34,7 @@ names each one's runtime.
 | [`PowerArmor.h`](PowerArmor.h) | Power armor, of the player or any actor: the frame it is in (`getWornPowerArmorFrame`), its pieces by slot (`getWornPowerArmor`), their condition, the charge, `repairPowerArmor`, `refillPowerArmorCharge`. The frames standing in a cell (`findPowerArmorFrames`), and `placePowerArmor`, one with the contents given ([Power armor](#power-armor)). |
 | [`PowerArmorSlots.h`](PowerArmorSlots.h) | The six slots, and a piece's slot and family by its keywords: `powerArmorSlotOfKeyword`, `powerArmorKeywordToken` (`dn_PowerArmor_T45` is `T45`). Plain std, unit tested. |
 | [`Placing.h`](Placing.h) | `placeInWorld`: one of any object, an NPC too, where the player is, as the console's `placeatme`; `deleteReference` takes it away for good. `DelayedEnable`: shows a reference that was disabled, as one filled out of sight, and tells when its 3D is there. |
-| [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
+| [`PlayerTravel.h`](PlayerTravel.h) | Moving the player anywhere in the game: `movePlayerTo` a position of a worldspace or an interior, or a reference, `movePlayerToCell`, `movePlayerToSquare` of a worldspace; why it cannot be done now (`getPlayerMoveBlock`). `moveToPlayer`: an actor or any reference brought to the player ([Moving the player](#moving-the-player)). |
 | [`Places.h`](Places.h) | What the place a reference is at is called (`getPlaceName`, `getCellName`), its cell and worldspace (`getReferenceCell`, `getWorldspace`), and what is around the player: `findReferencesNear`, `getCellsAroundPlayer` ([What is around](#what-is-around)). |
 | [`RayCast.h`](RayCast.h) | What is between two points: `castRay(from, to, settings)` casts a ray through the physics world, past the layers it is told to pass through, and gives what stopped it and where ([Ray casts](#ray-casts)). The walk past them is in [`RayWalk.h`](RayWalk.h), plain std, unit tested. |
 | [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
@@ -409,7 +409,7 @@ game::setCurrentActorValue(*player, *values.health, game::getMaxActorValue(*play
 
 | To | Use |
 |----|-----|
-| Go anywhere in the game, through a loading screen where it must | `movePlayerTo(place, position, heading)`, `movePlayerTo(reference)`, `movePlayerToCell(cell)` ([`PlayerTravel.h`](PlayerTravel.h)) |
+| Go anywhere in the game, through a loading screen where it must | `movePlayerTo(place, position, heading)`, `movePlayerTo(reference)`, `movePlayerToCell(cell)`, `movePlayerToSquare(world, x, y)` ([`PlayerTravel.h`](PlayerTravel.h)) |
 | Know whether that works now, and why not | `getPlayerMoveBlock()` |
 | Know whether a step in the loaded world runs into something, as a dash or a teleport in sight | `isMovementSafe(player, from, to)` ([`GameUtils.h`](GameUtils.h)), a ray and no more |
 

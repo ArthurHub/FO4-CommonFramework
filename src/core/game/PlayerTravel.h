@@ -22,6 +22,7 @@ namespace f4cf::game
     bool movePlayerTo(RE::TESForm& place, const RE::NiPoint3& position, float heading);
     bool movePlayerTo(const RE::TESObjectREFR& reference);
     bool movePlayerToCell(RE::TESObjectCELL& cell);
+    bool movePlayerToSquare(RE::TESWorldSpace& world, std::int32_t x, std::int32_t y);
 
     bool moveToPlayer(RE::TESObjectREFR& reference, const RE::NiPoint3& position, float heading);
 }

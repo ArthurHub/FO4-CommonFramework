@@ -38,6 +38,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/ConditionLinesTests.cpp
   core/game/ConsoleLinesTests.cpp
   core/game/DamageKindsTests.cpp
+  core/game/DataPathsTests.cpp
   core/game/FormIdsTests.cpp
   core/game/GameCalendarTests.cpp
   core/game/GameTextTests.cpp
@@ -90,6 +91,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/ConditionLines.cpp
   ${SOURCE_DIR}/core/game/ConsoleLines.cpp
   ${SOURCE_DIR}/core/game/DamageKinds.cpp
+  ${SOURCE_DIR}/core/game/DataPaths.cpp
   ${SOURCE_DIR}/core/game/GameCalendar.cpp
   ${SOURCE_DIR}/core/game/GameText.cpp
   ${SOURCE_DIR}/core/game/GameThread.cpp

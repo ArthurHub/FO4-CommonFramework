@@ -22,7 +22,7 @@ names each one's runtime.
 | [`Forms.h`](Forms.h) | A form by its plugin and its ID within it, both ways (`getPluginForm`, `findForm`), an enabled plugin by file name or by a form ID (`findPlugin`, `findPluginOf`), a form's name in UTF-8 (`getFormName`), its keywords' editor IDs ([Forms](#forms)). |
 | [`FormIds.h`](FormIds.h) | A form ID taken apart and put together: `isRuntimeFormId` (FF), `isLightFormId` (FE), `pluginIndexOf`, `localFormId`, `fullFormId`, `lightFormId`. Plain std, unit tested. |
 | [`Scripts.h`](Scripts.h) | `readAttachedScripts(form)`: every Papyrus script attached to a form, with its variables and properties as they are now ([Papyrus](#papyrus)). The values and the rules of names and handles are in [`ScriptValues.h`](ScriptValues.h), plain std, unit tested. |
-| [`Conditions.h`](Conditions.h) | `readConditions(condition)`: a form's conditions line by line, each its function by the game's name, its parameters, comparison and value, and what it is asked of. As text, `conditionText`, in [`ConditionLines.h`](ConditionLines.h), plain std, unit tested. `checkConditions(condition, scope)` evaluates them now, each line true, false or not evaluated with what it needs, and the whole; the scope is what the game asks them of (`getPackageScope`, `getEffectScope`; a perk's is the actor alone). |
+| [`Conditions.h`](Conditions.h) | `readConditions(condition)`: a form's conditions line by line, each its function by the game's name, its parameters, comparison and value, and what it is asked of. As text, `conditionText`, in [`ConditionLines.h`](ConditionLines.h), plain std, unit tested. `checkConditions(condition, scope)` evaluates them now, each line true, false or not evaluated with what it needs, and the whole; the scope is what the game asks them of (`getPackageScope`, `getEffectScope`; a perk's is the actor alone). `uncheckedConditions` has the lines alone, where what they are asked of is not at hand. |
 | [`StoryManager.h`](StoryManager.h) | What starts a quest: the Story Manager's nodes that hold it, up to their event's, with their conditions (`getStoryStarts`), and an event's name (`getStoryEventName`). |
 | [`GameText.h`](GameText.h) | `gameTextToUtf8(text)`: any text of the game's data as UTF-8, as it is or from Windows-1252. Plain std, unit tested. |
 | [`LoadOrder.h`](LoadOrder.h) | What an index of the load order's records reads, on a worker: the form arrays copied for it (`FormArrays`), each plugin's place (`getPluginRanks`), the plugins of the Data folder, loaded or not, with their masters and the missing ones (`getPlugins`, [`Plugins.h`](Plugins.h)), the forms by editor ID (`readEditorIds`) ([Reading the load order](#reading-the-load-order)). |
@@ -913,6 +913,9 @@ game::removePerkEntryPointHandler("MyMod.noSpread", RE::BGSEntryPoint::ENTRY_POI
 - **The table:** `getPerkEntryPointInfo(entryPoint)` has an entry point's name, filter arguments (the owner first), value
   type, results and the first result's place in `arguments` (-1 where none fits). None until the table is found, its
   name checked: by the install or a state's check.
+- **A perk's own entry points:** `getPerkEntryConditions(perk)` has their conditions, a list for each argument that has
+  some: the entry point's and the argument's name ("Mod Attack Damage", "Weapon"), and the `TESCondition` for
+  `checkConditions`. The game asks each list of its argument with no target: the perk owner's, place 0, of the actor.
 - **A result the game keeps:** some entry points are read at a moment and kept, as the aim model's cone of fire as a
   weapon is equipped and the VATS criticals stored as the player's perk entries change: a changed result shows at the
   next such moment.

@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/common/HookBytes.h"
 
@@ -57,6 +58,24 @@ namespace f4cf::game
         std::optional<float> readResult() const;
     };
 
+    /**
+     * One of the lists of conditions of a perk's entry point, a tab of its in the Creation Kit: a list for each filter
+     * argument the entry point is given, asked of that one.
+     */
+    struct PerkEntryConditions
+    {
+        PerkEntryPoint entryPoint = PerkEntryPoint::kTotal;
+        // the entry point's name, as the Creation Kit shows it
+        std::string_view name;
+        // the argument's name ("Perk Owner", "Weapon", "Target"), its place, the owner's 0, and whether it is a form with no
+        // place in the world, as a weapon or a spell
+        std::string_view argument;
+        std::uint32_t place = 0;
+        bool isItem = false;
+        // the perk's own
+        const RE::TESCondition* conditions = nullptr;
+    };
+
     using PerkEntryPointHandler = std::function<void(PerkEntryPointCall& call)>;
 
     /**
@@ -87,5 +106,6 @@ namespace f4cf::game
     void removePerkEntryPointHandler(std::string_view key, PerkEntryPoint entryPoint);
 
     std::optional<PerkEntryPointInfo> getPerkEntryPointInfo(PerkEntryPoint entryPoint);
+    std::vector<PerkEntryConditions> getPerkEntryConditions(const RE::BGSPerk& perk);
     RE::TESForm* getPerkEntryPointForm(const void* argument);
 }

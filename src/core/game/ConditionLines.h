@@ -82,8 +82,8 @@ namespace f4cf::game
     };
 
     /**
-     * What a condition that is not evaluated needs and has not: a quest's alias, a package's data, an event's data, or a
-     * function the game evaluates.
+     * What a condition that is not evaluated needs and has not: a quest's alias, a package's data, an event's data, a
+     * function the game evaluates, or what a perk's entry point is given as it fires: a weapon, an item, a target.
      */
     enum class ConditionNeed : std::uint8_t
     {
@@ -92,6 +92,7 @@ namespace f4cf::game
         PackageData,
         EventData,
         Function,
+        EntryPoint,
     };
 
     /**

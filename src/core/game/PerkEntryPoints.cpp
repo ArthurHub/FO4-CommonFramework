@@ -404,6 +404,54 @@ namespace f4cf::game
     }
 
     /**
+     * The conditions of a perk's entry points, in the perk's order, one for each argument that has some. An argument's name
+     * and kind are the engine's (EntryPointData::argumentTypes, rows of a name and whether it is a form given beside the
+     * conditions, as VR 0x54B9E0 reads them). None where the engine's table is not found. Game thread only.
+     */
+    std::vector<PerkEntryConditions> getPerkEntryConditions(const RE::BGSPerk& perk)
+    {
+        struct ArgumentType
+        {
+            const char* name; // 00
+            std::uint8_t isItem; // 08
+        };
+
+        static_assert(sizeof(ArgumentType) == 0x10);
+        std::vector<PerkEntryConditions> found;
+        if (!findTable().empty()) {
+            return found;
+        }
+        const auto rows = g_rows.load();
+        for (const auto entry : perk.perkEntries) {
+            if (!entry || entry->GetType() != RE::PERK_ENTRY_TYPE::kEntryPoint) {
+                continue;
+            }
+            const auto& point = static_cast<const RE::BGSEntryPointPerkEntry&>(*entry);
+            const auto index = static_cast<std::size_t>(std::to_underlying(point.entryPoint.get()));
+            if (index >= ENTRY_POINT_COUNT || !point.conditions) {
+                continue;
+            }
+            const auto& row = rows[index];
+            const auto types = static_cast<const ArgumentType*>(row.argumentTypes);
+            // the engine asks no entry whose count is not the table's
+            if (!types || point.numArgs != static_cast<std::uint8_t>(row.argumentCount)) {
+                continue;
+            }
+            for (std::uint32_t place = 0; place < point.numArgs; ++place) {
+                if (point.conditions[place]) {
+                    found.push_back({ .entryPoint = point.entryPoint.get(),
+                        .name = row.name ? std::string_view(row.name) : std::string_view(),
+                        .argument = types[place].name ? std::string_view(types[place].name) : std::string_view(),
+                        .place = place,
+                        .isItem = types[place].isItem != 0,
+                        .conditions = &point.conditions[place] });
+                }
+            }
+        }
+        return found;
+    }
+
+    /**
      * The form a filter argument points to, null where it is not one: the engine passes each as a pointer to a pointer
      * to the form (DetectionManager::CanRunDetection builds them on its stack), so the form is the pointer the argument
      * points to, taken where the game finds a form of its form ID at that very address. Safe on the hook's threads.

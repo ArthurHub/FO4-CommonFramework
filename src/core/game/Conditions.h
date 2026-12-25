@@ -31,6 +31,7 @@ namespace f4cf::game
 
     std::vector<ConditionLine> readConditions(const RE::TESCondition& condition);
     CheckedConditions checkConditions(const RE::TESCondition& condition, const ConditionScope& scope);
+    CheckedConditions uncheckedConditions(const RE::TESCondition& condition, ConditionNeed needs);
     ConditionScope getPackageScope(RE::Actor& actor);
     ConditionScope getEffectScope(const RE::ActiveEffect& effect);
 }

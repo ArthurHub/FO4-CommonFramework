@@ -187,6 +187,10 @@ namespace
         if (!function || !function->conditionFunction) {
             return ConditionNeed::Function;
         }
+        // these read the item or spell of the entry point that fires (ConditionCheckParams::AddExtraForm), false without
+        if (function->functionName && std::string_view(function->functionName).starts_with("EP")) {
+            return ConditionNeed::EntryPoint;
+        }
         const auto object = data.object.get();
         if (!params.scopeQuest && (object == Object::kQuestAlias || data.aliasParams)) {
             return ConditionNeed::QuestAlias;
@@ -255,6 +259,16 @@ namespace f4cf::game
         }
         checked.result = conditionsResult(checked.lines, checked.checks);
         return checked;
+    }
+
+    /**
+     * A form's conditions line by line, none evaluated, for want of the same thing: a list asked of what is not at hand.
+     */
+    CheckedConditions uncheckedConditions(const RE::TESCondition& condition, const ConditionNeed needs)
+    {
+        CheckedConditions unchecked{ .lines = readConditions(condition), .result = ConditionResult::NotEvaluated };
+        unchecked.checks.assign(unchecked.lines.size(), ConditionCheck{ .needs = needs });
+        return unchecked;
     }
 
     /**

@@ -6,6 +6,34 @@
 namespace f4cf::game
 {
     /**
+     * Whether a form's conditions hold as a whole, from each line's check, as the game combines them: each run of lines
+     * tied by `orNext` holds where one of them does, and every run has to; none is true. A line not evaluated leaves the
+     * whole so only where the others do not settle it.
+     */
+    ConditionResult conditionsResult(const std::span<const ConditionLine> lines, const std::span<const ConditionCheck> checks)
+    {
+        auto whole = ConditionResult::True;
+        auto run = ConditionResult::False;
+        for (std::size_t place = 0; place < lines.size(); ++place) {
+            const auto result = place < checks.size() ? checks[place].result : ConditionResult::NotEvaluated;
+            if (result == ConditionResult::True || run == ConditionResult::False) {
+                run = result;
+            }
+            if (lines[place].orNext && place + 1 < lines.size()) {
+                continue;
+            }
+            if (run == ConditionResult::False) {
+                return ConditionResult::False;
+            }
+            if (run == ConditionResult::NotEvaluated) {
+                whole = run;
+            }
+            run = ConditionResult::False;
+        }
+        return whole;
+    }
+
+    /**
      * A comparison as it is written, by the game's number of it (ENUM_COMPARISON_CONDITION); "?" for one it has not.
      */
     std::string_view conditionComparison(const std::size_t comparison)

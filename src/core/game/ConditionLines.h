@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -70,6 +71,39 @@ namespace f4cf::game
         bool orNext = false;
     };
 
+    /**
+     * Whether a condition holds now, or a list of them; NotEvaluated where that takes what is not at hand.
+     */
+    enum class ConditionResult : std::uint8_t
+    {
+        False,
+        True,
+        NotEvaluated,
+    };
+
+    /**
+     * What a condition that is not evaluated needs and has not: a quest's alias, a package's data, an event's data, or a
+     * function the game evaluates.
+     */
+    enum class ConditionNeed : std::uint8_t
+    {
+        None,
+        QuestAlias,
+        PackageData,
+        EventData,
+        Function,
+    };
+
+    /**
+     * A condition's line evaluated: its result, and what it needs where it has none.
+     */
+    struct ConditionCheck
+    {
+        ConditionResult result = ConditionResult::NotEvaluated;
+        ConditionNeed needs = ConditionNeed::None;
+    };
+
+    ConditionResult conditionsResult(std::span<const ConditionLine> lines, std::span<const ConditionCheck> checks);
     std::string_view conditionComparison(std::size_t comparison);
     std::string conditionValueText(const ConditionValue& value);
     std::string conditionText(const ConditionLine& line);

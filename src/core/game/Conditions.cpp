@@ -7,7 +7,10 @@
 
 namespace
 {
+    using f4cf::game::ConditionCheck;
     using f4cf::game::ConditionLine;
+    using f4cf::game::ConditionNeed;
+    using f4cf::game::ConditionResult;
     using f4cf::game::ConditionSubject;
     using f4cf::game::ConditionValue;
     using Kind = ConditionValue::Kind;
@@ -21,6 +24,9 @@ namespace
     constexpr std::uintptr_t LEAST_POINTER = 1ull << 32;
     // an ID under it is an alias's or a package's data's, one from it on a form's
     constexpr std::uintptr_t LEAST_FORM_ID = 0x800;
+
+    // the number of no function, for IsTrueForAllButFunction to leave none out
+    constexpr auto NO_FUNCTION = static_cast<RE::SCRIPT_OUTPUT>(0xFFFF);
 
     static_assert(static_cast<int>(ConditionSubject::MyKiller) == static_cast<int>(RE::CONDITIONITEMOBJECT::kMyKiller));
 
@@ -170,6 +176,47 @@ namespace
         }
         return line;
     }
+
+    /**
+     * What a condition needs that the params lack: the game answers false for it then, whatever the condition is.
+     */
+    ConditionNeed needOf(const RE::CONDITION_ITEM_DATA& data, const RE::ConditionCheckParams& params)
+    {
+        using Object = RE::CONDITIONITEMOBJECT;
+        const auto function = functionOf(data.functionData.function.underlying());
+        if (!function || !function->conditionFunction) {
+            return ConditionNeed::Function;
+        }
+        const auto object = data.object.get();
+        if (!params.scopeQuest && (object == Object::kQuestAlias || data.aliasParams)) {
+            return ConditionNeed::QuestAlias;
+        }
+        if (!params.runningPackageData && (object == Object::kPackData || data.packDataParams)) {
+            return ConditionNeed::PackageData;
+        }
+        const bool asksEvent = function->parameters && function->paramCount > 0 && function->parameters[0].paramType.get() == Param::kEventFunction;
+        if (!params.scopeEvent && (object == Object::kEventData || asksEvent)) {
+            return ConditionNeed::EventData;
+        }
+        return ConditionNeed::None;
+    }
+
+    /**
+     * One condition evaluated by the game, as a list of its own: TESCondition sets the quest, event and package data some
+     * functions read (TESCondition::ScriptScopeData), which its item's IsTrue leaves to it.
+     */
+    ConditionCheck checkLine(const RE::TESConditionItem& item, const RE::ConditionCheckParams& params)
+    {
+        if (const auto need = needOf(item.data, params); need != ConditionNeed::None) {
+            return { .result = ConditionResult::NotEvaluated, .needs = need };
+        }
+        auto alone = item;
+        alone.next = nullptr;
+        alone.data.compareOr = 0;
+        const RE::TESCondition list{ .head = &alone };
+        auto own = params;
+        return { .result = list.IsTrueForAllButFunction(own, NO_FUNCTION) ? ConditionResult::True : ConditionResult::False };
+    }
 }
 
 namespace f4cf::game
@@ -185,5 +232,48 @@ namespace f4cf::game
             lines.push_back(readLine(item->data));
         }
         return lines;
+    }
+
+    /**
+     * A form's conditions evaluated now in a scope, line by line, by the game's own functions. A line that needs an alias, a
+     * package's data or an event the scope has none of is not evaluated, with what it needs. One asked of a reference that
+     * is not there (a target, a combat target) is false, as it is for the game. It changes nothing. Game thread only.
+     */
+    CheckedConditions checkConditions(const RE::TESCondition& condition, const ConditionScope& scope)
+    {
+        RE::ConditionCheckParams params;
+        params.actionRef = scope.subject;
+        params.targetRef = scope.target;
+        params.InitFromForm(scope.owner);
+        if (scope.event) {
+            params.scopeEvent = scope.event;
+        }
+        CheckedConditions checked{ .lines = readConditions(condition) };
+        auto item = condition.head;
+        for (std::size_t place = 0; place < checked.lines.size() && item; ++place, item = item->next) {
+            checked.checks.push_back(checkLine(*item, params));
+        }
+        checked.result = conditionsResult(checked.lines, checked.checks);
+        return checked;
+    }
+
+    /**
+     * The scope of an actor's AI package's conditions, as TESPackage::QualifyAsCurrentPackage asks them: the actor, the
+     * package's target and the package; its own quest and data come from it. No owner where the actor runs none.
+     */
+    ConditionScope getPackageScope(RE::Actor& actor)
+    {
+        const auto process = actor.currentProcess;
+        const auto package = process ? process->currentPackage.package : nullptr;
+        return { .subject = &actor, .target = package ? process->currentPackage.target.get().get() : nullptr, .owner = package };
+    }
+
+    /**
+     * The scope of an active effect's conditions, its effect item's and its magic effect's, as the game asks both: the
+     * reference it is on, with its caster as the target.
+     */
+    ConditionScope getEffectScope(const RE::ActiveEffect& effect)
+    {
+        return { .subject = effect.target ? effect.target->GetTargetStatsObject() : nullptr, .target = effect.caster.get().get() };
     }
 }

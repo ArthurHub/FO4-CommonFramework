@@ -1,3 +1,6 @@
+#include <utility>
+#include <vector>
+
 #include <catch2/catch_test_macros.hpp>
 
 #include "core/game/ConditionLines.h"
@@ -16,6 +19,40 @@ TEST_CASE("ConditionLines: a condition is its function, its parameters, the comp
               .parameters = { { .kind = Kind::Form, .formId = 0x000229EB }, { .whole = 40 } },
               .comparison = "!=",
               .value = { .kind = Kind::Form, .text = "MyGlobal", .formId = 0x800 } }) == "GetStageDone(000229EB, 40) != MyGlobal");
+}
+
+TEST_CASE("ConditionLines: runs of lines tied by or, each of which has to hold")
+{
+    constexpr auto NO = ConditionResult::False;
+    constexpr auto YES = ConditionResult::True;
+    constexpr auto UNKNOWN = ConditionResult::NotEvaluated;
+    // each a result and whether the next line is tied to it
+    const auto whole = [](const std::vector<std::pair<ConditionResult, bool>>& conditions) {
+        std::vector<ConditionLine> lines;
+        std::vector<ConditionCheck> checks;
+        for (const auto& [result, orNext] : conditions) {
+            lines.push_back({ .orNext = orNext });
+            checks.push_back({ .result = result });
+        }
+        return conditionsResult(lines, checks);
+    };
+
+    CHECK(whole({}) == YES);
+    CHECK(whole({ { YES, false }, { YES, false } }) == YES);
+    CHECK(whole({ { YES, false }, { NO, false } }) == NO);
+    CHECK(whole({ { NO, true }, { YES, false }, { YES, false } }) == YES);
+    CHECK(whole({ { YES, false }, { NO, true }, { NO, false } }) == NO);
+    // the last line's or has no next
+    CHECK(whole({ { NO, false }, { YES, true } }) == NO);
+    CHECK(whole({ { YES, true } }) == YES);
+
+    // one not evaluated: settled by another of its run, or by a run that does not hold
+    CHECK(whole({ { UNKNOWN, true }, { YES, false } }) == YES);
+    CHECK(whole({ { YES, true }, { UNKNOWN, false } }) == YES);
+    CHECK(whole({ { NO, true }, { UNKNOWN, false } }) == UNKNOWN);
+    CHECK(whole({ { UNKNOWN, true }, { NO, false } }) == UNKNOWN);
+    CHECK(whole({ { UNKNOWN, false }, { YES, false } }) == UNKNOWN);
+    CHECK(whole({ { UNKNOWN, false }, { NO, false } }) == NO);
 }
 
 TEST_CASE("ConditionLines: the comparisons in the game's order, and one it has not")

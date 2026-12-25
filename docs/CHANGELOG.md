@@ -19,7 +19,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines
-  with the functions named, and `StoryManager.h` has `getStoryStarts(quest)`, the Story Manager's nodes and event that
+  with the functions named, and `checkConditions`, each line and the whole evaluated now, and `StoryManager.h` has `getStoryStarts(quest)`, the Story Manager's nodes and event that
   start a quest.
 - **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
   `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before

@@ -9,6 +9,8 @@
 #include <utility>
 #include <vector>
 
+#include "Plugins.h"
+
 // Reading every record of the load order, as an index of its items or NPCs does: the forms of a type, each plugin's
 // place, and the forms by editor ID. Too slow for a frame, so made for a worker (common::BackgroundRead), and only once the
 // game's data is loaded.
@@ -43,6 +45,7 @@ namespace f4cf::game
     };
 
     std::unordered_map<std::string, std::size_t> getPluginRanks();
+    std::vector<Plugin> getPlugins();
 
     /**
      * A form with the editor ID the game finds it by, in UTF-8.

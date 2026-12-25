@@ -96,6 +96,38 @@ namespace f4cf::game
     }
 
     /**
+     * Every plugin of the Data folder, in the game's order: those it loaded, and those it did not, being turned off or
+     * without a master. Not CommonLib's lists of the loaded ones, for the reason getPluginRanks() gives. Empty with no data
+     * handler. Any thread, once the game's data is loaded.
+     */
+    std::vector<Plugin> getPlugins()
+    {
+        std::vector<Plugin> plugins;
+        const auto dataHandler = RE::TESDataHandler::GetSingleton(false);
+        if (!dataHandler) {
+            return plugins;
+        }
+        for (const auto file : dataHandler->files) {
+            if (!file || file->filename[0] == '\0') {
+                continue;
+            }
+            const bool light = file->IsLight();
+            Plugin plugin{ .name = gameTextToUtf8(file->filename),
+                .loaded = file->IsActive(),
+                .light = light,
+                .index = static_cast<std::uint16_t>(light ? file->GetSmallFileCompileIndex() : file->GetCompileIndex()) };
+            for (const auto master : file->masters) {
+                if (master && *master != '\0') {
+                    plugin.masters.push_back(gameTextToUtf8(master));
+                }
+            }
+            plugins.push_back(std::move(plugin));
+        }
+        findMissingMasters(plugins);
+        return plugins;
+    }
+
+    /**
      * The load order's forms of the types wanted that the game's editor-ID map has, in no order; the map lacks some types,
      * as NPCs. Some of its entries point to no form, and a call on one crashes, so each is checked against the form-by-ID
      * map. `wanted` runs under the map's lock and can get any value from such an entry: it only compares. Any thread.

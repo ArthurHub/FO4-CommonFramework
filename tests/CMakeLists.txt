@@ -47,6 +47,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/HitDeliveryTests.cpp
   core/game/PendingHitsTests.cpp
   core/game/PerkRanksTests.cpp
+  core/game/PluginsTests.cpp
   core/game/PowerArmorSlotsTests.cpp
   core/game/RayWalkTests.cpp
   core/game/SaveHoldsTests.cpp
@@ -95,6 +96,7 @@ add_executable(${PROJECT_NAME}_tests
   ${SOURCE_DIR}/core/game/Headings.cpp
   ${SOURCE_DIR}/core/game/HeldSettings.cpp
   ${SOURCE_DIR}/core/game/PerkRanks.cpp
+  ${SOURCE_DIR}/core/game/Plugins.cpp
   ${SOURCE_DIR}/core/game/PowerArmorSlots.cpp
   ${SOURCE_DIR}/core/game/SaveHolds.cpp
   ${SOURCE_DIR}/core/game/SaveNames.cpp

@@ -41,6 +41,7 @@ add_executable(${PROJECT_NAME}_tests
   core/game/DataPathsTests.cpp
   core/game/FormIdsTests.cpp
   core/game/GameCalendarTests.cpp
+  core/game/GameEventQueueTests.cpp
   core/game/GameTextTests.cpp
   core/game/GameThreadTests.cpp
   core/game/HeadingsTests.cpp

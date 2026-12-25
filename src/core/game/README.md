@@ -66,6 +66,7 @@ names each one's runtime.
 | [`EffectShaderMaterials.h`](EffectShaderMaterials.h) | Live values on a cloned mesh's effect shaders (glows, beams, spheres): `makeEffectShaderMaterialsPrivate` on a fresh clone, before it is attached, then `forEachEffectShaderMaterial` to tint or fade it in place. |
 | [`GameThread.h`](GameThread.h) | `runOnGameThread(task)`: work from any thread, run on the game thread at the start of the mod's next frame ([Game thread](#game-thread)). Plain std. |
 | [`Hits.h`](Hits.h) | `subscribeToHits(key, filter, callback)`: the game's hits, the player's or every one, copied on the worker the game raises them on into a `Hit` and handed to the mod on the game thread once a frame ([Hits](#hits)). `subscribeToHealthLoss`: the health actors lose, to a hit or to anything else, as fire and poison ([Health loss](#health-loss)). The queue and filters are in [`HitDelivery.h`](HitDelivery.h), the matching of a loss to its hit in [`PendingHits.h`](PendingHits.h), plain std, unit tested. |
+| [`GameEvents.h`](GameEvents.h) | `watchGameEvents(kinds, callback)`: the game's own events of the kinds given, 26 of them, from a death to a menu opened, copied on the thread each comes on into plain values and handed to the mod on the game thread once a frame ([Game events](#game-events)). The kinds, what an event of each has, and the queue are in [`GameEventQueue.h`](GameEventQueue.h), plain std, unit tested. |
 | [`BodyParts.h`](BodyParts.h) | An actor's body parts, by the place a `Hit`'s `damageLimb` names: the record (`getBodyPart`), its name as VATS shows it (`getBodyPartName`), the limb it is of, on any race (`getLimb`), what it multiplies a hit's damage by (`getBodyPartDamageMult`), and the same part on the other side (`getOppositeBodyPart`) ([Hits](#hits)). |
 | [`DamageTypes.h`](DamageTypes.h) | What kind of damage a damage type is, `getDamageKind(type, weapon)`: energy, fire, cryo..., a mod's own type too ([Hits](#hits)). The kinds and their IDs are in [`DamageKinds.h`](DamageKinds.h), plain std, unit tested. |
 | [`SaveHolds.h`](SaveHolds.h) | `saveHolds()`: changes to what the game saves, as a global or a keyword on an actor, kept while the mod wants them and never left in a save ([Changes for a while](#changes-for-a-while)). Plain std, unit tested. |
@@ -805,6 +806,32 @@ game::subscribeToHealthLoss("MyMod.losses", game::HitFilter::All, [](const std::
 - **The attacker is the game's**: a spell's caster, a Molotov's thrower, none for the console.
 - The first subscription hooks `HandleHealthDamage` in the vtables of `Actor` and `PlayerCharacter`, chained onto another
   plugin's hook there, and never removed. With no subscriber it costs a loss one atomic load.
+
+## Game events
+
+What the game tells its own scripts of, in the order it does: activations, deaths, doors, cells attached and loaded, quest
+stages, scenes, AI packages, menus.
+
+```cpp
+#include "core/game/GameEvents.h"
+
+// game thread, from onGameLoaded on; another watch replaces it, stopWatchingGameEvents() ends it
+game::watchGameEvents({ game::GameEventKind::Death, game::GameEventKind::CellAttach }, [](const std::span<const game::GameEvent> events) {
+    for (const auto& event : events) {
+        if (event.kind == game::GameEventKind::Death && event.flag) {
+            onDeath(event.subject, event.object); // form IDs: who died, and their killer
+        }
+    }
+});
+```
+
+- **An event is plain values**: form IDs, 0 for none, a number, a flag. What each kind has in them is told at its name in
+  `GameEventKind`. The form may be gone by the time the callback runs, as an effect put off or a reference deleted is.
+- **One watch at a time**, for the DLL. A mod that wants the numbers of a hit subscribes to [Hits](#hits) instead.
+- **A kind's sink is registered the first time it is watched** and never removed, as the game may be inside it on a worker.
+  A kind not watched costs an event one atomic load.
+- **At most 2048 wait for a frame**; past it the newest are dropped, with a warning in the log. AI packages and effects
+  come many times a second in a full cell.
 
 ## Perk entry points
 

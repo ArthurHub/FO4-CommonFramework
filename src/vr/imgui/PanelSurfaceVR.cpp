@@ -163,6 +163,18 @@ namespace f4cf::imgui
     }
 
     /**
+     * Moves the panel in the world by a transform of the world itself, a turn about its origin and a move, for a mod that
+     * moves the player's view: the panel stays where it is from the player. One a hand holds follows that hand.
+     */
+    void PanelSurface::carry(const RE::NiTransform& move)
+    {
+        const auto place = vrui::uiManager().getWorldPlace(_panel);
+        if (place && !place->held) {
+            vrui::uiManager().setWorldPlace(_panel, common::MatrixUtils::localToWorldTransform(move, place->world));
+        }
+    }
+
+    /**
      * Gives the panel the look of the theme that is set, its size and scale, its place from where it was put in front of
      * the player, its curve, and how it is moved; and the keyboard Back as its close binding. The place is from where the
      * panel is now, also after a hand moved it. The canvas follows the size at its next frame, with as many pixels per

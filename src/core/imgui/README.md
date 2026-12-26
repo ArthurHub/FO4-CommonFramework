@@ -75,7 +75,8 @@ _surface.close();
   `fTilt`, `fCurve`, `fRecenterDistance`, `kMoveBinding`, `fMoveSmoothing`, `kRecenterBinding`, and on flat
   `fScreenWidth`, `fScreenHeight`, `fScreenX`, `fScreenY` and `fTextSize`. A mod's TOML lists only those it lets the
   player tune. Back is the mod's own key, in `backBinding`; the recenter binding is the mod's to check, as it sees fit,
-  and `recenter()` puts the panel in front of the player.
+  and `recenter()` puts the panel in front of the player. In VR, a mod that moves the player's view
+  takes the panel along with `carry(move)`, the transform of the world that move was.
 - **Walking away:** past `fRecenterDistance` the panel does what the mod's `PanelSettings::walkAway` says, once until the
   player is near it again: `Recenter` (the default) puts it in front of the player, `Minimize` calls
   `minimizePressed` and `Close` calls `exitPressed`, mid-frame as a press. The mod minimizes or closes as it does for

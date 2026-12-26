@@ -146,6 +146,9 @@ namespace f4cf::imgui
         void setPanelShown(bool shown);
         void setMinimizedShown(bool shown);
         void recenter();
+#ifdef ENABLE_FALLOUT_VR
+        void carry(const RE::NiTransform& move);
+#endif
         void applyLook(const PanelSettings& settings);
         [[nodiscard]] bool backPressed() const;
 

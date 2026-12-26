@@ -315,6 +315,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   load order's records too slow for a frame: its start copies on the game thread what only it may read, `get()` never
   waits and `wait()` does; `common::backgroundReadsFinished()` tells a view to ask again
   ([common README](../src/core/common/README.md#reading-in-the-background)).
+- **VR: a panel that goes with a view the mod moves**: `PanelSurface::carry(move)` moves the panel by a transform of the
+  world, so a mod that flies the player's view keeps it where it is from the player
+  ([imgui README](../src/core/imgui/README.md#a-mods-panel)).
 - **VR: the keyboard below a field's canvas**: a text field at the foot of its canvas has the keyboard open below the
   canvas, clear of it, where it opens over the canvas's bottom edge: `controls::TextOptions::keyboardBelow`, or
   `imgui::setItemKeyboardBelow()` after an `ImGui::InputText`; nothing on flat

@@ -31,6 +31,18 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   declaration. In a VR build `CameraStateData` has an array of two eyes and `ImageSpaceManager` that game's own effect
   numbers and members, and `IsGamepadConnected` is false while the gamepad is switched off. Taking the address of
   `Renderer::IncRef`, `Renderer::DecRef` or `UpdateAnimationGraphManager` needs the overload's type.
+  More `unk` members have names at the same offsets: 26 game events (`TESTriggerEnterEvent` has `triggerRef` and
+  `actionRef`, `TESActiveEffectApplyRemoveEvent` has `casterRef`, `targetRef`, `activeEffectUniqueID` and `applied`), the
+  cell's and references' extra data, shader materials and properties, the sky's parts, camera states, lights, casters,
+  input devices, `GameUIModel` and VR's `NiCamera` (`viewPositions`, `previousViewPositions`, `viewRotations`).
+  Members that were read at the wrong place moved: `MovieImpl`'s from `backgroundColor` to `focusRectContainerNode`,
+  `BGSSaveLoadManager`'s queued load on VR and `BGSChargenUtils::characterCustomizationTextureArraysHandles`; and
+  `ImageSpaceBaseData::DepthOfField` has `mode` before `vignetteRadius` and `vignetteStrength`, so a mod that set one of
+  the three by name now sets the one it names.
+  Havok's classes have the names and types of their members and virtual functions: a mod that overrides one of
+  `hknpModifier`'s callbacks takes their arguments, and one that calls or overrides an `Unk_` slot of a Havok class takes
+  the declared form. `hkpConstraintData` derives from `hkReferencedObject`, `hkbnpRagdollInterface::disabledBones` is an
+  `hkBitField`, read with `Get(bone)`, and `hknpConstraint::nextFreeLink` is `immediateId`.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

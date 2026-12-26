@@ -75,7 +75,7 @@ namespace f4cf::game
 
         GameEvent read(const RE::TESOpenCloseEvent& event)
         {
-            return { .kind = OpenClose, .subject = idOf(event.ref), .object = idOf(event.activeRef), .flag = event.unk10 };
+            return { .kind = OpenClose, .subject = idOf(event.ref), .object = idOf(event.activeRef), .flag = event.opened };
         }
 
         GameEvent read(const RE::TESLockChangedEvent& event)
@@ -92,17 +92,17 @@ namespace f4cf::game
 
         GameEvent read(const RE::TESTriggerEnterEvent& event)
         {
-            return { .kind = Trigger, .subject = idOf(event.unk00), .object = idOf(event.unk08), .flag = true };
+            return { .kind = Trigger, .subject = idOf(event.triggerRef), .object = idOf(event.actionRef), .flag = true };
         }
 
         GameEvent read(const RE::TESTriggerLeaveEvent& event)
         {
-            return { .kind = Trigger, .subject = idOf(event.unk00), .object = idOf(event.unk08) };
+            return { .kind = Trigger, .subject = idOf(event.triggerRef), .object = idOf(event.actionRef) };
         }
 
         GameEvent read(const RE::TESGrabReleaseEvent& event)
         {
-            return { .kind = Grab, .subject = idOf(event.ref), .flag = event.unk08 };
+            return { .kind = Grab, .subject = idOf(event.ref), .flag = event.grabbed };
         }
 
         GameEvent read(const RE::TESEquipEvent& event)
@@ -167,12 +167,12 @@ namespace f4cf::game
 
         GameEvent read(const RE::TESActiveEffectApplyRemoveEvent& event)
         {
-            return { .kind = Effect, .subject = idOf(event.unk08), .object = idOf(event.unk00), .number = event.unk10, .flag = event.unk12 };
+            return { .kind = Effect, .subject = idOf(event.targetRef), .object = idOf(event.casterRef), .number = event.activeEffectUniqueID, .flag = event.applied };
         }
 
         GameEvent read(const RE::TESSpellCastEvent& event)
         {
-            return { .kind = SpellCast, .subject = idOf(event.ref), .form = event.unk08 };
+            return { .kind = SpellCast, .subject = idOf(event.ref), .form = event.spellFormID };
         }
 
         GameEvent read(const RE::MenuOpenCloseEvent& event)

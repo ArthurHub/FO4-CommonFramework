@@ -296,6 +296,9 @@ panel->setContent([this] {
   presses, the ray, and whether ImGui uses the mouse (`io.WantCaptureMouse`).
   `UIImGuiPanel::isPointedAt()` is whether it's on that panel. It is updated when the ImGui frame is
   built, after the mod's frame: the content reads this frame's, `onFrameUpdate` the last one's.
+- **Is a hand the UI's:** `imgui::pointer().operatesUI(primaryHand)`, for a mod that reads the controllers itself:
+  true on any interactive canvas, the keyboard too, also for the hand that doesn't own the pointer, which `state()`
+  leaves out.
 - **Cost:** none for a canvas that isn't interactive. With no interactive canvas shown and no press
   held, nothing is read from the game.
 - **The same ray in the world:** `imgui::pointer().handRay(primaryHand)`, on a canvas or not, for what the hand points at

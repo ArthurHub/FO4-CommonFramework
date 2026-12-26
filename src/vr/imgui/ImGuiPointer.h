@@ -198,6 +198,16 @@ namespace f4cf::imgui
 
         std::optional<game::Ray> handRay(bool primaryHand) const;
 
+        /**
+         * Whether a hand operates the UI, and so is not the mod's to read for anything else: its ray is on an
+         * interactive canvas, or it holds a press that began on one. Also a hand that does not own the pointer,
+         * and one on the framework's keyboard, which state() does not tell. Updated when state() is.
+         */
+        bool operatesUI(const bool primaryHand) const
+        {
+            return (primaryHand ? _primaryHold : _offhandHold).latch.operates();
+        }
+
         // Internal: used by the layer while building a frame.
         void update(const std::vector<internal::PointerTarget>& targets);
         void setWanted(bool wanted);

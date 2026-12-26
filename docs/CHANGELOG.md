@@ -43,6 +43,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `hknpModifier`'s callbacks takes their arguments, and one that calls or overrides an `Unk_` slot of a Havok class takes
   the declared form. `hkpConstraintData` derives from `hkReferencedObject`, `hkbnpRagdollInterface::disabledBones` is an
   `hkBitField`, read with `Get(bone)`, and `hknpConstraint::nextFreeLink` is `immediateId`.
+  `hknpSimulation::Collide` and `Solve` and `BSGamepadDevice`'s `SetVibration` take their arguments, and
+  `hknpPhysicsSystemData` has `materials` and `constraintCinfos` as arrays, with no count beside them.
+  `hkbnpPhysicsInterface`, `hknpSpaceSplitter::links` and `BGSSaveLoadGame::referencesMap` have their types, so a cast of
+  them goes. `bhkPickData`'s `collisionLayer` is `layerMask`, the layers a pick may hit, `collectorStatus` is
+  `collectorType`, and `field_DE` is `wasSkipped`.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

@@ -20,6 +20,17 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   room in the array, not the bones in it. `BSPreCulledObjects::QEnabled` answers whether they are in use now, and
   `QWantEnabled` is the flag it was. `bhkWorld::EnableCollision` is static. 13 game events, `PackageLocation` and eight
   lighting materials have names for their `unk` members.
+  Functions that read a handle take it by reference: an override of `PopulateMenuObj`, `PopulateInventoryItemObj` or
+  `SetLastRiddenMount` takes `const ObjectRefHandle&`. `BGSPerkEntry::EvaluateConditions` has a third argument, the
+  caller's condition parameters. `BSAudioUtil::ClampFadeTimeSeconds` returns milliseconds, not seconds.
+  `hkbPhysicsInterface`'s virtuals call the slots they name, and its `IsCollisionEnabled` returns a `hkBool`.
+  `BSSkin::BoneData` has one array, `transforms`, for its bones, and `BSShadowLight` has `shadowMaps` and
+  `shadowCasters`. `BSGameSound`, `NiPointLight` (`flickerPhases`, which a mod that makes a light must set),
+  `CombatAimController`, `CombatTargetSelector`, `Precipitation`, `TESCustomPackageData` and `MovementControllerNPC` have
+  names for `unk` members. `VRShadowSystem` is `VRRenderSettings`: the old name still works, but not in a forward
+  declaration. In a VR build `CameraStateData` has an array of two eyes and `ImageSpaceManager` that game's own effect
+  numbers and members, and `IsGamepadConnected` is false while the gamepad is switched off. Taking the address of
+  `Renderer::IncRef`, `Renderer::DecRef` or `UpdateAnimationGraphManager` needs the overload's type.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

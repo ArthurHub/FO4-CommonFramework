@@ -410,13 +410,6 @@ namespace f4cf::game
      */
     std::vector<PerkEntryConditions> getPerkEntryConditions(const RE::BGSPerk& perk)
     {
-        struct ArgumentType
-        {
-            const char* name; // 00
-            std::uint8_t isItem; // 08
-        };
-
-        static_assert(sizeof(ArgumentType) == 0x10);
         std::vector<PerkEntryConditions> found;
         if (!findTable().empty()) {
             return found;
@@ -432,7 +425,7 @@ namespace f4cf::game
                 continue;
             }
             const auto& row = rows[index];
-            const auto types = static_cast<const ArgumentType*>(row.argumentTypes);
+            const auto* types = row.argumentTypes;
             // the engine asks no entry whose count is not the table's
             if (!types || point.numArgs != static_cast<std::uint8_t>(row.argumentCount)) {
                 continue;
@@ -443,7 +436,7 @@ namespace f4cf::game
                         .name = row.name ? std::string_view(row.name) : std::string_view(),
                         .argument = types[place].name ? std::string_view(types[place].name) : std::string_view(),
                         .place = place,
-                        .isItem = types[place].isItem != 0,
+                        .isItem = types[place].isForm,
                         .conditions = &point.conditions[place] });
                 }
             }

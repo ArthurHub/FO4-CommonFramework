@@ -44,7 +44,7 @@ names each one's runtime.
 | [`MapMarkers.h`](MapMarkers.h) | Every map marker of the load order with its name, its worldspace and whether it is discovered (`getMapMarkers`), and `revealMapMarker`, one shown on the map, for fast travel too ([Map markers](#map-markers)). |
 | [`Headings.h`](Headings.h) | A heading between the game's radians and degrees from 0 to under 360, to show or keep: `headingDegrees`, `headingRadians`. Plain std, unit tested. |
 | [`Settlements.h`](Settlements.h) | The settlement the player is in, by its workshop (`getSettlementWorkshop`), its name, happiness and build limit, what it has and what of it is damaged (`getSettlementObjects`), `repairSettlement`, and settlers and objects it counts as its own: `addSettler`, `addBuiltObject` ([Settlements](#settlements)). |
-| [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`), the timescale, the game's speed, as slow motion (`setGameSpeed`), and the game time a frame took (`getFrameGameTime`, `isGamePaused`) ([Time](#time)). |
+| [`GameTime.h`](GameTime.h) | The date and time read and set (`getGameTime`, `setGameTime`, `stepDaysPassed`), the timescale, the game's speed, as slow motion (`setGameSpeed`), and the game time a frame took (`getFrameGameTime`, `isGamePaused`) ([Time](#time)). |
 | [`GameCalendar.h`](GameCalendar.h) | The `GameTime` value, the days of a month in the game's calendar, and an hour as a clock: `clockText(13.5f)` is "13:30". Plain std, unit tested. |
 | [`Spells.h`](Spells.h) | Casting a spell of an actor on itself at once, as Papyrus `Spell.Cast` (`castSpellOnSelf`), the effects an actor is under (`getActiveEffects`), what tells apart those the game has not numbered (`getEffectPlace`), and whether a spell is its own or its record's (`hasOwnSpell`). |
 | [`Idles.h`](Idles.h) | An idle animation played on an actor near the player once its conditions hold (`playIdle`), left (`stopIdle`): the game keeps no record of which one it plays. |
@@ -616,7 +616,8 @@ if (auto time = game::getGameTime()) {
 
 - **`daysPassed` is what the game's timers count,** and the game works it out each frame: the whole days it counts itself,
   and the hour. So an hour set forward makes that time pass for them and one set back takes it away, a date set does
-  neither, and a `daysPassed` written, also to the `GameDaysPassed` global, is gone in the next frame.
+  neither, and a `daysPassed` written, also to the `GameDaysPassed` global, is gone in the next frame. Where the time set
+  is over a midnight, `stepDaysPassed(1)`, or `-1` back, moves the count with it.
 - **To freeze the time of day,** keep a `GameTime` and `setGameTime` it every frame: the timescale alone
   does not, as waiting, sleeping and fast travel move the time too.
 - **`setGameSpeed`** is slow motion, the whole game's, and not the clock's timescale. The game neither saves it nor resets it

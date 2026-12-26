@@ -10,6 +10,7 @@ namespace f4cf::game
 {
     std::optional<GameTime> getGameTime();
     bool setGameTime(const GameTime& time);
+    bool stepDaysPassed(int days);
 
     std::optional<float> getTimescale();
     bool setTimescale(float timescale);

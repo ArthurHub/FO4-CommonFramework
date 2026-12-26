@@ -247,7 +247,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `movePlayerTo(reference)`, and `getPlayerMoveBlock()` says why it cannot be done now, as from a chair, where the game
   would load without end; `moveToPlayer` brings an actor. `Places.h` has what a place is called, `getPlaceName(reference)`,
   and what is around the player, `findReferencesNear(origin, radius)`, over every loaded cell. `GameTime.h` reads and sets
-  the date and time, the timescale and the game's speed. `Weather.h` has the weather now, `setWeather`, `holdWeather`,
+  the date and time, the days passed, the timescale and the game's speed. `Weather.h` has the weather now, `setWeather`, `holdWeather`,
   called each frame to keep one, which no engine call does, and a weather's kind, as rain or fog
   ([game README](../src/core/game/README.md#the-world)).
 - **Actors**: `core/game/Placing.h` has `placeInWorld(object, position, heading)`, an NPC too, and `deleteReference`, which

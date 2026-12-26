@@ -72,6 +72,23 @@ namespace f4cf::game
     }
 
     /**
+     * Moves the days the game counts by whole days, as its clock passing midnight does, for a caller whose setGameTime()
+     * takes the time over a midnight: that one leaves the count. False while no game is loaded, or for more days back than
+     * have passed.
+     */
+    bool stepDaysPassed(const int days)
+    {
+        const auto calendar = loadedCalendar();
+        if (!calendar || static_cast<std::int64_t>(calendar->midnightsPassed) + days < 0) {
+            return false;
+        }
+        // the counts of Calendar::Update (VR 0xD67E10), which makes GameDaysPassed of rawDaysPassed and the hour each frame
+        calendar->midnightsPassed += days;
+        calendar->rawDaysPassed += static_cast<float>(days);
+        return true;
+    }
+
+    /**
      * How many times faster than real time the game's clock runs, 20 the game's own; none while no game is loaded.
      */
     std::optional<float> getTimescale()

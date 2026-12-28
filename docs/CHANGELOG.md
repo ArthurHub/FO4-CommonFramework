@@ -48,6 +48,25 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `hkbnpPhysicsInterface`, `hknpSpaceSplitter::links` and `BGSSaveLoadGame::referencesMap` have their types, so a cast of
   them goes. `bhkPickData`'s `collisionLayer` is `layerMask`, the layers a pick may hit, `collectorStatus` is
   `collectorType`, and `field_DE` is `wasSkipped`.
+  Some calls compile as before and do something else, so look at each use. The first two names of
+  `VirtualMachine::GetMethod` are the function, then the state. `Streamer::RequestAt` takes the size before the
+  offset, and `WaitForQuestStage` the stack ID third. `CheckLimbExplodeOrDismember` gives dismember before explode,
+  and `GetTextureDimensionsAndMips` the mip count before the array size. The last argument of
+  `ValidateSignatureAndFixupNones` is the size of its error buffer. `GetRadius()` on an `Actor` is the actor's own,
+  not the reference's. `NiBillboardNode::FaceMode` and Scaleform's `State::StateType` have the game's numbers: use the
+  names, not numbers.
+  `Workshop::FinishDestroyItem` takes a `NiPointer<TESObjectREFR>&`; a handle crashed it. `BSMemStorage` has `size`
+  where `file` was and is 0x38 bytes, `BSWaterShaderProperty` has `lightData`, and `CombatBlackboardMemberBase`,
+  `MagicItemTraversalFunctor`, `BSTaskletGroupData`, `AimModel::Component` and `MobIterOperator` are 0x10 bytes and
+  `SaveLoadMagicCasterVisitor` 0x18: a class of a mod that derives from one is built again with its members after
+  them. On VR `BSTLocklessQueue`'s counters are 0x40 bytes apart. `ApplyRenderTargets` is `SetCurrentViewportDefault`
+  and still works by the old name. `BSSystemUtility`'s two virtuals for a DLC being owned or installed are deprecated:
+  `GetAdditionalContentIsOwned` and `GetAdditionalContentIsInstalled` call the right slot on each version. Six hook
+  sites that never fired on 1.10.984 and later are at the place the game runs, with other registers live there, and
+  `CreateTextureRequestedCall` is 0 on them: test an address before patching it.
+  About a thousand more classes, the extra data, AI procedures, pathing, movement, Havok's and Scaleform's among them,
+  have names for `unk` members, and 175 `Unk_` virtual functions their names and arguments: a mod that overrides one
+  takes the declared form.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

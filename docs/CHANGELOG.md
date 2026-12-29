@@ -67,6 +67,50 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   About a thousand more classes, the extra data, AI procedures, pathing, movement, Havok's and Scaleform's among them,
   have names for `unk` members, and 175 `Unk_` virtual functions their names and arguments: a mod that overrides one
   takes the declared form.
+- **FO4-CommonLib: declarations that say what the game does, and a stop that names what is missing**: using a binding the
+  running game lacks (a call, `get()`, `*`, `->`, a write), or writing a hook at an address near 0, stops the plugin with one
+  message that names the binding's line and the game's version, in release builds too; `address()` is 0 there without a
+  message, so test it first. Every hook and patch site is in `RE::HookSites`, one declaration for every game.
+  New: the types of a shape cast, `GroupBatchState`, what the HUD's quick container and rollover models hold, the members of
+  `Movie` and of VR's `SceneRenderState`, and VR's own forms of a dozen functions (`...VR`).
+  `// VR: checked`, `tested` and `verified` say how far a binding is proven: many that said `tested` say `checked` now
+  without having changed, as nobody saw their effect.
+  **Upgrading,** what no longer compiles:
+  - These give no result now, as what they gave was left over in a register: `PowerArmor::SwitchToPowerArmor` (ask
+    `PowerArmor::ActorInPowerArmor`), `BSInputEnableManager::EnableUserEvent` and `EnableOtherEvent`,
+    `ExtraDataList::GetInteraction` (test the pointer it fills) and `SetBendableSplineInfo`, and
+    `BSGraphics::SaveD3D11TextureToFile` (look for the file).
+  - `ExtraDataList::GetModelSwap` gives a `TESModel*`, not a `BGSMaterialSwap*`.
+  - `BGSLocalizedStringDL::GetDescription` is gone, as it read past the object: call `TESDescription::GetDescription`.
+  - `Actor::ApplyAcceptedWeaponDraw` is `PlayerCharacter::YieldOrResistArrest`, and `PlayerCharacter::SetGeometryAlpha` is
+    `SetGeometryFade`: it sets a fade node's fade, not a material's alpha.
+  - `BSShaderUtil::GenerateWorldSpaceProjectionFromWorldSpaceVector` takes a direction and a `NiTransform`, not two points.
+  - VR: `BSShaderAccumulator::MakeSortedGroupBatch` and `GroupBatchQueue::QueueGroup` take a `GroupBatchState*`, made on the
+    stack from the camera and the accumulator, not a `SceneRenderState*`; `DrawWorld::DrawSunLight` takes a `SunLightState`,
+    the engine's own; and `SceneRenderState`'s `unk` members have names.
+  - A hook site from `VRHookSites` or `FlatHookSites` keeps its name, `address()` and `Verify()`. In place of its member
+    `site` use `address()`, and in place of `target` as a number `callee()`. `expected` is no constexpr span, and
+    holds 64 bytes at most. A site of a mod's own is made with the constructors of `HookSites::CallSite` and `PatchSite`, not
+    with `.name =` initializers.
+
+  **Upgrading,** what compiles as before and does something else, so look at each use:
+  - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
+    priority, and `TESObjectLAND::GetGrassParameters` a quadrant and a vertex, not a position. Only the names of the arguments were wrong.
+  - `NiCamera::WorldPtToScreenPt3` answers true for a point behind the camera too, as it always did: check the side first.
+  - VR's V.A.T.S. sets its playback up in mode 2, `kPlaybackVR`: `SetMode(kPlayback)` only stores the mode there.
+  - `emplace_vtable` for a class the game lacks stops the plugin, where it gave false.
+
+  **Corrected,** nothing to change:
+  - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
+    inventory overwrote memory. `GameScript::PlayIdleAction` has its arguments in that game's order.
+    `RenderTargetManager::CreateDepthStencilTarget` hands over a flag the game reads. The two version checks of Archive2 have
+    no site there, and their address is 0.
+  - On VR the 3D interface's two render functions, their setter and the companion map's were the ones beside them: a mod that
+    set one replaced another. The hook site `LoadingMenuPickGate` was one test too late.
+  - In a DLL for VR and flat at once `GetMember` of `StartMenuBase`, `PauseMenu`, `MainMenu`, `BSLightingShader`,
+    `BSDFLightShader` and `BSGraphics::State` gave flat's offsets on VR.
+  - `AddKeyword` of a typed keyword list looks up its own type, where it stored any but an attach point as no keyword, and
+    `TESDataHandler::GetCompiledFileCollection() const` gives the collection, not a pointer read out of it.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

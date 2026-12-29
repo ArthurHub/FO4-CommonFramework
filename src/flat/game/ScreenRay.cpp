@@ -28,15 +28,24 @@ namespace f4cf::game
 
     /**
      * Flat: where a point of the world is on the screen, beside it too; none for one behind the camera. Game thread only.
+     * WorldPtToScreenPt3 takes a point behind too, as if it were as far ahead, so its side is checked here.
      */
     std::optional<ScreenPixel> getScreenPixel(const RE::NiPoint3& position)
     {
         const auto camera = RE::Main::WorldRootCamera();
         const auto screen = render::screenSize();
+        if (!camera) {
+            return std::nullopt;
+        }
+        // how far ahead of the camera the point is: the matrix's fourth row
+        const auto& ahead = camera->GetWorldToCam()[3];
+        if (ahead[0] * position.x + ahead[1] * position.y + ahead[2] * position.z + ahead[3] <= 0.0f) {
+            return std::nullopt;
+        }
         float x = 0.0f;
         float y = 0.0f;
         float depth = 0.0f;
-        if (!camera || !camera->WorldPtToScreenPt3(position, x, y, depth)) {
+        if (!camera->WorldPtToScreenPt3(position, x, y, depth)) {
             return std::nullopt;
         }
         return ScreenPixel{ .x = x * static_cast<float>(screen.width), .y = (1.0f - y) * static_cast<float>(screen.height) };

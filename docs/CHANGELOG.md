@@ -123,6 +123,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `BSShadowDirectionalLight::ComputeCullingPlanesFromHull` takes `NiPoint3A`, as the game reads 16 bytes a point.
   - `BSScript::Stack` and `BSFaceGenUtils::FaceGenData` can't be copied, and `FaceGenData` takes no designated initializers: hold a
     `BSTSmartPointer` to one. `BSScript::MemoryPage` is defined in `BSScript/IMemoryPagePolicy.h`: take out a definition of your own.
+  - `BSTScrapSet` is the engine's tree on the scrap heap, not a hash table: it has `size`, `empty` and `contains`, no iterators,
+    `find` or `insert`, can't be copied and takes keys of 8 bytes. `PowerUtils::GatherPotentialConnectionsAroundRadiator` and
+    `PowerUtils::PowerGrid::GatherPowered` fill one, and wrote over the hash table. Make it, hand it over and ask it on one thread.
 
   **Upgrading,** what compiles as before and does something else, so look at each use:
   - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
@@ -147,6 +150,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `new` and `make_unique` of `hkGeometry`, `hknpAllHitsCollector`, `hknpClosestHitCollector` and seven constraint datas ask Havok's
     heap, which needs a thread with a `hkMemoryRouter`: no thread has one at plugin load. On the stack, as a member or through
     `Create` they are as before.
+  - The last argument of `PowerUtils::PowerGrid::GatherPowered` is `a_isOff`: true counts the reference as switched off.
+  - `ActorUtils::GetEquippedArmorDamageResistance` gives the rating of the worn armor over one limb and takes that limb's condition,
+    as `leftAttackCondition`. Asked for the damage resistance, as its name suggests, it always gives 0.
 
   **Corrected,** nothing to change:
   - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
@@ -168,6 +174,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
     `MESSAGEBOX_BUTTON` and `CombatController`. One that was made with `RE::malloc` to get round it still works. The last reference to a
     `BipedAnim` takes its parts off the 3D, as in the game.
   - `hkpRagdollConstraintData` runs the engine's constructor: one made with `new` or on the stack crashed at its first virtual call.
+  - Comments that say more: `LockpickingMenu::SendLockInfoToMenu` crashes when no lock is picked, and `Workshop::GetEditItemReach`
+    can be 1200 on FO4VR. `CanScrapPlacementRef`, `GetAvailableCount`, `UpdateWirelessConnection`, `HandleReferenceEvent` and
+    `MakeReferenceStatic` say what they do beside their name.
   - `ShadowSceneNode::AddQueuedLight` gives null, or the light the list already has for the same `NiLight`, where it gave nothing.
   - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
   - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's

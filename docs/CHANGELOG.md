@@ -118,6 +118,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `HelpMessageManager::messages` is a `BSTArray<Message>`, not a `BSTArray<void*>`: the messages themselves are in the array.
   - `BSCuller::sphereBounds` is `[128][4][4]`, not `[512][4]`: the bounds of four entries are kept together, their x, y, z and
     radii, so entry i is `sphereBounds[i / 4][...][i % 4]`. `[i][3]` gave another entry's value.
+  - `AIProcess::ForceWeaponDrawnSheathed` is `ResetWeaponRoundAndLight` and takes the biped slot as a third argument: it shows or
+    hides the round on the weapon and hides the light, and draws and sheathes nothing.
+  - `BSShadowDirectionalLight::ComputeCullingPlanesFromHull` takes `NiPoint3A`, as the game reads 16 bytes a point.
+  - `BSScript::Stack` and `BSFaceGenUtils::FaceGenData` can't be copied, and `FaceGenData` takes no designated initializers: hold a
+    `BSTSmartPointer` to one. `BSScript::MemoryPage` is defined in `BSScript/IMemoryPagePolicy.h`: take out a definition of your own.
 
   **Upgrading,** what compiles as before and does something else, so look at each use:
   - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
@@ -137,6 +142,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `UIUtils::GetEffectHPGain` gives a share of the player's health, not a health, `CombatController::ChangeStance` takes 0 as 1,
     and `TESObjectREFR::CleanUpNewSpecialRef` takes the reference off its location's list and doesn't register it again. Only
     the comments were wrong.
+  - `BSGraphics::Renderer::CopyTexture` takes the source first, then the target: the two had each other's name, so a call written
+    after the old names copies the wrong way. `ShadowSceneNode::RemoveObject`'s last argument is `a_queue`: true queues.
+  - `new` and `make_unique` of `hkGeometry`, `hknpAllHitsCollector`, `hknpClosestHitCollector` and seven constraint datas ask Havok's
+    heap, which needs a thread with a `hkMemoryRouter`: no thread has one at plugin load. On the stack, as a member or through
+    `Create` they are as before.
 
   **Corrected,** nothing to change:
   - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
@@ -152,8 +162,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `TESAudio::GetRadioPauseCount` counted another category's menus on 1.10.984 and later. 604 RTTI IDs of 1.11.x were missing.
   - `hkAabb16` is aligned to 16 bytes: a box on the stack could crash `ActivateBodiesInAabb16`.
   - `AddStateMachineTemplateToMap`'s two arguments had each other's names; their types and order stay.
-  - `BSScript::PropertyGroupInfo` is on the game's heap: a mod that let the last reference to one go freed the game's memory
-    with its own runtime.
+  - Some 35 classes the game makes on its heap are freed there: a mod that let the last reference to one go, or deleted one, gave the
+    game's memory to its own runtime, which damaged the heap. Among them are the script machine's `PropertyGroupInfo`, `Struct`,
+    `Stack`, timers and fragments, `VATSCommand`, `BipedAnim`, `FaceGenData`, `BSConnectPoint::Parent`, `EffectItem`,
+    `MESSAGEBOX_BUTTON` and `CombatController`. One that was made with `RE::malloc` to get round it still works. The last reference to a
+    `BipedAnim` takes its parts off the 3D, as in the game.
+  - `hkpRagdollConstraintData` runs the engine's constructor: one made with `new` or on the stack crashed at its first virtual call.
   - `ShadowSceneNode::AddQueuedLight` gives null, or the light the list already has for the same `NiLight`, where it gave nothing.
   - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
   - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's

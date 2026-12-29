@@ -92,6 +92,22 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
     `site` use `address()`, and in place of `target` as a number `callee()`. `expected` is no constexpr span, and
     holds 64 bytes at most. A site of a mod's own is made with the constructors of `HookSites::CallSite` and `PatchSite`, not
     with `.name =` initializers.
+  - `DetectionListener`'s functions take the `ActorKnowledge*` whose detection it is about. A mod's listener overrides
+    `std::int32_t DetectionUpdated(ActorKnowledge*)` and gives an `Actor::DETECTION_PRIORITY`, where 0 takes it off the list;
+    `Unk_03` and `Unk_04` are `DetectionListenerAdded(ActorKnowledge*)` and `DetectionListenerRemoved(ActorKnowledge*)`.
+  - `ArchiveRegistrationListener::GetArchivesLock` gives a `BSNonReentrantSpinLock&`: take it with `RE::BSAutoLock lock{ ... }`,
+    never twice on one thread. `BSAutoLock<BSSpinLock>` hung the game on 1.11.x.
+  - `Actor::RewardExperience` takes the weapon's form, a `TESObjectWEAP*`, not a reference.
+    `Renderer::UpdateStructuredBuffer` takes the new `StructuredBuffer*`, not a `Buffer*`.
+  - `Actor::GetClosestBone` and `TESDataHandler::SelectCell` write a point back, so they take it by reference: pass a variable.
+  - `BSLightingShaderProperty::LoadTextureSet` takes a path, a `const char*` the game doesn't read, not an index.
+    `VirtualMachine::ProcessUnneededObjectCleanup` gives a `bool`, and `EntryDBBaseUtil::DemandEntryAction` an `ErrorCode`, where
+    0 is the good answer: turn a test of it round.
+  - `TESAudio::GetLoadingMenuPauseCount` is `GetPlayerVoicePauseCount`: that is what it counts, and later versions have it too.
+  - VR: `GroupBatchQueue` is `RenderSubmissionThread`, the thread that draws the world. The old name still works, but not in a
+    forward declaration. `unk50` to `unkAC` are `queue`, `useJitter` and `running`. `Renderer`'s `unk01` to `unk04` are
+    `stereoAllowed`, `stereo`, `scoped` and `scopePass`, each a `bool`.
+  - `BSDistantTreeShader::unk118` is `currentTechniqueID` and `unk11C`.
 
   **Upgrading,** what compiles as before and does something else, so look at each use:
   - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
@@ -111,6 +127,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
     `BSDFLightShader` and `BSGraphics::State` gave flat's offsets on VR.
   - `AddKeyword` of a typed keyword list looks up its own type, where it stored any but an attach point as no keyword, and
     `TESDataHandler::GetCompiledFileCollection() const` gives the collection, not a pointer read out of it.
+  - `TESAudio::GetRadioPauseCount` counted another category's menus on 1.10.984 and later. 604 RTTI IDs of 1.11.x were missing.
+  - `hkAabb16` is aligned to 16 bytes: a box on the stack could crash `ActivateBodiesInAabb16`.
+  - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
+  - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's
+    `RenderSubmissionThread` has the game's functions that queue work for it, and `BSShaderManager::SetLoadedRange` hands that game what it takes.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

@@ -115,6 +115,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - The `unk` byte blocks of 13 classes are split around a lock (`Archive::unk1F0`, `BSSmallBlockAllocator::unk08`,
     `BSWin32TaskletManager::unk20` and ten more): an index past the new end of a block goes to the member behind it.
   - `DrawWorld::ClearDrawnMarks` is `ClearSunShadowFocusTargets`: it takes back the shadow maps `SetSunShadowFocusTarget` gave out.
+  - `HelpMessageManager::messages` is a `BSTArray<Message>`, not a `BSTArray<void*>`: the messages themselves are in the array.
+  - `BSCuller::sphereBounds` is `[128][4][4]`, not `[512][4]`: the bounds of four entries are kept together, their x, y, z and
+    radii, so entry i is `sphereBounds[i / 4][...][i % 4]`. `[i][3]` gave another entry's value.
 
   **Upgrading,** what compiles as before and does something else, so look at each use:
   - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
@@ -131,6 +134,9 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `AttackBlockHandler::HandlePowerAttacks` crashes without a press before it.
   - `DrawWorld::SetSunShadowFocusTarget`'s `a_focus` only chooses which limit counts, and never takes a map back.
     `TESForm::ClearDataAllComponents` leaves the name, the value and the weight. Only the comments were wrong.
+  - `UIUtils::GetEffectHPGain` gives a share of the player's health, not a health, `CombatController::ChangeStance` takes 0 as 1,
+    and `TESObjectREFR::CleanUpNewSpecialRef` takes the reference off its location's list and doesn't register it again. Only
+    the comments were wrong.
 
   **Corrected,** nothing to change:
   - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
@@ -148,6 +154,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `AddStateMachineTemplateToMap`'s two arguments had each other's names; their types and order stay.
   - `BSScript::PropertyGroupInfo` is on the game's heap: a mod that let the last reference to one go freed the game's memory
     with its own runtime.
+  - `ShadowSceneNode::AddQueuedLight` gives null, or the light the list already has for the same `NiLight`, where it gave nothing.
   - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
   - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's
     `RenderSubmissionThread` has the game's functions that queue work for it, and `BSShaderManager::SetLoadedRange` hands that game what it takes.

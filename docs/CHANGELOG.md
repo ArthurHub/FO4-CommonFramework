@@ -108,6 +108,12 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
     forward declaration. `unk50` to `unkAC` are `queue`, `useJitter` and `running`. `Renderer`'s `unk01` to `unk04` are
     `stereoAllowed`, `stereo`, `scoped` and `scopePass`, each a `bool`.
   - `BSDistantTreeShader::unk118` is `currentTechniqueID` and `unk11C`.
+  - `TESWaterSystem::lock` is a `BSSpinLock`: `lock()`, `try_lock()` and `unlock()` in place of the read and write calls,
+    which didn't keep the game's threads out.
+  - A mod's own `DBTraits` for `BSResource::EntryDB` needs `kMaxRequests` and `kReleaseBuckets`; `BSModelDB` and `BSTextureDB`
+    have theirs. `BSResource::Streamer`'s `pad10000` is `queue`, and its other `pad` members are gone.
+  - The `unk` byte blocks of 13 classes are split around a lock (`Archive::unk1F0`, `BSSmallBlockAllocator::unk08`,
+    `BSWin32TaskletManager::unk20` and ten more): an index past the new end of a block goes to the member behind it.
 
   **Upgrading,** what compiles as before and does something else, so look at each use:
   - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
@@ -115,6 +121,13 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `NiCamera::WorldPtToScreenPt3` answers true for a point behind the camera too, as it always did: check the side first.
   - VR's V.A.T.S. sets its playback up in mode 2, `kPlaybackVR`: `SetMode(kPlayback)` only stores the mode there.
   - `emplace_vtable` for a class the game lacks stops the plugin, where it gave false.
+  - The texture database, `BSResource::EntryDB<BSTextureDB::DBTraits>`, has 1024 requests and 64 release queues, not 4096
+    and 512: `releaseQueue` and `streamer`'s members from `queue` on are where the game has them, where a mod read and wrote
+    past the object.
+  - `PlayerCamera::StopAutoVanityMode` does nothing on VR while the headset runs, and `bhkWorld::UpdatePosition` only marks
+    the bodies: the next `Update` of each one's node moves it. `GridCellArray::AttachToWorld` takes a place in the array, not
+    a cell's coordinates. Only the comments were wrong.
+  - `AttackBlockHandler::HandlePowerAttacks` crashes without a press before it.
 
   **Corrected,** nothing to change:
   - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
@@ -129,6 +142,7 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
     `TESDataHandler::GetCompiledFileCollection() const` gives the collection, not a pointer read out of it.
   - `TESAudio::GetRadioPauseCount` counted another category's menus on 1.10.984 and later. 604 RTTI IDs of 1.11.x were missing.
   - `hkAabb16` is aligned to 16 bytes: a box on the stack could crash `ActivateBodiesInAabb16`.
+  - `AddStateMachineTemplateToMap`'s two arguments had each other's names; their types and order stay.
   - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
   - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's
     `RenderSubmissionThread` has the game's functions that queue work for it, and `BSShaderManager::SetLoadedRange` hands that game what it takes.

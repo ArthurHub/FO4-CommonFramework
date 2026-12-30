@@ -176,7 +176,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - `hkpRagdollConstraintData` runs the engine's constructor: one made with `new` or on the stack crashed at its first virtual call.
   - Comments that say more: `LockpickingMenu::SendLockInfoToMenu` crashes when no lock is picked, and `Workshop::GetEditItemReach`
     can be 1200 on FO4VR. `CanScrapPlacementRef`, `GetAvailableCount`, `UpdateWirelessConnection`, `HandleReferenceEvent` and
-    `MakeReferenceStatic` say what they do beside their name.
+    `MakeReferenceStatic` say what they do beside their name. `BSResource::SDirectory2::Retrieve` with an `AsyncStream` crashes for a file
+    of an archive the game keeps in memory (the INI's `SResourceArchiveMemoryCacheList`): use the `Stream` overload for those.
+    `Actor::GetHeight` keeps its first answer for an actor near the player: a later change of its scale doesn't show.
+    `BGSInventoryItem::IsQuestObject` takes the index of one stack, `std::uint32_t` now: -1 always gave false, not whether any stack is.
   - `ShadowSceneNode::AddQueuedLight` gives null, or the light the list already has for the same `NiLight`, where it gave nothing.
   - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
   - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's

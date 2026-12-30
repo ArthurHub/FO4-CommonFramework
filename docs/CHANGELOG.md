@@ -191,6 +191,10 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **An action's second button disabled alone**: with `ActionAmount::secondDisabled`, a `labelledAction`'s second button
   is dimmed and pressed by nothing while its label, main button and slot stay enabled, as Stop beside Start on a quest
   that does not run ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **Text rows of one label**: `controls::labelledText` uses the row's `Labelled::key`, so two rows with the same label
+  and a key each are edited apart. Before, the text typed in one was written to the other.
+- **The 0.8 upgrade script**: `tools/upgrade_to_0_8.py` points an include of `CallSiteHook.h` to `core/common/`, where
+  the header is.
 
 ## 0.8.0 — 2026-12-10
 

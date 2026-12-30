@@ -468,7 +468,9 @@ namespace f4cf::imgui::controls
      */
     bool labelledText(const std::string_view label, std::string& text, const TextOptions& options, const Labelled& row)
     {
-        ImGui::PushID(label.data(), label.data() + label.size());
+        // the row's own key, as LabelledRow takes it, so rows of one label and a key each are edited apart
+        const auto key = row.key.empty() ? label : row.key;
+        ImGui::PushID(key.data(), key.data() + key.size());
         const auto id = ImGui::GetID("text");
         ImGui::PopID();
         // while it is edited the field is drawn by its edit, and a press on the row is the field's

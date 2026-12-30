@@ -124,7 +124,7 @@ HEADERS = {
     "perf/Perf.h": "core/perf/Perf.h",
     "perf/Report.h": "core/perf/Report.h",
     "perf/Tracy.h": "core/perf/Tracy.h",
-    "render/CallSiteHook.h": "vr/render/CallSiteHook.h",
+    "render/CallSiteHook.h": "core/common/CallSiteHook.h",
     "render/Color.h": "core/render/Color.h",
     "render/DdsHeader.h": "core/render/DdsHeader.h",
     "render/DrawCallbacks.h": "core/render/DrawCallbacks.h",

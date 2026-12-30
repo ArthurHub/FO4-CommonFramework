@@ -291,6 +291,28 @@ TEST_CASE("Controls labelled: a text's press starts its edit, and the text is wr
     CHECK(changes == 1);
 }
 
+TEST_CASE("Controls labelled: two texts of one label and a key each are edited apart")
+{
+    TestContext context;
+    std::string first = "one";
+    std::string second = "two";
+    const auto rows = [&] {
+        labelledText("Name", first, {}, { .key = "first" });
+        labelledText("Name", second, {}, { .key = "second" });
+    };
+    context.frame(rows);
+    context.press(rows, onLabel("second"));
+    context.frame(rows);
+    ImGui::GetIO().AddInputCharactersUTF8(" typed");
+    context.frame(rows);
+    for (const bool down : { true, false }) {
+        ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter, down);
+        context.frame(rows);
+    }
+    CHECK(first == "one");
+    CHECK(second == "two typed");
+}
+
 TEST_CASE("Controls labelled: a press on a slider's value types one, rounded to its decimals, and none with a format")
 {
     const auto typed = [](const SliderText& text, const char* number = "3.14") {

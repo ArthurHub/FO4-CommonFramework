@@ -9,181 +9,24 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
-- **FO4-CommonLib with libxse's port and the engine calls of the reverse engineering rounds**: some thousand more engine
-  functions, classes, events and hook sites, each with its IDs for VR and flat 1.10.163, 1.10.984 and 1.11.x, and many
-  layouts, virtual slots and IDs put right: `game::isMovementSafe` and `startCombat`'s `TaskQueue` have their addresses on
-  1.10.984 and later. **Upgrading:** players need VR Address Library 1.14.0 or newer, which the game says at its start:
-  put it in the mod's requirements. Members and virtual slots named `Unk_` got their names, so a mod that used the old
-  ones takes the new. `CombatUtilities::CalculateProjectileLOS` with a `bhkPickData` returns the 3D it hit, not
-  a `bool`: compare it with null. `isMovementSafe` casts a plain ray now, where a wide first projectile crashed the game.
-  `BSSkin::Instance` has its bones and transforms as arrays, `bones` and `worldTransforms`: the old `bonesCount` was the
-  room in the array, not the bones in it. `BSPreCulledObjects::QEnabled` answers whether they are in use now, and
-  `QWantEnabled` is the flag it was. `bhkWorld::EnableCollision` is static. 13 game events, `PackageLocation` and eight
-  lighting materials have names for their `unk` members.
-  Functions that read a handle take it by reference: an override of `PopulateMenuObj`, `PopulateInventoryItemObj` or
-  `SetLastRiddenMount` takes `const ObjectRefHandle&`. `BGSPerkEntry::EvaluateConditions` has a third argument, the
-  caller's condition parameters. `BSAudioUtil::ClampFadeTimeSeconds` returns milliseconds, not seconds.
-  `hkbPhysicsInterface`'s virtuals call the slots they name, and its `IsCollisionEnabled` returns a `hkBool`.
-  `BSSkin::BoneData` has one array, `transforms`, for its bones, and `BSShadowLight` has `shadowMaps` and
-  `shadowCasters`. `BSGameSound`, `NiPointLight` (`flickerPhases`, which a mod that makes a light must set),
-  `CombatAimController`, `CombatTargetSelector`, `Precipitation`, `TESCustomPackageData` and `MovementControllerNPC` have
-  names for `unk` members. `VRShadowSystem` is `VRRenderSettings`: the old name still works, but not in a forward
-  declaration. In a VR build `CameraStateData` has an array of two eyes and `ImageSpaceManager` that game's own effect
-  numbers and members, and `IsGamepadConnected` is false while the gamepad is switched off. Taking the address of
-  `Renderer::IncRef`, `Renderer::DecRef` or `UpdateAnimationGraphManager` needs the overload's type.
-  More `unk` members have names at the same offsets: 26 game events (`TESTriggerEnterEvent` has `triggerRef` and
-  `actionRef`, `TESActiveEffectApplyRemoveEvent` has `casterRef`, `targetRef`, `activeEffectUniqueID` and `applied`), the
-  cell's and references' extra data, shader materials and properties, the sky's parts, camera states, lights, casters,
-  input devices, `GameUIModel` and VR's `NiCamera` (`viewPositions`, `previousViewPositions`, `viewRotations`).
-  Members that were read at the wrong place moved: `MovieImpl`'s from `backgroundColor` to `focusRectContainerNode`,
-  `BGSSaveLoadManager`'s queued load on VR and `BGSChargenUtils::characterCustomizationTextureArraysHandles`; and
-  `ImageSpaceBaseData::DepthOfField` has `mode` before `vignetteRadius` and `vignetteStrength`, so a mod that set one of
-  the three by name now sets the one it names.
-  Havok's classes have the names and types of their members and virtual functions: a mod that overrides one of
-  `hknpModifier`'s callbacks takes their arguments, and one that calls or overrides an `Unk_` slot of a Havok class takes
-  the declared form. `hkpConstraintData` derives from `hkReferencedObject`, `hkbnpRagdollInterface::disabledBones` is an
-  `hkBitField`, read with `Get(bone)`, and `hknpConstraint::nextFreeLink` is `immediateId`.
-  `hknpSimulation::Collide` and `Solve` and `BSGamepadDevice`'s `SetVibration` take their arguments, and
-  `hknpPhysicsSystemData` has `materials` and `constraintCinfos` as arrays, with no count beside them.
-  `hkbnpPhysicsInterface`, `hknpSpaceSplitter::links` and `BGSSaveLoadGame::referencesMap` have their types, so a cast of
-  them goes. `bhkPickData`'s `collisionLayer` is `layerMask`, the layers a pick may hit, `collectorStatus` is
-  `collectorType`, and `field_DE` is `wasSkipped`.
-  Some calls compile as before and do something else, so look at each use. The first two names of
-  `VirtualMachine::GetMethod` are the function, then the state. `Streamer::RequestAt` takes the size before the
-  offset, and `WaitForQuestStage` the stack ID third. `CheckLimbExplodeOrDismember` gives dismember before explode,
-  and `GetTextureDimensionsAndMips` the mip count before the array size. The last argument of
-  `ValidateSignatureAndFixupNones` is the size of its error buffer. `GetRadius()` on an `Actor` is the actor's own,
-  not the reference's. `NiBillboardNode::FaceMode` and Scaleform's `State::StateType` have the game's numbers: use the
-  names, not numbers.
-  `Workshop::FinishDestroyItem` takes a `NiPointer<TESObjectREFR>&`; a handle crashed it. `BSMemStorage` has `size`
-  where `file` was and is 0x38 bytes, `BSWaterShaderProperty` has `lightData`, and `CombatBlackboardMemberBase`,
-  `MagicItemTraversalFunctor`, `BSTaskletGroupData`, `AimModel::Component` and `MobIterOperator` are 0x10 bytes and
-  `SaveLoadMagicCasterVisitor` 0x18: a class of a mod that derives from one is built again with its members after
-  them. On VR `BSTLocklessQueue`'s counters are 0x40 bytes apart. `ApplyRenderTargets` is `SetCurrentViewportDefault`
-  and still works by the old name. `BSSystemUtility`'s two virtuals for a DLC being owned or installed are deprecated:
-  `GetAdditionalContentIsOwned` and `GetAdditionalContentIsInstalled` call the right slot on each version. Six hook
-  sites that never fired on 1.10.984 and later are at the place the game runs, with other registers live there, and
-  `CreateTextureRequestedCall` is 0 on them: test an address before patching it.
-  About a thousand more classes, the extra data, AI procedures, pathing, movement, Havok's and Scaleform's among them,
-  have names for `unk` members, and 175 `Unk_` virtual functions their names and arguments: a mod that overrides one
-  takes the declared form.
-- **FO4-CommonLib: declarations that say what the game does, and a stop that names what is missing**: using a binding the
-  running game lacks (a call, `get()`, `*`, `->`, a write), or writing a hook at an address near 0, stops the plugin with one
-  message that names the binding's line and the game's version, in release builds too; `address()` is 0 there without a
-  message, so test it first. Every hook and patch site is in `RE::HookSites`, one declaration for every game.
-  New: the types of a shape cast, `GroupBatchState`, what the HUD's quick container and rollover models hold, the members of
-  `Movie` and of VR's `SceneRenderState`, and VR's own forms of a dozen functions (`...VR`).
-  `// VR: checked`, `tested` and `verified` say how far a binding is proven: many that said `tested` say `checked` now
-  without having changed, as nobody saw their effect.
-  **Upgrading,** what no longer compiles:
-  - These give no result now, as what they gave was left over in a register: `PowerArmor::SwitchToPowerArmor` (ask
-    `PowerArmor::ActorInPowerArmor`), `BSInputEnableManager::EnableUserEvent` and `EnableOtherEvent`,
-    `ExtraDataList::GetInteraction` (test the pointer it fills) and `SetBendableSplineInfo`, and
-    `BSGraphics::SaveD3D11TextureToFile` (look for the file).
-  - `ExtraDataList::GetModelSwap` gives a `TESModel*`, not a `BGSMaterialSwap*`.
-  - `BGSLocalizedStringDL::GetDescription` is gone, as it read past the object: call `TESDescription::GetDescription`.
-  - `Actor::ApplyAcceptedWeaponDraw` is `PlayerCharacter::YieldOrResistArrest`, and `PlayerCharacter::SetGeometryAlpha` is
-    `SetGeometryFade`: it sets a fade node's fade, not a material's alpha.
-  - `BSShaderUtil::GenerateWorldSpaceProjectionFromWorldSpaceVector` takes a direction and a `NiTransform`, not two points.
-  - VR: `BSShaderAccumulator::MakeSortedGroupBatch` and `GroupBatchQueue::QueueGroup` take a `GroupBatchState*`, made on the
-    stack from the camera and the accumulator, not a `SceneRenderState*`; `DrawWorld::DrawSunLight` takes a `SunLightState`,
-    the engine's own; and `SceneRenderState`'s `unk` members have names.
-  - A hook site from `VRHookSites` or `FlatHookSites` keeps its name, `address()` and `Verify()`. In place of its member
-    `site` use `address()`, and in place of `target` as a number `callee()`. `expected` is no constexpr span, and
-    holds 64 bytes at most. A site of a mod's own is made with the constructors of `HookSites::CallSite` and `PatchSite`, not
-    with `.name =` initializers.
-  - `DetectionListener`'s functions take the `ActorKnowledge*` whose detection it is about. A mod's listener overrides
-    `std::int32_t DetectionUpdated(ActorKnowledge*)` and gives an `Actor::DETECTION_PRIORITY`, where 0 takes it off the list;
-    `Unk_03` and `Unk_04` are `DetectionListenerAdded(ActorKnowledge*)` and `DetectionListenerRemoved(ActorKnowledge*)`.
-  - `ArchiveRegistrationListener::GetArchivesLock` gives a `BSNonReentrantSpinLock&`: take it with `RE::BSAutoLock lock{ ... }`,
-    never twice on one thread. `BSAutoLock<BSSpinLock>` hung the game on 1.11.x.
-  - `Actor::RewardExperience` takes the weapon's form, a `TESObjectWEAP*`, not a reference.
-    `Renderer::UpdateStructuredBuffer` takes the new `StructuredBuffer*`, not a `Buffer*`.
-  - `Actor::GetClosestBone` and `TESDataHandler::SelectCell` write a point back, so they take it by reference: pass a variable.
-  - `BSLightingShaderProperty::LoadTextureSet` takes a path, a `const char*` the game doesn't read, not an index.
-    `VirtualMachine::ProcessUnneededObjectCleanup` gives a `bool`, and `EntryDBBaseUtil::DemandEntryAction` an `ErrorCode`, where
-    0 is the good answer: turn a test of it round.
-  - `TESAudio::GetLoadingMenuPauseCount` is `GetPlayerVoicePauseCount`: that is what it counts, and later versions have it too.
-  - VR: `GroupBatchQueue` is `RenderSubmissionThread`, the thread that draws the world. The old name still works, but not in a
-    forward declaration. `unk50` to `unkAC` are `queue`, `useJitter` and `running`. `Renderer`'s `unk01` to `unk04` are
-    `stereoAllowed`, `stereo`, `scoped` and `scopePass`, each a `bool`.
-  - `BSDistantTreeShader::unk118` is `currentTechniqueID` and `unk11C`.
-  - `TESWaterSystem::lock` is a `BSSpinLock`: `lock()`, `try_lock()` and `unlock()` in place of the read and write calls,
-    which didn't keep the game's threads out.
-  - A mod's own `DBTraits` for `BSResource::EntryDB` needs `kMaxRequests` and `kReleaseBuckets`; `BSModelDB` and `BSTextureDB`
-    have theirs. `BSResource::Streamer`'s `pad10000` is `queue`, and its other `pad` members are gone.
-  - The `unk` byte blocks of 13 classes are split around a lock (`Archive::unk1F0`, `BSSmallBlockAllocator::unk08`,
-    `BSWin32TaskletManager::unk20` and ten more): an index past the new end of a block goes to the member behind it.
-  - `DrawWorld::ClearDrawnMarks` is `ClearSunShadowFocusTargets`: it takes back the shadow maps `SetSunShadowFocusTarget` gave out.
-  - `HelpMessageManager::messages` is a `BSTArray<Message>`, not a `BSTArray<void*>`: the messages themselves are in the array.
-  - `BSCuller::sphereBounds` is `[128][4][4]`, not `[512][4]`: the bounds of four entries are kept together, their x, y, z and
-    radii, so entry i is `sphereBounds[i / 4][...][i % 4]`. `[i][3]` gave another entry's value.
-  - `AIProcess::ForceWeaponDrawnSheathed` is `ResetWeaponRoundAndLight` and takes the biped slot as a third argument: it shows or
-    hides the round on the weapon and hides the light, and draws and sheathes nothing.
-  - `BSShadowDirectionalLight::ComputeCullingPlanesFromHull` takes `NiPoint3A`, as the game reads 16 bytes a point.
-  - `BSScript::Stack` and `BSFaceGenUtils::FaceGenData` can't be copied, and `FaceGenData` takes no designated initializers: hold a
-    `BSTSmartPointer` to one. `BSScript::MemoryPage` is defined in `BSScript/IMemoryPagePolicy.h`: take out a definition of your own.
-  - `BSTScrapSet` is the engine's tree on the scrap heap, not a hash table: it has `size`, `empty` and `contains`, no iterators,
-    `find` or `insert`, can't be copied and takes keys of 8 bytes. `PowerUtils::GatherPotentialConnectionsAroundRadiator` and
-    `PowerUtils::PowerGrid::GatherPowered` fill one, and wrote over the hash table. Make it, hand it over and ask it on one thread.
-
-  **Upgrading,** what compiles as before and does something else, so look at each use:
-  - `Actor::ShouldAttackKillActor` takes the victim, not the attacker. `TESModel::QueueAddons` takes a load level, not a
-    priority, and `TESObjectLAND::GetGrassParameters` a quadrant and a vertex, not a position. Only the names of the arguments were wrong.
-  - `NiCamera::WorldPtToScreenPt3` answers true for a point behind the camera too, as it always did: check the side first.
-  - VR's V.A.T.S. sets its playback up in mode 2, `kPlaybackVR`: `SetMode(kPlayback)` only stores the mode there.
-  - `emplace_vtable` for a class the game lacks stops the plugin, where it gave false.
-  - The texture database, `BSResource::EntryDB<BSTextureDB::DBTraits>`, has 1024 requests and 64 release queues, not 4096
-    and 512: `releaseQueue` and `streamer`'s members from `queue` on are where the game has them, where a mod read and wrote
-    past the object.
-  - `PlayerCamera::StopAutoVanityMode` does nothing on VR while the headset runs, and `bhkWorld::UpdatePosition` only marks
-    the bodies: the next `Update` of each one's node moves it. `GridCellArray::AttachToWorld` takes a place in the array, not
-    a cell's coordinates. Only the comments were wrong.
-  - `AttackBlockHandler::HandlePowerAttacks` crashes without a press before it.
-  - `DrawWorld::SetSunShadowFocusTarget`'s `a_focus` only chooses which limit counts, and never takes a map back.
-    `TESForm::ClearDataAllComponents` leaves the name, the value and the weight. Only the comments were wrong.
-  - `UIUtils::GetEffectHPGain` gives a share of the player's health, not a health, `CombatController::ChangeStance` takes 0 as 1,
-    and `TESObjectREFR::CleanUpNewSpecialRef` takes the reference off its location's list and doesn't register it again. Only
-    the comments were wrong.
-  - `BSGraphics::Renderer::CopyTexture` takes the source first, then the target: the two had each other's name, so a call written
-    after the old names copies the wrong way. `ShadowSceneNode::RemoveObject`'s last argument is `a_queue`: true queues.
-  - `new` and `make_unique` of `hkGeometry`, `hknpAllHitsCollector`, `hknpClosestHitCollector` and seven constraint datas ask Havok's
-    heap, which needs a thread with a `hkMemoryRouter`: no thread has one at plugin load. On the stack, as a member or through
-    `Create` they are as before.
-  - The last argument of `PowerUtils::PowerGrid::GatherPowered` is `a_isOff`: true counts the reference as switched off.
-  - `ActorUtils::GetEquippedArmorDamageResistance` gives the rating of the worn armor over one limb and takes that limb's condition,
-    as `leftAttackCondition`. Asked for the damage resistance, as its name suggests, it always gives 0.
-
-  **Corrected,** nothing to change:
-  - On 1.10.984 and later `GameScript::BindCObject` was the function beside it, so a native that gave a script an item of an
-    inventory overwrote memory. `GameScript::PlayIdleAction` has its arguments in that game's order.
-    `RenderTargetManager::CreateDepthStencilTarget` hands over a flag the game reads. The two version checks of Archive2 have
-    no site there, and their address is 0.
-  - On VR the 3D interface's two render functions, their setter and the companion map's were the ones beside them: a mod that
-    set one replaced another. The hook site `LoadingMenuPickGate` was one test too late.
-  - In a DLL for VR and flat at once `GetMember` of `StartMenuBase`, `PauseMenu`, `MainMenu`, `BSLightingShader`,
-    `BSDFLightShader` and `BSGraphics::State` gave flat's offsets on VR.
-  - `AddKeyword` of a typed keyword list looks up its own type, where it stored any but an attach point as no keyword, and
-    `TESDataHandler::GetCompiledFileCollection() const` gives the collection, not a pointer read out of it.
-  - `TESAudio::GetRadioPauseCount` counted another category's menus on 1.10.984 and later. 604 RTTI IDs of 1.11.x were missing.
-  - `hkAabb16` is aligned to 16 bytes: a box on the stack could crash `ActivateBodiesInAabb16`.
-  - `AddStateMachineTemplateToMap`'s two arguments had each other's names; their types and order stay.
-  - Some 35 classes the game makes on its heap are freed there: a mod that let the last reference to one go, or deleted one, gave the
-    game's memory to its own runtime, which damaged the heap. Among them are the script machine's `PropertyGroupInfo`, `Struct`,
-    `Stack`, timers and fragments, `VATSCommand`, `BipedAnim`, `FaceGenData`, `BSConnectPoint::Parent`, `EffectItem`,
-    `MESSAGEBOX_BUTTON` and `CombatController`. One that was made with `RE::malloc` to get round it still works. The last reference to a
-    `BipedAnim` takes its parts off the 3D, as in the game.
-  - `hkpRagdollConstraintData` runs the engine's constructor: one made with `new` or on the stack crashed at its first virtual call.
-  - Comments that say more: `LockpickingMenu::SendLockInfoToMenu` crashes when no lock is picked, and `Workshop::GetEditItemReach`
-    can be 1200 on FO4VR. `CanScrapPlacementRef`, `GetAvailableCount`, `UpdateWirelessConnection`, `HandleReferenceEvent` and
-    `MakeReferenceStatic` say what they do beside their name. `BSResource::SDirectory2::Retrieve` with an `AsyncStream` crashes for a file
-    of an archive the game keeps in memory (the INI's `SResourceArchiveMemoryCacheList`): use the `Stream` overload for those.
-    `Actor::GetHeight` keeps its first answer for an actor near the player: a later change of its scale doesn't show.
-    `BGSInventoryItem::IsQuestObject` takes the index of one stack, `std::uint32_t` now: -1 always gave false, not whether any stack is.
-  - `ShadowSceneNode::AddQueuedLight` gives null, or the light the list already has for the same `NiLight`, where it gave nothing.
-  - `TESCondition::CheckValue` hands over all of its value, and `bhkNPCollisionObject::ApplyAngularImpulse` gives a `bool`.
-  - Eight more shader classes have `GetMember`: from 1.10.984 on their own members lie further on. VR's
-    `RenderSubmissionThread` has the game's functions that queue work for it, and `BSShaderManager::SetLoadedRange` hands that game what it takes.
+- **FO4-CommonLib is 3.0.0**: some thousand more engine functions, classes, events and hook sites, each with its IDs for VR
+  and flat 1.10.163, 1.10.984 and 1.11.x, and many layouts, virtual slots and IDs put right. Using an address the running
+  game lacks stops the plugin with one message that names it. `game::isMovementSafe` and the
+  `TaskQueue` method of `game::startCombat` have their addresses on 1.10.984 and later. `isMovementSafe` casts a plain ray
+  now, where a wide first projectile crashed the game.
+  **Upgrading:** players need VR Address Library 1.14.0 or newer, which the game says at its start: put it in the mod's
+  requirements. The library's own [changelog](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md) has every
+  name that changed. Read its section
+  [Compiles as before, does something else](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md#compiles-as-before-does-something-else)
+  even if the mod builds. What most mods meet:
+  - `BSGraphics::State::GetSingleton` and `RenderTargetManager::GetSingleton` give a pointer.
+  - `CombatUtilities::CalculateProjectileLOS` gives the 3D it hit, not a `bool`: compare it with null.
+  - Functions that read a handle take it by reference: an override of `PopulateMenuObj`, `PopulateInventoryItemObj` or
+    `SetLastRiddenMount` takes `const&`.
+  - Many members and virtual functions named `unk` have their names, and Havok's its own.
+  - On VR the handlers of a menu and of other input receivers are called for the event they name: a mod that worked round
+    the wrong slots undoes it.
+  - A hook site's member `site` is `address()`, and its `target` as a number `callee()`.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines
@@ -220,9 +63,8 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   ([game README](../src/core/game/README.md#hits)).
 - **Ray casts**: `core/game/RayCast.h` has `castRay(from, to, settings)`: what is between two points in the physics world,
   past the layers the ray passes through, the invisible volumes by default, as for a line of sight or what a wand points
-  at. FO4-CommonLib names the layers, `RE::CollisionLayers::ACTOR_LAYERS`, `INVISIBLE_LAYERS` and `TRANSPARENT_LAYERS`, and
-  on flat 1.10.984 and later `bhkWorld::PickObject` has its address, and `bhkPickData`'s `GetHitFraction` and
-  `GetNiAVObject` the right ones ([game README](../src/core/game/README.md#ray-casts)).
+  at. FO4-CommonLib names the layers in `RE::CollisionLayers`
+  ([game README](../src/core/game/README.md#ray-casts)).
 - **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
   that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
   stay ([mod tests](mod-tests.md)).
@@ -297,20 +139,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   `gameTextToUtf8` (`GameText.h`) for any text of the game's data, which an English plugin has in Windows-1252; and
   `getKeywordEditorIds(form)`. `FormIds.h` takes a form ID apart. `game::getLoadedPlayer()` is the player, null until a
   game is loaded ([game README](../src/core/game/README.md#forms)).
-- **FO4-CommonLib: the difficulty's damage multipliers and `HandleHealthDamage`'s slot**:
-  `GamePlayFormulas::GetDifficultyMultiplier(difficulty, value, toPlayer)`, the game's own rule for the damage the player
-  deals and takes, and `Actor::HandleHealthDamageSlot()`, its place in the vtable on each game.
-- **FO4-CommonLib: `MiddleHighProcessData` on VR**: `headNode` to `animationVariableCache`, the active effects and the
-  animation graph among them, were read 8 bytes too early on VR; the fields after them and flat's were right.
-  `ACTOR_LOS_LOCATION` has its values, for `Actor::CalculateLOSLocation`: where an actor's eye, head or torso is, by the
-  bones its race names, creatures and robots too.
-- **FO4-CommonLib: an actor's body parts**: `Actor::GetBodyPartData()`, its race's or the game's default, and
-  `Actor::GetNodeFromBodyPart(limb)`, the node where a limb comes off.
-- **FO4-CommonLib: a `BSPointerHandle` from its native value**: `explicit BSPointerHandle(native_handle_type)` turns
-  `native_handle()`, now `const`, back into a handle, for code that keeps a handle in plain data; `get()` still checks
-  the value's age.
-- **FO4-CommonLib: Havok ray picks tested on VR**: `bhkWorld::PickObject`, `bhkPickData` (its constructor,
-  `SetStartEnd`, `HasHit`, `GetHitFraction`) and `TESObjectCELL::GetbhkWorld`.
 - **A read on a worker**: `common::BackgroundRead<T>` reads a value once on a thread of its own, as an index of the
   load order's records too slow for a frame: its start copies on the game thread what only it may read, `get()` never
   waits and `wait()` does; `common::backgroundReadsFinished()` tells a view to ask again
@@ -355,9 +183,6 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 - **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
   player-space pass under the panels and the game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays
   readable over the world views it works with ([debug README](../src/vr/debug/README.md#usage)).
-- **FO4-CommonLib: `TESObjectCELL::CELL_STATE` on VR**: Fallout 4 VR has no attach queued state, so the enum leaves
-  out `kAttachQueued` there and `kAttached` is 7, as the game has it (8 on flat). A comparison with the enum now matches
-  VR's attached cells.
 - **An action's second button disabled alone**: with `ActionAmount::secondDisabled`, a `labelledAction`'s second button
   is dimmed and pressed by nothing while its label, main button and slot stay enabled, as Stop beside Start on a quest
   that does not run ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).

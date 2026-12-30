@@ -2,18 +2,21 @@
 
 Namespace: `f4cf::actions`
 
-Blocks what the game's own buttons start (a jump, a reload, VATS, the pause menu) and starts it without a button, in
-Fallout 4 VR and on flat. It works below the input: a blocked action is refused where the game would act on the button,
-and a performed one is started by the engine's own call. No input is hidden or faked, so the button's other uses and the
-other mods go on. To hide a button of a VR controller from the game altogether, use the
-[input suppressor](../../vr/input/README.md#suppressing-input).
+Blocks what the game's own buttons start (a jump, a reload, VATS, the pause menu), and starts those actions without a
+button. It works in Fallout 4 VR and on flat. Use it to put a game action on another button, or to free a button for
+something of your mod's.
+
+It works below the input. A blocked action is refused where the game would act on the button, and a performed one is
+started by the engine's own call. No input is hidden or faked, so the button's other uses and other mods go on. To hide
+a VR controller's button from the game altogether, use the [input
+suppressor](../../vr/input/README.md#suppressing-input).
 
 > Part of the [FO4 Common Framework](../../README.md) source tree.
 
 ## Usage
 
-[`GameActions.h`](GameActions.h) is the one header a mod includes. The mod needs the frame hook
-(`ModBase::Settings::setupMainGameLoop`).
+Include [`GameActions.h`](GameActions.h), the only header a mod needs, and turn on the frame hook
+(`ModBase::Settings::setupMainGameLoop`). This moves the jump to a button of the mod's config:
 
 ```cpp
 #include "core/actions/GameActions.h"
@@ -43,14 +46,17 @@ void MyMod::onFrameUpdate()
 
 | Call | What it does |
 |------|--------------|
-| `block(action)` | Refuses the game's own trigger until the `ActionBlock` it gives is destroyed, assigned over, or `release()`d. Drop the result and the block is over at once. An empty one says why in `problem()`. |
-| `perform(action, arguments)` | Starts it once; for a held one (attack, aim, throw, grab) a short press. A throw's is long enough to throw. |
-| `hold(action, arguments)` | Keeps attack, aim, throw, grab, move or turn up until `release(action)`. Asked again it changes the arguments, as where a stick is. |
+| `block(action)` | Refuses the game's own trigger while the `ActionBlock` it returns lives. |
+| `perform(action, arguments)` | Starts it once. A held one (attack, aim, throw, grab) gets a short press, long enough to throw for a throw. |
+| `hold(action, arguments)` | Keeps attack, aim, throw, grab, move or turn up until `release(action)`. Call it again to change the arguments, such as where a stick is. |
 | `sendToMenu("Accept")` | Gives the open menus a user event: `Accept`, `Cancel`, `LShoulder`, `RShoulder`, `XButton`, `YButton`, `Up`, `Down`, `Left`, `Right`. |
 | `canBlock`, `canPerform`, `canHold` | Whether the build's game allows it at all. |
 | `lastProblem()` | Why the last `perform` or `hold` came to nothing after it was taken. |
 
-`perform`, `hold`, `release` and `sendToMenu` answer why they can't, and nothing when the order was taken.
+- **Keep the `ActionBlock`,** for example as a member. The block ends when it is destroyed, assigned over or
+  `release()`d, so if you drop the result, the block is over at once. An empty one says why in `problem()`.
+- **Check the answer:** `perform`, `hold`, `release` and `sendToMenu` return why they can't, or nothing when the order
+  was taken.
 
 ```cpp
 gameActions().hold(GameAction::Move, { .x = 0.0f, .y = 1.0f });  // walks forward until release()
@@ -58,38 +64,54 @@ gameActions().perform(GameAction::Pipboy, { .page = 3 });        // on the map; 
 gameActions().perform(GameAction::Activate, { .hand = 0 });      // VR: what the left hand points at
 ```
 
-**Threads:** every call is for the game thread, and so is the end of an `ActionBlock`. Only `canBlock`, `canPerform` and
-`canHold` may be asked on any. From another thread go through [`game::runOnGameThread`](../game/README.md).
+**Threads:** make every call on the game thread, and end an `ActionBlock` there too. Only `canBlock`, `canPerform` and
+`canHold` may be asked on any thread. From another thread go through [`game::runOnGameThread`](../game/README.md).
 
-**When:** from `onGameLoaded` on. Before, the game hasn't made what is hooked and called, and the answer says so.
+**When:** from `onGameLoaded` on. Before that, the game hasn't made what is hooked and called, and the answer says so.
 
 ## What to count on
 
+**Blocks**
+
+- **A press is blocked whole or not at all.** One that began before the block goes on to its release. One that began
+  under it stays refused until the button is let go of.
+- **A block stops the button, never the game.** A quest, a script or an animation that starts the action still does. The
+  events the game makes itself, such as to end an attack, go through.
+- **Closing still works:** an open Pip-Boy, favorites menu or console can be closed by its blocked button.
+
+**Starts**
+
+- **The game's own switches come first.** What a quest, a scene or a menu has switched off isn't started.
+- **A blocked action can still be started** by the mod, which is what a rebinding needs.
+- **The player's actions** happen in the game's own input for him, right after its handlers. One that finds no such
+  input within half a second, as in a menu, is dropped, and `lastProblem()` says so. A hold that can't begin is dropped
+  the same way.
+- **Menus and system actions** happen at the end of the frame: `Pipboy`, `PipboyLight`, `Pause`, `Favorites`, `Wait`,
+  `Console`, `QuickSave`, `QuickLoad` and `Screenshot`.
+
+**Holds**
+
+- **A hold always ends with a release:** by `release()`, when the game switches the controls off, or in the first input
+  after the game took none for a quarter of a second, as after a menu.
+- **It doesn't go on by itself.** Call `hold` again. The last press takes a frame to end, and until then `hold` answers
+  that it hasn't.
+
+**Hooks and errors**
+
 - Nothing in the game is touched before the first call that needs it. A hook then stays for the session, and passes
   everything on while nothing is blocked.
-- A press is blocked whole or not at all. One that began before the block goes on to its release, and one that began
-  under it stays refused until the button is let go of.
-- A block stops the button, never the game: a quest, a script or an animation that starts the action still does. The
-  events the game makes itself, as to end an attack, go through.
-- An open Pip-Boy, favorites menu or console can still be closed by its blocked button.
-- A start asks the game's own switches first: what a quest, a scene or a menu has switched off isn't started. An action
-  is started while it is blocked too, which is what a rebinding needs.
-- The player's actions happen in the game's own input for him, right after its handlers. One that finds none within half
-  a second, as in a menu, is dropped, and `lastProblem()` says so. The menus but VATS and the
-  workshop, the light and the system's actions happen at the end of the frame.
-- A hold is dropped the same way when it can't begin.
-- A hold always ends with a release: by `release()`, when the game switches the controls off, or in the first input after
-  it took none for a quarter of a second, as after a menu. It doesn't go on by itself: call `hold` again. Asked for before the last
-  press has ended, which takes a frame, it answers so.
-- When the mod throws and `ModBase` stops its frame, its holds end and its blocks don't count until the frame runs again.
+- When the mod throws and `ModBase` stops its frame, its holds end, and its blocks don't count until the frame runs
+  again.
 
 ## The actions
 
-What a block stops besides is in brackets.
+What a block stops besides the action is in brackets. "With" another action means that blocking that one blocks this
+too.
 
 | Action | Block | Start |
 |--------|-------|-------|
-| `Jump`, `Sneak`, `Sprint`, `RunToggle`, `Reload`, `Vats`, `Pause`, `Favorites`, `Workshop`, `Console`, `QuickSave`, `QuickLoad`, `Screenshot` | yes | once |
+| `Jump`, `Sneak`, `Sprint`, `RunToggle`, `Reload`, `Vats`, `Pause`, `Workshop`, `Console`, `QuickSave`, `QuickLoad`, `Screenshot` | yes | once |
+| `Favorites` | yes (the favorites' own keys) | once |
 | `AutoMove` | flat | once |
 | `Move`, `Turn` | yes | hold, with `x` and `y` |
 | `Teleport`, `Swim` | VR | no |
@@ -106,30 +128,30 @@ What a block stops besides is in brackets.
 | `Pipboy` | yes (flat: `PipboyLight`) | once, with `page` |
 | `Wait` | no | once |
 
-Performed again, `Sneak`, `Sprint`, `RunToggle`, `AutoMove`, `Weapon`, `PointOfView`, `PipboyLight`, `Pipboy`, `Pause` and
-`Console` go back.
+Performed again, `Sneak`, `Sprint`, `RunToggle`, `AutoMove`, `Weapon`, `PointOfView`, `PipboyLight`, `Pipboy`, `Pause`
+and `Console` go back.
 
 ## What can't be done
 
 - **Starting teleporting or swimming** (VR): only the handler's own aiming and strokes do it.
-- **Blocking grabbing or leaving power armor alone**: they are the activate button, held. The same for flat's light, which
-  is the Pip-Boy's key.
-- **Aim, bash and point of view on VR**: it has no button for them. The bash is the swing.
+- **Blocking grabbing or leaving power armor alone:** they are the activate button, held. The same goes for flat's
+  light, which is on the Pip-Boy's key.
+- **Aim, bash and point of view on VR:** it has no button for them. The bash is the swing.
 - **Changing the button hints** of the game's menus to a mod's binding.
-- **Stopping what a movie or an animation starts**: map clicks, perks, a quest's camera.
-- **Blocking a single user event inside an open menu**, as `Accept` in one menu.
+- **Stopping what a movie or an animation starts:** map clicks, perks, a quest's camera.
+- **Blocking a single user event inside an open menu,** such as `Accept` in one menu.
 
 ## Several mods
 
-Each mod's DLL has its own copy of the framework, and they get along without knowing of each other:
+Each mod's DLL has its own copy of the framework. The copies get along without knowing of each other:
 
-- A hook hands on to the one it found there, another mod's too, and its log line names that mod's DLL. A "no" from
-  anyone is no, so the order doesn't matter.
-- An action stays blocked while anyone blocks it, and nobody can lift another's block. Inside one mod each `ActionBlock`
-  counts, so two of its features can block one action.
-- Two mods that both rebind the jump both work: the game's button is blocked, and either mod's button jumps. For a
-  player's rebinding as such one mod should own it.
-- A button a mod uses for something new still does what the game has on it: block that action too.
+- **Hooks chain.** A hook hands on to the one it found there, another mod's too, and its log line names that mod's DLL.
+  A "no" from anyone is no, so the order doesn't matter.
+- **Blocks add up.** An action stays blocked while anyone blocks it, and nobody can lift another's block. Inside one mod
+  each `ActionBlock` counts, so two of its features can block one action.
+- **Two mods that both rebind the jump both work:** the game's button is blocked, and either mod's button jumps. If the
+  rebinding is the player's own setting, one mod should own it.
+- **A button a mod uses for something new** still does what the game has on it. Block that action too.
 
 ## Files
 

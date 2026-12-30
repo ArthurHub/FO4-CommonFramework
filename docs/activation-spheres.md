@@ -1,18 +1,19 @@
 # Activation spheres
 
-A gesture in a mod built on the FO4 Common Framework is a spot you reach a hand to, such as your chest, your
-head or your other hand, and a button you press there. The spot is an **activation sphere**, a zone that
+Some mods built on the FO4 Common Framework have gestures: you reach a hand to a spot, such as your chest,
+your head or your other hand, and press a button there. The spot is an **activation sphere**, a zone that
 moves with what it is attached to. While your hand is in it:
 
 - a vibration tells you it is there,
-- the gesture's buttons are taken from the game, so the trigger doesn't also fire your weapon,
-- pressing one fires the gesture,
-- an icon, a sphere, the icons of its buttons, or any of them together, can mark the zone.
+- the game doesn't see the gesture's buttons, so the trigger doesn't also fire your weapon,
+- pressing one of them fires the gesture.
+
+An icon, a sphere, the icons of its buttons, or any of them together, can mark the zone.
 
 Each gesture has a section of its own in the mod's config file
 (`Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`). The section's name is up to the
-mod, and the keys in it are the same in every mod. A key left out keeps the mod's default, and a change
-applies as soon as you save the file.
+mod, and the keys in it are the same in every mod. If you leave a key out, the mod uses its default. A
+change applies as soon as you save the file.
 
 ## Quick start
 
@@ -42,7 +43,7 @@ sShowSphere = "never"
 | Key                 | What it is                                                                                  |
 | ------------------- | ------------------------------------------------------------------------------------------- |
 | `tZone`             | `{ pos = [x, y, z], scale = diameter }`. The zone is a sphere, so a `rot` does nothing      |
-| `tZonePA`           | The zone in power armor, for a mod whose zone moves there. Left out, `tZone`                |
+| `tZonePA`           | The zone in power armor, for a mod whose zone moves there. If left out, `tZone` is used     |
 | `kPrimaryBinding`   | The gesture's [binding](input-binding.md)                                                   |
 | `kSecondaryBinding` | A second one, often a long press of the same button. `{ type = "none" }` for no second one |
 
@@ -88,18 +89,22 @@ An icon of your own works best as a white shape on a transparent background, so 
 ## The binding icon
 
 The icons of the buttons that fire the gesture, such as the left trigger with a clock for a long press, in a
-row that faces you. Shown beside the icon, it says which button to press. With `sShowIcon = "never"` and the
-row at the zone's center, it takes the icon's place.
+row that faces you. Beside the icon, the row tells you which button to press. To show it in place of the
+icon, set `sShowIcon = "never"` and put the row at the zone's center.
 
 | Key                 | What it is                                                                                                                                                  |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sShowBindingIcon`  | When it shows, see above. `never` by default                                                                                                               |
-| `sBindingIcons`     | Which bindings: `inside` (the default: those of the hand in the zone), `all`, `primary` or `secondary`. A binding the gesture can't use right now never shows |
-| `tBindingIcon`      | `{ pos = [x, y, z], scale = size }`: `x` right, `y` up and `z` toward your eyes from the zone's center, and `scale` each icon's size, in game units           |
+| `sBindingIcons`     | Which bindings: `inside` (the default: those of the hand in the zone), `all`, `primary` or `secondary`                                                       |
+| `tBindingIcon`      | Its place and size, `{ pos = [x, y, z], scale = size }`, in game units                                                                                       |
 | `cBindingIconColor` | The tint, `{ rgb = [r, g, b], alpha = a }`, each 0 to 255. White by default, as the icons are drawn                                                       |
 
-With a positive `x` the row starts there and grows to the right, away from the icon; with a negative `x` it
-ends there; at `0` it is centered. A button with no icon, such as the system button, shows nothing.
+- **Place:** `pos` counts from the zone's center: `x` to the right, `y` up and `z` toward your eyes. With a
+  positive `x` the row starts there and grows to the right, away from the icon. With a negative `x` it ends
+  there. At `0` it is centered.
+- **Size:** `scale` is the size of each icon.
+- **What never shows:** a binding the gesture can't use right now, and a button with no icon, such as the
+  system button.
 
 ## The sphere
 
@@ -108,27 +113,28 @@ ends there; at `0` it is centered. A button with no icon, such as the system but
 | Key                  | What it is                                                                                                   |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `sSphereStyle`       | A preset, see below                                                                                          |
-| `cSphereColor`       | `{ rgb = [r, g, b], alpha = a }`, each 0 to 255. The presets' `alpha` is 27 to 40                            |
-| `fSphereGlow`        | Brightness, 0 to 1. The presets are 0.4 to 0.5, `debug` is 1                                                 |
+| `cSphereColor`       | `{ rgb = [r, g, b], alpha = a }`, each 0 to 255. The presets' `alpha` is 23 to 40                            |
+| `fSphereGlow`        | Brightness, 0 to 1. The presets are 0.35 to 0.6, `debug` is 1                                                |
 | `aSphereFalloff`     | The opacity from the middle to the edge, `[center, rim]`, such as `[0.045, 1.0]`. Equal values draw it evenly |
 | `fSphereScale`       | The drawn size against the zone: `1` matches it, `0.5` is a marker half its size                             |
 | `sSphereOrientation` | `body` (the default: turns with your body), `hmd` (turns with your head) or `world`. Only `debug` shows it  |
-| `sSphereTexture`     | A `.dds` in the Data folder. Left out, the preset's. `none`, the mesh's own                                  |
-| `sSphereNif`         | A `.nif` in the Data folder. Left out, `Meshes\<ModName>\f4cf\activation-sphere.nif`                         |
+| `sSphereTexture`     | A `.dds` in the Data folder. If left out, the preset's is used. `none` uses the mesh's own                   |
+| `sSphereNif`         | The mesh, a `.nif` in the Data folder. If left out, `Meshes\<ModName>\f4cf\activation-sphere.nif`            |
 
 The presets:
 
 - **`<color>-<strength>`:** a glowing rim. The colors are `white`, `gray`, `cyan`, `green`, `purple`,
-  `red`, `amber` and `gold`, the strengths `full`, `medium`, `subtle` and `low`. `white-subtle` is the
+  `red`, `amber` and `gold`. The strengths are `full`, `medium`, `subtle` and `low`. `white-subtle` is the
   default.
 - **`debug`:** an evenly lit grid.
 
-Start from the closest preset and change one value: `sSphereStyle = "white-subtle"` with
-`cSphereColor = { rgb = [255, 105, 180] }` is a subtle pink. A small dot that shows as your hand arrives
-is `sShowSphere = "wheninside"` with `fSphereScale = 0.5`.
+Start from the closest preset and change one value. For example:
+
+- **A subtle pink:** `sSphereStyle = "white-subtle"` with `cSphereColor = { rgb = [255, 105, 180] }`.
+- **A small dot that shows as your hand arrives:** `sShowSphere = "wheninside"` with `fSphereScale = 0.5`.
 
 ## For mod authors
 
-A gesture's section is an `game::WandActivationConfig`, loaded with `loadWandActivationConfig`, and its
-zone an `game::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod
-ships for them: [`src/core/game/README.md`](../src/core/game/README.md#activation-spheres).
+A gesture's section is a `game::WandActivationConfig`, loaded with `loadWandActivationConfig`. Its zone is a
+`game::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod ships for
+them, are in [`src/core/game/README.md`](../src/core/game/README.md#activation-spheres).

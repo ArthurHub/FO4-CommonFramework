@@ -1,8 +1,8 @@
 <!--
   README template for a mod built on the FO4 Common Framework.
   Fill in the TODOs and the <angle-bracket> placeholders, delete this comment, and
-  delete any sections you don't need. "MyMod" / "My Mod" are replaced automatically
-  when you follow the rename step in the "Creating a new mod" guide.
+  delete any sections you don't need. Follow the rename step in the
+  "Creating a new mod" guide and update CLAUDE.md with the mod's behavior.
 -->
 
 # My Mod
@@ -31,7 +31,7 @@ Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFrame
 **With a mod manager (recommended):** install the release archive with Mod Organizer 2 or Vortex and
 enable it. Launch the game through F4SEVR (`f4sevr_loader.exe`).
 
-**Manual:** extract the archive into your `Fallout 4 VR` folder so the plugin lands at
+**Manual:** extract the archive into your `Fallout 4 VR\Data` folder so the plugin lands at
 `Data\F4SE\Plugins\MyMod.dll`, then launch through F4SEVR.
 
 ## Configuration
@@ -61,17 +61,18 @@ guide has the full toolchain.
 ```sh
 git clone --recurse-submodules <your-repo-url>
 cd MyMod
-cmake --preset default                  # VS 2026, the solution is build/MyMod.slnx; the vs2022 preset for VS 2022
+cmake --preset default -DPOST_BUILD_COPY_PLUGIN=OFF     # VS 2026
 cmake --build --preset release          # or debug
 ctest --test-dir build -C Release       # the unit tests
 cmake --build --preset package          # a versioned .7z in build/package/, ready for a mod manager
 ```
 
+- For **VS 2022**, add `-G "Visual Studio 17 2022" -T v143` to the configure command in a fresh build directory.
 - **Profiling:** the `tracy` preset is a Release build whose perf sites are also [Tracy](https://github.com/wolfpld/tracy) zones.
-- **Code style:** [pre-commit](https://pre-commit.com/) runs clang-format for C++ and Prettier for JSON (`.prettierrc.json`;
-  JSON under `data/config/` keeps its layout), and checks the config spec against the shipped config with the framework's
-  [config spec checker](external/FO4-CommonFramework/tools/config-spec-check/README.md). Run `pre-commit install` once
-  after cloning.
+- **Code style:** run `pre-commit install` once after cloning. On each commit, [pre-commit](https://pre-commit.com/)
+  runs clang-format for C++ and Prettier for JSON (`.prettierrc.json`; JSON under `data/config/` keeps its layout).
+  It also compares the config spec with the shipped config, using the framework's
+  [config spec checker](external/FO4-CommonFramework/tools/config-spec-check/README.md).
 - **CI:** the same checks, a Release build, the unit tests and the config spec check run on GitHub for each push and
   pull request to `main`.
 

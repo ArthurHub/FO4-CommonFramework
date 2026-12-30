@@ -1,13 +1,50 @@
 # `src/` — FO4 Common Framework source
 
-The source of the **FO4 Common Framework**, a static library for F4SE plugins of
-[Fallout 4 VR](https://store.steampowered.com/app/611660/) and flat Fallout 4 on
-[FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib). A new mod starts from
-[`mod-template/`](../mod-template/) ([creating a new mod](../docs/creating-a-new-mod.md)); this page is
-how its three core pieces fit, and a map of the subsystems, each with a README of its own.
+A plugin has one [`ModBase`](core/ModBase.h) instance and a [`ConfigBase`](core/config/ConfigBase.h)
+subclass. The plugin supplies its behavior. The framework calls it as F4SE loads the DLL, the game
+changes sessions and the main loop advances.
 
-[`PCH.h`](PCH.h) does `using namespace f4cf;`, so `ModBase`, `ConfigBase` and `logger::` resolve
-unqualified.
+**[Lifecycle](#plugin-lifecycle)** · **[Frame order](#frame-order)** · **[Settings](#settings)** ·
+**[Logging](#logging)** · **[Source layout](#layout)**
+
+Start with the [VR tutorial](../docs/creating-a-new-mod.md) or the [flat guide](../docs/building-for-flat.md).
+The examples use the [template precompiled header](../mod-template/src/PCH.h.template), which imports
+`f4cf` and includes the mod's generated `Version.h`.
+
+## Plugin lifecycle
+
+| When | Callback | Typical work |
+| --- | --- | --- |
+| F4SE loads the DLL | `onModLoaded(f4se)` | Register Papyrus functions and hooks. Config is ready. Game data is still loading. |
+| The game reaches the main menu | `onGameLoaded()` | Initialize resources that last for the entire run. There may be no loaded player. |
+| Before a save loads or a new game starts | `onGameSessionUnloading()` | Release old world pointers and clear per-save state, even on the first load. |
+| F4SE reads this mod's saved records | `onCoSaveRead(reader)` | Restore [co-save data](core/game/README.md#co-save). A save without records skips this callback. |
+| After loading a save or starting a new game | `onGameSessionLoaded()` | The framework has reloaded the config. Initialize the session without erasing restored records. |
+| Each hooked game frame | `onFrameUpdate()` | Check `game::isPlayerLoaded()` before accessing player data. Use `game::getLoadedPlayer()` when you also need the pointer. |
+| During a save | `onCoSaveWrite(writer)` | Write the mod's own records if it has a `coSaveId`. |
+| On the next frame after saving | `onGameSaved(saveName)` | React to the UTF-8 save name. The file may still be finishing on disk. |
+
+Returning to the main menu sends no session-unload message. A player pointer can exist while the
+player's 3D is unavailable. Check readiness each frame and reacquire nodes for the new session.
+See [saves](core/game/README.md#saves) for save timing and [temporary changes](core/game/README.md#changes-for-a-while)
+for keeping transient changes out of saves.
+
+## Frame order
+
+The template enables `Settings::setupMainGameLoop`. With it enabled, [`onFrameUpdateSafe`](core/ModBase.cpp)
+runs this sequence on the game thread.
+
+1. Refresh [VR controller state](vr/input/README.md) or [flat input](flat/game/GameInput.h).
+2. Drain [queued game-thread tasks](core/game/README.md#game-thread), apply pending config edits
+   and notify [reload subscribers](core/config/README.md#loads-and-their-threads).
+3. Prepare the VR UI, deliver completed saves and run frame-start callbacks such as [hit processing](core/game/README.md#hits).
+4. Call the mod's `onFrameUpdate()`. An early return here still allows the framework to finish the frame.
+5. Maintain temporary changes, update VR UI and debug controls, capture any requested state snapshot,
+   then run frame-end callbacks and process debug requests.
+
+Without a frame hook, the framework cannot drain the queue, dispatch reload subscribers or deliver
+`onGameSaved()`. A file edit can still reload values on the watcher thread. Keep engine work out
+of `loadConfigInternal()`.
 
 ## The config: derive from `ConfigBase`
 
@@ -35,32 +72,29 @@ namespace my_mod
 }
 
 // Config.cpp
-void Config::loadConfigInternal(const toml::table& config)
+void my_mod::Config::loadConfigInternal(const toml::table& config)
 {
     // the default for a key that is missing or of another type; an integer reads as a float
     myValue = config["MyMod"]["fMyValue"].value_or(1.0f);
 }
 ```
 
-- **The file:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml` (`Fallout4` on flat), written
-  from the embedded default on the first run. A broken file is logged with its line, and the values stay.
-- **Hot reload:** `loadConfigInternal` runs again on each change of the file: on the game thread at the start of a
-  frame when the mod has the frame hook (`setupMainGameLoop`), on the file watcher's thread without it, and on an
-  override setter's thread for an override. It **only reads values**.
-- **Engine work after a load** goes in a subscriber, which runs on the game thread before the next
-  `onFrameUpdate()`. It can name keys, and is then called only when one of them changed:
+On first run, the template writes its embedded TOML to
+`Documents\My Games\Fallout4VR\Mods_Config\MyMod\MyMod.toml`. Flat builds use `Fallout4`.
+If a live edit breaks TOML syntax, the mod logs the line and keeps the last valid values.
+
+To run game code after a setting changes, register a subscriber once, for example in `onModLoaded`.
 
 ```cpp
-g_config.subscribeForConfigChangedEvent("MyMod", [](const std::string&) { /* apply */ });
-g_config.subscribeForConfigChangedEvent("MyMod.hand", { { "Main", "fScale" }, { "Main", "hand" } },
-    [](const std::vector<f4cf::config::ConfigKey>& changed) { /* rebuild what they make */ });
+g_config.subscribeForConfigChangedEvent("MyMod.value", { { "MyMod", "fMyValue" } },
+    [](const std::vector<f4cf::config::ConfigKey>&) {
+        logger::info("New value = {}", g_config.myValue);
+    });
 ```
 
-- **Saving** is `saveConfigValue(s)`, which keeps the file's comments and layout and isn't loaded back.
-- **Session overrides** (`setConfigOverride`) replace a value until cleared, never written to the file:
-  how devbench and Mods Config FO4 VR preview a setting. Each owner clears only its own.
-
-All of it, with the value readers and migration: [`core/config/README.md`](core/config/README.md).
+Keyed subscribers react to changes. Initialize the feature from the current value as well.
+See [saving settings](core/config/README.md#saving), [temporary overrides](core/config/README.md#session-overrides)
+and [migrating existing files](core/config/README.md#version-migration).
 
 ## The mod: derive from `ModBase`
 
@@ -80,11 +114,11 @@ namespace my_mod
 
     protected:
         void onModLoaded(const F4SE::LoadInterface* f4se) override; // F4SE load: Papyrus, hooks
-        void onGameLoaded() override;                               // once, when the world is ready
+        void onGameLoaded() override;                               // once at the main menu, before a session loads
         void onGameSessionLoaded() override;                        // each new game and save load
         void onGameSessionUnloading() override;                     // optional: before each, to drop the old world's pointers
         void onGameSaved(std::string_view saveName) override;       // optional: in the frame after each save
-        void onFrameUpdate() override;                              // every frame
+        void onFrameUpdate() override;                              // also at the main menu and during loads
     };
 
     inline MyMod g_myMod; // constructing it makes it ModBase::get()
@@ -94,51 +128,37 @@ namespace my_mod
 F4CF_PLUGIN_EXPORTS() // F4SE's entry points: logging and config, then onModLoaded
 ```
 
-`F4CF_PLUGIN_EXPORTS()` writes the DLL's three exports, each handing F4SE's call to `ModBase::get()`:
-`F4SEPlugin_Query`, `F4SEPlugin_Load`, and `F4SEPlugin_Version`, the version data F4SE for 1.10.980 and later loads a
-plugin by in place of the query, constant-initialized from the mod's `Version.h`, as F4SE reads it before any of the
-DLL's code runs. `onF4SEPluginLoad` then sets up the logging that the query would have. A flat build runs on 1.10.163, 1.10.984 and 1.11.240, a
-VR build on 1.2.72.
+`F4CF_PLUGIN_EXPORTS()` belongs in one translation unit. It exports `F4SEPlugin_Query`,
+`F4SEPlugin_Load` and the constant `F4SEPlugin_Version` data. F4SE for VR and flat 1.10.163 calls
+the query. Newer flat versions read the version data before any plugin code runs.
+See [runtime support](../README.md#choose-a-build).
 
-`onGameSessionUnloading` runs at F4SE's pre-load of a save and before a new game, while the old world, if any, is still
-there: the place to drop pointers into it, as the engine can hand back the same addresses in the new session. The
-controllers' input starts over then. F4SE reports nothing on quitting to the main menu.
+`ModBase` owns the plugin's F4SE listener. Override `onF4SEMessage(const F4SE::MessagingInterface::Message&)`
+to handle additional messages after the framework processes them. For `kPreLoadGame`, the message
+data contains the save name in the game's ANSI code page. Use `dataLen` and `common::ansiToUtf8`
+to compare it with names from `game::getSaveFiles`.
 
-F4SE gives a plugin one listener per sender, and `ModBase` holds it, so a mod that needs another F4SE message overrides
-`onF4SEMessage(msg)`, called with every message after the lifecycle hooks have had theirs; the default does nothing.
-A message's data is its own: `kPreLoadGame`'s is the save's name, `dataLen` long, in the game's ANSI code page:
-`common::ansiToUtf8` makes it the UTF-8 that `game::getSaveFiles` and `onGameSaved` give.
+## Settings
 
-`onGameSaved` runs in the frame after each save, before `onFrameUpdate`, with the save's name in UTF-8, as it was given to
-the save (a console `save "<name>"`'s name, checked on VR). F4SE tells of it as the save call returns, while the `.fos` file
-may still be finishing on disk (about 20 ms later on VR). Making a save, and changes that no save is to have:
-[saves](core/game/README.md#saves), [changes for a while](core/game/README.md#changes-for-a-while).
-
-**An exception from the mod** in `onGameLoaded`, `onGameSessionUnloading`, `onGameSessionLoaded`, the co-save's hooks or
-the frame is logged with its stack trace and stops the mod's frame, and the game runs on without it: after
-`onGameLoaded`, for the rest of the game, which skips the session and co-save hooks too; after the others, until the next
-save load or new game starts, which `onGameSessionUnloading` marks. The input it held
-is reset, so a suppressed button reaches the game again, and devbench's `health` says why, in `frameStopped`. An access
-violation is not an exception, and still crashes the game.
-
-`ModBase` takes the mod's name, its version and its config, then its [`Settings`](core/ModBase.h), given with
-designated initializers in the order of the fields:
+Pass the mod name, version and a non-null config to [`ModBase`](core/ModBase.h). The optional fourth
+argument is a `Settings` aggregate. Give designated initializers in declaration order.
 
 | Field | Default | What it does |
 |-------|---------|--------------|
-| `f4seName`, `logFileName` | the mod's name (empty) | The name reported to F4SE, and the log file's. |
-| `trampolineAllocationSize` | 256 | Bytes of trampoline for the mod's own hooks, 14 for each `write_call` or `write_branch`. The framework's hooks have theirs beside it. |
+| `f4seName`, `logFileName` | the mod's name (empty) | The name reported to F4SE and the log file's name. |
+| `trampolineAllocationSize` | 256 | Trampoline bytes for the mod's own hooks: 14 for each `write_call` or `write_branch`. The framework's hooks have their own. |
 | `setupMainGameLoop` | `false` | Install the frame hook that runs `onFrameUpdate()`. |
-| `setupMainGameLoopLate` | `false` | Install the frame hook at game loaded, so this mod's frame runs before every other's (FRIK, which updates the skeleton). |
+| `setupMainGameLoopLate` | `false` | When the loop is enabled, install the hook at game load so it runs before earlier hooks. Useful for a skeleton update. |
 | `devbenchTool` | `true` | Register the mod's [devbench tool](core/devbench/README.md) when devbench is installed. |
 | `modsConfigClient`, `modsConfigMinVersion` | `true`, 1 | Connect to [Mods Config FO4 VR](core/modsconfig/README.md) at `kPostLoad`, when installed with at least that API version. |
-| `coSaveId` | 0 | The mod's ID in F4SE's co-save, `game::coSaveTag("MYMD")`: its `onCoSaveWrite` and `onCoSaveRead` keep per-save data there ([co-save](core/game/README.md#co-save)). 0 keeps nothing. |
+| `coSaveId` | 0 | The mod's ID in F4SE's [co-save](core/game/README.md#co-save), such as `game::coSaveTag("MYMD")`. It turns on `onCoSaveWrite` and `onCoSaveRead`. 0 keeps nothing. |
 
 ## Logging
 
-Initialized in `onF4SEPluginLoad`. The log rotates at `Documents\My Games\Fallout4VR\F4SE\<logFileName>.log`
-(`Fallout4` on flat), and its level and pattern are `[Debug]`'s `iLogLevel` and `sLogPattern`, live
-([debug settings](../docs/debug-config.md)).
+Logging starts during the plugin query or, if F4SE skips the query, when the plugin loads.
+The rotating log is `Documents\My Games\Fallout4VR\F4SE\<logFileName>.log` (`Fallout4` on flat).
+Change `[Debug]` keys `iLogLevel` and `sLogPattern` in the live config to adjust
+[verbosity and formatting](../docs/debug-config.md).
 
 ```cpp
 logger::info("value = {}", x);        // trace, debug, info, warn, error, critical
@@ -149,53 +169,58 @@ logger::infoRaw("a line with no timestamp or prefix");
 if (logger::isDebugEnabled()) { /* skip expensive work otherwise */ }
 ```
 
+### If updates stop
+
+Look for a stack trace in the log. A caught `std::exception` has different consequences depending on
+where it occurred.
+
+| Failure | Result |
+| --- | --- |
+| `onModLoaded` | Plugin load fails. |
+| `onGameLoaded` | The framework skips frames, session hooks and co-save hooks for the rest of the run. |
+| Session hook, co-save hook or frame processing | Frames stop until the next load or new game begins. |
+| Additional `onF4SEMessage` handler | The error is logged and message delivery continues. |
+
+When frames stop, the framework releases suppressed VR input and blocked game actions and stops
+accepting queued tasks. The [devbench health response](core/devbench/README.md) includes the reason
+in `frameStopped`. Access violations can still crash the game.
+
 ## Layout
 
-The source is split by the game it runs in: `core/` runs in both, `vr/` in Fallout 4 VR only and `flat/` in flat
-Fallout 4 only, and a build leaves out the other game's folder. An area keeps its name in each: `vr/game/` holds the
-VR-only files of the game utilities, beside `core/game/`. A header is included by its path from here
-(`#include "core/imgui/ImGuiCanvas.h"`). Each area's README covers its files in every runtime folder.
+The source is split by game. A build leaves out the other game's folder.
+
+| Folder | Runs in |
+| --- | --- |
+| `core/` | Both games |
+| `vr/` | Fallout 4 VR |
+| `flat/` | Flat Fallout 4 |
+
+An area has the same name in each folder: `vr/game/` holds the VR-only files that go with `core/game/`. Each
+area's README covers its files in all three. Include a header by its path from `src/`, for example
+`#include "core/imgui/ImGuiCanvas.h"`.
+
+### Areas
 
 | Folder / file | Namespace | What it is |
 | ------------- | --------- | ---------- |
-| [`ModBase`](core/ModBase.h) | `f4cf` | The base of every mod: the F4SE lifecycle, logging, the frame hook. |
-| [`GameRuntime.h`](core/GameRuntime.h) | `f4cf` | What `ModBase` does differently in each game, one side per build: [`GameRuntimeVR.cpp`](vr/GameRuntimeVR.cpp) (the controllers, the VR UI, debug draw), [`GameRuntimeFlat.cpp`](flat/GameRuntimeFlat.cpp) (the frame tick's place, the game's input queue). |
+| [`ModBase`](core/ModBase.h) | `f4cf` | The base of every mod: the F4SE lifecycle, logging and the frame hook. |
 | [`core/config/`](core/config/README.md) | `f4cf`, `f4cf::config` | `ConfigBase`: TOML with hot reload, layout-keeping saves, session overrides, migration. |
-| [`Logger.h`](core/Logger.h) | `f4cf::logger` | spdlog, and the rate-limited `logger::sampleInfo` and the other levels' (`sampleWarn`, ...). |
+| [`Logger.h`](core/Logger.h) | `f4cf::logger` | [Logging](#logging) through spdlog, with rate-limited versions of each level. |
 | [`core/common/`](core/common/README.md) | `f4cf::common` | Math (quaternions, matrices, transforms) and utilities (strings, files, resources, time). |
-| [`core/actions/`](core/actions/README.md) | `f4cf::actions` | The game's actions: blocking what its own buttons start, and starting it from code. |
-| [`vr/input/`](vr/input/README.md) | `f4cf::input` | VR's controller input, taking input from the game, haptics; the bindings and haptic patterns as values in `core/input/`. |
-| [`vr/vrui/`](vr/vrui/README.md) | `f4cf::vrui` | The in-world VR UI: panels, buttons, toggles, containers. |
-| [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui canvases and the theme: on VR world-space quads, `UIImGuiPanel` for a vrui layout, the wand pointer and the VR keyboard; on flat rectangles of the screen with the game's cursor. |
-| [`core/imgui/controls/`](core/imgui/controls/README.md) | `f4cf::imgui::controls` | A panel's controls in the theme's look, and their targets for devbench. |
-| [`core/render/`](core/render/README.md) | `f4cf::render` | Overlay drawing: the text font and textures; on VR lines, fills and images over the view, the Submit hook, occlusion; on flat the game's UI pass. |
-| [`vr/debug/`](vr/debug/README.md) | `f4cf::debug` | Immediate-mode in-world debug draw, labels, a watch table; the debug adjuster of `[Debug] sAdjustTarget`. |
-| [`core/game/`](core/game/README.md) | `f4cf::game` | Game state: nodes, player nodes, menus, Scaleform, the console, Papyrus; VR's skeleton, wands and activation spheres; flat's game input and hidden menu. |
+| [`core/actions/`](core/actions/README.md) | `f4cf::actions` | Block what the game's own buttons start (a jump, VATS), or start it from code. |
+| [`vr/input/`](vr/input/README.md) | `f4cf::input` | VR controllers, haptics and hiding input from the game. `core/input/` has the bindings and haptic patterns as values. |
+| [`vr/vrui/`](vr/vrui/README.md) | `f4cf::vrui` | The in-world VR UI: panels, buttons, toggles and containers. |
+| [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui panels and their theme: quads in the VR world, or parts of the screen on flat. Has the VR wand pointer and keyboard. |
+| [`core/imgui/controls/`](core/imgui/controls/README.md) | `f4cf::imgui::controls` | A panel's controls in the theme's look, which devbench can also operate. |
+| [`core/render/`](core/render/README.md) | `f4cf::render` | Overlay drawing, text and textures: over the view in VR, in the game's UI pass on flat. |
+| [`vr/debug/`](vr/debug/README.md) | `f4cf::debug` | In-world debug lines, labels and a watch table, and the live tuning of `[Debug] sAdjustTarget`. |
+| [`core/game/`](core/game/README.md) | `f4cf::game` | Game state: nodes, menus, Scaleform, the console and Papyrus. Has VR's skeleton, wands and activation spheres, and flat's game input. |
 | [`core/devbench/`](core/devbench/README.md) | `f4cf::devbench` | The mod's devbench tool: actions an agent or script calls in the running game. |
 | [`core/modsconfig/`](core/modsconfig/README.md) | `mods_config::api` | The mod's Mods Config FO4 VR client: functions, states, quick launch, live preview. |
 | [`core/perf/`](core/perf/README.md) | `f4cf::perf` | Hot-path timing that nests into a tree, read on demand. |
-| [`MainLoopHook.h`](core/MainLoopHook.h) | `f4cf` | The hook into the game's main loop that drives `onFrameUpdate`. |
+| [`GameRuntime.h`](core/GameRuntime.h) | `f4cf` | Internal: what `ModBase` does differently in [VR](vr/GameRuntimeVR.cpp) and on [flat](flat/GameRuntimeFlat.cpp). |
+| [`MainLoopHook.h`](core/MainLoopHook.h) | `f4cf` | Internal: the hook into the game's main loop that drives `onFrameUpdate`. |
 | [`PCH.h`](PCH.h) | | The precompiled header. |
-
-```
-  Your mod (extends ModBase)
-        │
-        ├── ConfigBase ........ TOML load/save, hot reload, [Debug] keys
-        ├── Logger ............ logger::info("...") etc.
-        │
-        └── onFrameUpdate()  ◄── MainLoopHook (game frame)
-              ├── input::controllers() ........... read controller input
-              ├── input::suppressor() ............ hide input from the game
-              ├── input::haptics() ............... haptic patterns
-              ├── actions::gameActions() ......... block and start the game's actions
-              ├── vrui::uiManager() .............. the VR UI
-              ├── imgui::UIImGuiPanel ........... Dear ImGui inside that UI
-              ├── debug::dd() ................... debug draw
-              └── game::* / common::* ........... game state and math
-                          │
-                          └── render::* ......... the one overlay path the panels, the canvases
-                                                  and debug draw all draw through
-```
 
 ## Conventions
 

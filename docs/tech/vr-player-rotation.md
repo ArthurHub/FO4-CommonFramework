@@ -1,7 +1,11 @@
 # VR player rotation — turning the player where the game won't
 
-`f4cf::game::PlayerRotation` turns the player the way the player's own VR comfort settings say, from
-anywhere — including the states the game itself refuses to turn in.
+`f4cf::game::PlayerRotation` turns the player the way the player's own VR comfort settings say, from anywhere, including
+the states the game itself refuses to turn in.
+
+**To use it,** see [Using it](#using-it) below, the header's comments, and the "Turning" entry of
+[VR player](../../src/core/game/README.md#vr-player) in the game README. This page is the current design: what the
+engine does, and why the framework does it differently.
 
 Files: [`PlayerRotation.h`](../../src/vr/game/PlayerRotation.h) /
 [`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). The engine side it uses is FO4-CommonLib's:
@@ -12,22 +16,22 @@ Everything below was read off `Fallout4VR.exe` **1.2.72.0** and is quoted as ima
 
 ## Why a mod needs this
 
-Vanilla turning is a *player-controls input handler*: the thumbstick handlers at `0xFC8887` /
-`0xFC8A62` call the VR turn handler at `0xFCF5E0` when the stick is pushed past 0.5. Anything that
-takes the player controls away — a dialogue scene, most menus — takes turning with it, and the player
-is pinned facing wherever they were. A mod can still see the stick, because it reads OpenVR directly
-rather than waiting for the game to hand it an input event.
+Vanilla turning is a *player-controls input handler*: the thumbstick handlers at `0xFC8887` / `0xFC8A62` call the VR
+turn handler at `0xFCF5E0` when the stick is pushed past 0.5. Anything that takes the player controls away, such as a
+dialogue scene or most menus, takes turning with it, and the player is pinned facing wherever they were. A mod can still
+see the stick, because it reads OpenVR directly rather than waiting for the game to hand it an input event.
 
 Turning in VR rotates the **VR world (room) transform**, not the actor. The actor's heading follows
 the HMD, which is why there is no `SetHeading` anywhere in this story.
 
 ## The settings the game turns by
 
-`Fallout4Prefs.ini` `[VR]`, read straight off the value of the static `Setting` objects the engine
-parses them into (value at `Setting+0x8`) — the same trick `RE::VRSettings` uses for all of them, far cheaper
-than an `INIPrefSettingCollection` lookup by name. The in-game settings menu writes these very
-addresses (e.g. `0xBD9D5A` for the rotation type), so a change made in the menu is picked up live with
-no reload.
+They are in `Fallout4Prefs.ini` `[VR]`. The framework reads them straight off the value of the static `Setting` objects
+the engine parses them into (value at `Setting+0x8`). `RE::VRSettings` uses the same trick for all of them, and it is
+far cheaper than an `INIPrefSettingCollection` lookup by name.
+
+The in-game settings menu writes these very addresses (e.g. `0xBD9D5A` for the rotation type), so a change made in the
+menu is picked up live with no reload.
 
 | Setting | Value offset | Meaning |
 | --- | --- | --- |
@@ -38,7 +42,7 @@ no reload.
 
 `iRotationType` — decoded from the branch structure of the turn handler, not from a symbol:
 
-| Value | `VRRotationType` | Behaviour |
+| Value | `VRRotationType` | Behavior |
 | --- | --- | --- |
 | 0 | `None` | turning off; the handler computes the angle and calls nothing |
 | 1 | `SnapSmoothed` | snap by `fRotationAngle`, interpolated there at `fAngleSnapSmoothingSpeed` |
@@ -59,11 +63,10 @@ A **per-frame applier**, `0xEF7180(PlayerCharacter*, float deltaTime, bool skipR
 the player update, finishes a type-1 snap: while `+0x12A4 & 0x20` it steps the yaw toward `+0x8C8` at
 `fAngleSnapSmoothingSpeed`, clearing the bit once within `1e-4` of the target.
 
-**The flags are the catch.** Bit `0x40` is the once-per-flick latch, and it is cleared in exactly two
-places (`0xFC88A3`, `0xFC8A75`) — both inside the vanilla thumbstick handler, when the stick
-re-centres. Both engine setters return early when it is set. So calling them from a state where that
-handler is out of the loop, which is precisely the state a mod turns the player for, works once and
-is then silently dropped forever.
+**The flags are the catch.** Bit `0x40` is the once-per-flick latch. It is cleared in exactly two places (`0xFC88A3`,
+`0xFC8A75`), both inside the vanilla thumbstick handler, when the stick re-centers. Both engine setters return early
+when it is set. So calling them from a state where that handler is out of the loop works once and is then silently
+dropped forever. That is precisely the state a mod turns the player for.
 
 Hence `PlayerRotation` skips those entry points and drives the transform itself, through the same
 get/set pair the engine's own smooth turn uses:
@@ -78,11 +81,10 @@ A second decomposition exists at `0x1C0FED0` (the snap path's), with a *differen
 
 Two further notes on reaching into these structures:
 
-- `PlayerCharacter+0x8C8` and `+0x12A4` are **VR layout**, and the bundled CommonLibF4 header now
-  agrees rather than contradicting them: both land inside its VR-only blocks (`0x8C8` in
-  `vrPlayerStateFront`, `0x12A4` in `vrPlayerStateBack`), so neither collides with a named field
-  any more — the `pipboyAnimSubGraph` that used to sit on `0x8C8` is at VR `0xD38`. Nothing in the
-  framework reads these two; they are documented so the next person recognises them in a disassembly.
+- `PlayerCharacter+0x8C8` and `+0x12A4` are **VR layout**, and the bundled CommonLibF4 header agrees. Both land inside
+  its VR-only blocks (`0x8C8` in `vrPlayerStateFront`, `0x12A4` in `vrPlayerStateBack`), so neither collides with a
+  named field. The `pipboyAnimSubGraph` that used to sit on `0x8C8` is at VR `0xD38`. Nothing in the framework reads
+  these two; they are documented so the next person recognizes them in a disassembly.
 - The `VRWorldData` singleton is the global other VR mods call `vrDataStruct`.
 
 ## Using it
@@ -93,16 +95,22 @@ const auto thumbstick = input::controllers().getThumbstickValue(input::Hand::Pri
 game::PlayerRotation::turnByThumbstick(thumbstick.x);
 ```
 
-`turnByThumbstick()` is the whole feature in one call: a snap per flick for the snap styles (with the
-stick latch, so holding the stick does not spin), a continuous turn for the smooth style, nothing at
-all when turning is off, and it advances an in-flight smoothed snap on the way through. Feed it the
-raw axis; the threshold defaults to the 0.5 the vanilla handler asks for.
+`turnByThumbstick()` is the whole feature in one call. Feed it the raw axis; the threshold defaults to the 0.5 the
+vanilla handler asks for.
 
-For anything that is not a thumbstick, `snapTurn(right)` / `smoothTurn(right, dt)` apply the
-configured style directly, and `getYaw()` / `setYaw()` / `rotateBy()` bypass the style entirely.
-`cancel()` drops an in-flight snap and un-latches the stick — worth calling when whatever was driving
-the turn goes away mid-snap (the menu closed, a save was loaded). A caller driving the turn by some
-other route still needs `onFrameUpdate()` each frame for a smoothed snap to finish.
+- **Snap styles:** a snap per flick, with the stick latch, so holding the stick does not spin.
+- **Smooth style:** a continuous turn.
+- **Turning off:** nothing at all.
+- It advances an in-flight smoothed snap on the way through.
+
+For anything that is not a thumbstick:
+
+- **`snapTurn(right)` / `smoothTurn(right, dt)`** apply the configured style directly.
+- **`getYaw()` / `setYaw()` / `rotateBy()`** bypass the style entirely.
+- **`cancel()`** drops an in-flight snap and un-latches the stick. Call it when whatever was driving the turn goes away
+  mid-snap (the menu closed, a save was loaded).
+- **`onFrameUpdate()`** is still needed each frame, for a smoothed snap to finish, by a caller that drives the turn by
+  some other route.
 
 Main thread only.
 
@@ -110,8 +118,7 @@ Main thread only.
 
 - **No comfort fade on the instant-snap style.** The fade lives inside the engine setter this code
   deliberately does not call, so type 2 snaps without the blink and reads a little harsher.
-- **Frame delta is measured here** with `steady_clock`, not taken from the engine. The global the
-  engine's own smooth turn multiplies by (`0x5BBC050`) is read in hundreds of places and behaves like
-  a frame delta, but it was never positively identified, and a wrong guess would surface as a
-  subtly wrong turn speed rather than as an error. A hitch over 100 ms yields no turn rather than a
-  lurch.
+- **Frame delta is measured here** with `steady_clock`, not taken from the engine. The global the engine's own smooth
+  turn multiplies by (`0x5BBC050`) is read in hundreds of places and behaves like a frame delta, but it was never
+  positively identified. A wrong guess would surface as a subtly wrong turn speed rather than as an error. A hitch over
+  100 ms yields no turn rather than a lurch.

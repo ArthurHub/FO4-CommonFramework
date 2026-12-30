@@ -2,17 +2,19 @@
 
 My Mod (`MyMod`) is a C++23 F4SE plugin for Fallout 4 VR, built on the [FO4 Common Framework](external/FO4-CommonFramework/README.md).
 
-TODO: one paragraph on what the mod does.
+TODO Replace this paragraph with the feature's trigger, visible effect, exceptions and reset conditions.
+Include one short in-game check with the expected result.
 
 ## Build and test
 
 ```bash
-cmake --preset default                                    # VS 2026; the vs2022 preset for VS 2022
+cmake --preset default -DPOST_BUILD_COPY_PLUGIN=OFF        # VS 2026, local build
 cmake --build --preset release                            # or debug / tracy / package
 ctest --test-dir build -C Release --output-on-failure     # the unit tests
 ```
 
-- **Copy to the game:** `CMakeUserPresets.json` (git-ignored, from `CMakeUserPresets.json.template`) copies the DLL and `data/mod/` into the game on each build ([setup](external/FO4-CommonFramework/docs/creating-a-new-mod.md#4-point-the-build-at-the-game)). A file deleted from `data/mod/` stays in the game folder.
+- For VS 2022 add `-G "Visual Studio 17 2022" -T v143` to the configure command in a fresh build directory.
+- For deployment, verify the destination in `CMakeUserPresets.json` and configure with [the custom preset](external/FO4-CommonFramework/docs/creating-a-new-mod.md#4-point-the-build-at-the-game). Both presets share `build/` and its cached copy settings. Reconfigure before switching. A file deleted from `data/mod/` stays in the game folder.
 - **Package:** the `package` preset writes a versioned `.7z` of the DLL and `data/mod/` to `build/package/`.
 - **Unit tests:** Catch2, listed in [tests/CMakeLists.txt](tests/CMakeLists.txt) with the sources they cover ([guide](external/FO4-CommonFramework/docs/mod-tests.md)). The first choice is `tests/<area>/`, **plain std** with no PCH, F4SE or CommonLibF4: keep game-free logic in a plain-std file of its own. `tests/linked/<area>/` links the framework but has no game: a test that calls it crashes. Behavior in the game is tested by hand.
 - After editing, `pre-commit run --files <changed files>` formats and runs the repo's checks, the config spec check among them.
@@ -33,9 +35,10 @@ ctest --test-dir build -C Release --output-on-failure     # the unit tests
 | **MyMod**  | [src/MyMod.h](src/MyMod.h) / [.cpp](src/MyMod.cpp)    | The mod class, the F4SE entry points, the head gesture, the devbench tool's description and state |
 | **Config** | [src/Config.h](src/Config.h) / [.cpp](src/Config.cpp) | The mod's TOML config through `ConfigBase` (global `g_config`), reloaded live                      |
 
-TODO: add a row for each component as the mod grows.
-
-The devbench tool's description and `state` grow with the mod's features ([devbench README](external/FO4-CommonFramework/src/core/devbench/README.md)).
+When replacing the sample gesture, update this table, its config and spec, the linked config test and
+the [devbench](external/FO4-CommonFramework/src/core/devbench/README.md) description and state provider together.
+Capture plain values on the game thread. For a live check, read `health` and confirm `state.liveness.frame`
+advances before interpreting the feature's state.
 
 ## Config and data
 

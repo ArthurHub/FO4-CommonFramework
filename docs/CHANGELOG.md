@@ -9,188 +9,248 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
 
 ## Unreleased
 
-- **FO4-CommonLib is 3.0.0**: some thousand more engine functions, classes, events and hook sites, each with its IDs for VR
-  and flat 1.10.163, 1.10.984 and 1.11.x, and many layouts, virtual slots and IDs put right. Using an address the running
-  game lacks stops the plugin with one message that names it. `game::isMovementSafe` and the
-  `TaskQueue` method of `game::startCombat` have their addresses on 1.10.984 and later. `isMovementSafe` casts a plain ray
-  now, where a wide first projectile crashed the game.
-  **Upgrading:** players need VR Address Library 1.14.0 or newer, which the game says at its start: put it in the mod's
-  requirements. The library's own [changelog](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md) has every
-  name that changed. Read its section
-  [Compiles as before, does something else](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md#compiles-as-before-does-something-else)
-  even if the mod builds. What most mods meet:
-  - `BSGraphics::State::GetSingleton` and `RenderTargetManager::GetSingleton` give a pointer.
-  - `CombatUtilities::CalculateProjectileLOS` gives the 3D it hit, not a `bool`: compare it with null.
-  - Functions that read a handle take it by reference: an override of `PopulateMenuObj`, `PopulateInventoryItemObj` or
-    `SetLastRiddenMount` takes `const&`.
-  - Many members and virtual functions named `unk` have their names, and Havok's its own.
-  - On VR the handlers of a menu and of other input receivers are called for the event they name: a mod that worked round
-    the wrong slots undoes it.
-  - A hook site's member `site` is `address()`, and its `target` as a number `callee()`.
+Start with the next section: every mod has to look at FO4-CommonLib 3.0.0. The only other **Upgrading** note is
+optional.
+
+### Upgrade first
+
+- **FO4-CommonLib is 3.0.0**: some thousand more engine functions, classes, events and hook sites, each with its IDs for
+  VR and flat 1.10.163, 1.10.984 and 1.11.x. Many layouts, virtual slots and IDs are corrected.
+  - Using an address the running game lacks reports the binding and terminates the game process.
+  - `game::isMovementSafe` and the `TaskQueue` method of `game::startCombat` have their addresses on 1.10.984 and later.
+    `isMovementSafe` casts a plain ray now, as a wide first projectile crashed the game.
+  - **Upgrading, requirements:** players need VR Address Library 1.14.0 or newer, and the game tells them at its start.
+    Put it in the mod's requirements.
+  - **Upgrading, code:** the library's own
+    [changelog](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md) has every name that changed. Read
+    its section [Compiles as before, does something
+    else](https://github.com/ArthurHub/FO4-CommonLib/blob/master/CHANGELOG.md#compiles-as-before-does-something-else)
+    even if the mod builds. What most mods meet:
+    - `BSGraphics::State::GetSingleton` and `RenderTargetManager::GetSingleton` give a pointer.
+    - `CombatUtilities::CalculateProjectileLOS` gives the 3D it hit, not a `bool`: compare it with null.
+    - Functions that read a handle take it by reference: an override of `PopulateMenuObj`, `PopulateInventoryItemObj` or
+      `SetLastRiddenMount` takes `const&`.
+    - Many members and virtual functions named `unk` have their names, and Havok's have Havok's own.
+    - On VR the handlers of a menu and of other input receivers are called for the event they name. Undo any workaround
+      for the wrong slots.
+    - A hook site's member `site` is `address()`, and its `target` as a number is `callee()`.
+- **[Prompts for creating a mod](creating-a-mod-with-ai.md)** cover setup, testing and follow-up changes. The template's
+  `CLAUDE.md` is shorter: build commands, conventions and a map of the mod. **Upgrading** is optional: copy the build
+  and test guidance from `mod-template/CLAUDE.md` and `mod-template/README.md`, and keep the mod's own feature
+  descriptions.
+
+### New: actions, hooks and events
+
 - **Game actions**: `core/actions/GameActions.h` blocks what the game's own buttons start (a jump, a reload, VATS, the
-  pause menu), with `gameActions().block(GameAction::Jump)`, a block that ends with the object it gives, and starts it from
-  code with `perform`, `hold` and `sendToMenu`, which say why when they can't. It works below the input, on VR and flat, so
-  nothing is hidden from other mods or from the button's other uses ([actions README](../src/core/actions/README.md)). The
-  framework's trampoline grows by 96 bytes.
-- **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
-  `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
-  ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines
-  with the functions named, and `checkConditions`, each line and the whole evaluated now, and `StoryManager.h` has `getStoryStarts(quest)`, the Story Manager's nodes and event that
-  start a quest.
-- **Idles, sounds and an actor's effects**: `core/game/Idles.h` plays an idle animation on an actor near the player, has it
-  leave the one it plays; `Sounds.h` plays a sound descriptor where a reference is, by a handle that stops it; `Spells.h`
-  has `getActiveEffects`, the effects an actor is under, and `hasOwnSpell`, whether a spell is the actor's own or its
-  record's ([game README](../src/core/game/README.md)).
-- **Function-start hooks and perk entry points**: `core/common/FunctionStartHook.h` has `writeFunctionStartHook`, beside
-  `writeCallHook`: a detour on a function's start, hot patched while the game runs where int3 padding allows, right before
-  the function or, by `paddingBack`, in filler up to 126 bytes back, else a long jump at game load, chained onto another
-  plugin's jump there (`E9`, `FF 25` or a hot patch) in that jump's own form, so a hook after it chains too; `place()`
-  tells whether its jump is still there ([common README](../src/core/common/README.md#hooking-a-functions-start)).
-  `core/game/PerkEntryPoints.h` hooks `BGSEntryPoint::HandleEntryPoint` once for the DLL and calls a mod's handler of a perk
-  entry point with the call and the result the perks gave, which it may change, with the engine's entry point table
-  ([game README](../src/core/game/README.md#perk-entry-points)). The framework's trampoline grows by 64 bytes.
-- **Hits and health loss**: `core/game/Hits.h` has `subscribeToHits(key, filter, callback)`: the game's hits, the player's
-  or every one, copied on the worker the game raises them on and handed to the mod on the game thread once a frame,
-  before `onFrameUpdate`, with no sink of its own, each with what the difficulty multiplies its `healthDamage` by
-  ([game README](../src/core/game/README.md#hits)). `subscribeToHealthLoss` hands every loss of health the same way, fire,
-  poison and bleeding too, with who dealt it and the hit it comes from
-  ([game README](../src/core/game/README.md#health-loss)). `registerFrameStartCallback` runs a subsystem's callback
-  before the mod's `onFrameUpdate`.
-- **A frame's game time, and body parts**: `core/game/GameTime.h` has `getFrameGameTime()`, the seconds of game time the
-  frame took, slower in slow motion and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
-  `BodyParts.h` has an actor's body part by the place a `Hit`'s `damageLimb` names, `getBodyPart(actor, part)`, its name
-  as VATS shows it, `getBodyPartName(actor, part)`, the limb it is of on any race, `getLimb(actor, part)`, by the
-  condition it has, and what it multiplies a hit's damage by, `getBodyPartDamageMult(actor, part)`, which a `Hit`'s
-  `healthDamage` has in it and its `totalDamage` not ([game README](../src/core/game/README.md#hits)).
-- **Kinds of damage**: `core/game/DamageTypes.h` has `getDamageKind(type, weapon)`: whether a damage type of a `Hit`, a
-  weapon or an armor is energy, fire, cryo, electrical, radiation, poison or physical, by the resistance that stops it, so
-  a mod's own type too, and for a weapon the game's data has as energy, as the Cryolator, what it is
+  pause menu) and starts it from code, on VR and flat.
+  - `gameActions().block(GameAction::Jump)` gives an object, and the block ends with it.
+  - `perform`, `hold` and `sendToMenu` start an action, and say why when they can't.
+  - It works below the input, so nothing is hidden from other mods or from the button's other uses.
+  - The framework's trampoline grows by 96 bytes ([actions README](../src/core/actions/README.md)).
+- **Hits and health loss**: `core/game/Hits.h` hands both to the mod on the game thread once a frame, before
+  `onFrameUpdate`. The mod needs no event sink.
+  - `subscribeToHits(key, filter, callback)` gives the player's hits or everyone's. Each has what the difficulty
+    multiplies its `healthDamage` by ([hits](../src/core/game/README.md#hits)).
+  - `subscribeToHealthLoss` gives every loss of health, also to fire, poison and bleeding, with who dealt it and the hit
+    it comes from ([health loss](../src/core/game/README.md#health-loss)).
+  - `registerFrameStartCallback` runs a subsystem's callback before the mod's `onFrameUpdate`.
+- **Function-start hooks**: `writeFunctionStartHook` in `core/common/FunctionStartHook.h` detours a function at its
+  start, beside `writeCallHook` for a call ([common README](../src/core/common/README.md#hooking-a-functions-start)).
+  - Where there is padding before the function (`paddingBack`), it can go in while the game runs. Otherwise it goes in
+    at game load.
+  - It chains onto another plugin's jump there, so a later hook can chain too. `place()` tells whether its jump is still
+    there.
+- **Perk entry points**: `core/game/PerkEntryPoints.h` calls a mod's handler for a perk entry point, with the call and
+  the result the perks gave, which the handler may change. One hook on `BGSEntryPoint::HandleEntryPoint` serves the DLL.
+  The engine's entry point table is there too. The framework's trampoline grows by 64 bytes
+  ([game README](../src/core/game/README.md#perk-entry-points)).
+
+### New: damage and actors
+
+- **Kinds of damage**: `getDamageKind(type, weapon)` in `core/game/DamageTypes.h` tells whether a damage type is energy,
+  fire, cryo, electrical, radiation, poison or physical, a mod's own type too. With the weapon it also tells those the
+  game's data has as energy, such as the Cryolator ([game README](../src/core/game/README.md#hits)).
+- **Body parts**: `core/game/BodyParts.h` describes the body part a `Hit`'s `damageLimb` names
   ([game README](../src/core/game/README.md#hits)).
-- **Ray casts**: `core/game/RayCast.h` has `castRay(from, to, settings)`: what is between two points in the physics world,
-  past the layers the ray passes through, the invisible volumes by default, as for a line of sight or what a wand points
-  at. FO4-CommonLib names the layers in `RE::CollisionLayers`
-  ([game README](../src/core/game/README.md#ray-casts)).
-- **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test executable
-  that links `F4CF::test_main`, where a debug build's dialog held the run until someone clicked it. Under a debugger they
-  stay ([mod tests](mod-tests.md)).
-- **Changes no save keeps**: `core/game/SaveHolds.h` has `saveHolds().hold(name, steps)`, a change to something the game
-  saves, as a keyword on an actor, which `ModBase` takes back before each save, makes again after it and ends at a load, so
-  it is in no save, also after a crash or without the mod. `HeldGlobals.h` has the steps for globals, `HeldKeyword.h` a keyword's on an actor. `HeldSettings.h` has
-  `heldSettings().hold(name, value)` for game and INI settings, numbers, switches and texts, written again where another
-  mod changes them, and put back ([game README](../src/core/game/README.md#changes-for-a-while)).
-- **Saves**: `core/game/SavedGames.h` has `saveGame(name)`, which writes over no save, `loadGame(file)`, and
-  `getSaveFiles()`, from Mod Organizer's folder too; `SaveNames.h` tells whose each is, `playerIdOf(file)`. The new hook
-  `ModBase::onGameSaved(saveName)` runs in the frame after each save. Their names are UTF-8; `kPreLoadGame`'s and the game's
-  own calls, as `DeleteSaveFile`, are in the ANSI code page (`common::ansiToUtf8` / `utf8ToAnsi`). `GameSettings.h` reads a setting by name, and
-  `game::isSurvivalMode()` tells Survival ([game README](../src/core/game/README.md#saves)).
-- **Settlements and map markers**: `core/game/Settlements.h` has the settlement the player is in, by its workshop, its name,
-  happiness and build limit, read and set, and the limit in force, `getBuildLimitInForce`, the game's default where it
-  has none of its own; what it has and what of it is damaged, `getSettlementObjects(workshop)`;
-  `repairSettlement(workshop)`, dead turrets too; and `addSettler` and `addBuiltObject`, which make what a mod
-  places the settlement's own, so it counts it. `MapMarkers.h` has every map marker of the load order,
-  `getMapMarkers()`, and `revealMapMarker(marker, fastTravel)`, which the save keeps. `Headings.h` turns a heading between
-  radians and degrees ([game README](../src/core/game/README.md#settlements)).
-- **The world**: `core/game/PlayerTravel.h` moves the player anywhere, `movePlayerTo(place, position, heading)` or
-  `movePlayerTo(reference)`, and `getPlayerMoveBlock()` says why it cannot be done now, as from a chair, where the game
-  would load without end; `moveToPlayer` brings an actor. `Places.h` has what a place is called, `getPlaceName(reference)`,
-  and what is around the player, `findReferencesNear(origin, radius)`, over every loaded cell. `GameTime.h` reads and sets
-  the date and time, the days passed, the timescale and the game's speed. `Weather.h` has the weather now, `setWeather`, `holdWeather`,
-  called each frame to keep one, which no engine call does, and a weather's kind, as rain or fog
-  ([game README](../src/core/game/README.md#the-world)).
-- **Actors**: `core/game/Placing.h` has `placeInWorld(object, position, heading)`, an NPC too, and `deleteReference`, which
-  takes it away for good. `Hostility.h` has `isHostileToPlayer(actor)`, `makePlayerEnemy(actor)`, whose `DelayedAttack`,
-  polled each frame, starts the attack of an NPC just placed, `makePlayerAlly(actor)`, and `makePeaceWithPlayer(actor)`
-  after the player hit it. `Factions.h` reads and sets how a faction treats the player, the marks of an enemy and the
-  expelled taken in; `Companions.h` has who is with the player; `NpcTemplates.h` what a leveled NPC will be; `Perks.h` the
-  player's rank of a perk; and `game::isDead(actor)` ([game README](../src/core/game/README.md#actors)).
-- **Actor values**: `core/game/ActorValues.h` sets one by what the job is about: `setCurrentActorValue` (health, action
-  points, radiation), `setActorValueThroughBase` (speed), `setPermanentModifier` (a bonus that does not grow with each
-  load), and `refreshDerivedActorValue` after a game setting it comes from changed; `getMaxActorValue`, the most health or
-  action points fill to, a chem's bonus in it, which `GetPermanentActorValue` leaves out. The README says which to use, and
-  when the engine's own ([game README](../src/core/game/README.md#actor-values)).
-- **Power armor**: `core/game/PowerArmor.h` has the frame an actor is in, the pieces worn by slot with their health, the
-  condition and the charge, `repairPowerArmor(actor)`, broken pieces put on again too, and `refillPowerArmorCharge(actor)`;
-  `findPowerArmorFrames(cell)`; and `placePowerArmor`, a frame in the world with the pieces and core it is given.
-  `PowerArmorSlots.h` has a piece's slot and family by its keywords. `Placing.h` has `DelayedEnable`, polled each frame,
-  which shows a reference filled while it was disabled. The README says when `isInPowerArmor()` and the engine's
-  `RE::PowerArmor::ActorInPowerArmor` differ ([game README](../src/core/game/README.md#power-armor)).
-- **What an actor holds and wears**: `core/game/Equipping.h` has `getHeldWeapon(actor)`, the gun or melee weapon in hand
-  with its instance data, aim model and muzzle flash, read under the game's lock; `getEquippedWeapons(actor)`, grenades and
-  mines too; and `getWornArmor(actor, slot)`, as the hat in slot 30, also for an armor that fills several slots.
-  `ItemFacts.h` has `getWeaponAmmo`, with how many of an ammo fill a magazine, a fusion core being one; `getDefaultMods`,
-  the mods an item comes with; and `isNonPlayable`. `BipedSlots.h` has the slots by the Creation Kit's numbers. The README
-  says which of the ways to the equipped weapon to use ([game README](../src/core/game/README.md#what-is-equipped)).
-- **Changing an inventory**: `core/game/Inventory.h` has `addToInventory`, `removeStack`, `emptyInventory` and
-  `renameStack`, for any reference; `ObjectMods.h` has `attachMod` and `removeMod`, which change the mods of a stack as the
-  workbench does, also of an item carried more than once, and take off the right mod where a plugin no longer loaded left
-  dead ones; `Equipping.h` has `equipStack`, `reequipItem` and `reequipHeldWeapon`, so the game builds an item anew, and
-  `WeaponRedraw`, polled each frame, which draws the player's weapon again where VR leaves it holstered after that
-  ([game README](../src/core/game/README.md#changing-an-inventory)).
-- **Reading an inventory**: `core/game/Inventory.h` has `getInventoryStacks(reference)`, every stack of the player, an
-  actor or a container, or one item's, taken under the inventory's lock and used after it, so a mod can remove or equip as
-  it goes through them. An `InventoryStack` has its item, place, count and flags, and reads on demand its name, instance
-  data, mods, legendary effect, health, any extra data, and whether a quest needs it; `isLiveMod(mod)` tells the mods of a
-  plugin no longer loaded ([game README](../src/core/game/README.md#inventories)).
-- **Reading the load order on a worker**: `core/game/LoadOrder.h` has what an index of every item, NPC or quest reads:
-  `FormArrays::copy({ types })`, the form arrays copied on the game thread, as the game adds to some while a worker would
-  walk them; `getPluginRanks()`, each plugin's place in the load order, light plugins among the full ones; and
-  `readEditorIds(wanted)`, the forms by editor ID, without the map's entries that point to no form.
-  `BackgroundRead::get(Await)` waits or not as its caller says, and `game::findSetting(name)` finds a game or an INI setting
+  - `getBodyPart(actor, part)` is the part, `getBodyPartName(actor, part)` its name as VATS shows it, and
+    `getLimb(actor, part)` its limb, on any race.
+  - `getBodyPartDamageMult(actor, part)` is what it multiplies a hit's damage by. A `Hit`'s `healthDamage` includes it
+    and its `totalDamage` doesn't.
+- **Enemies, allies and companions** ([game README](../src/core/game/README.md#actors)):
+  - `Hostility.h` has `isHostileToPlayer(actor)`, `makePlayerEnemy(actor)`, `makePlayerAlly(actor)`, and
+    `makePeaceWithPlayer(actor)` for after the player hit it. Poll the `DelayedAttack` that `makePlayerEnemy` gives each
+    frame: it starts the attack of an NPC placed a moment ago.
+  - `Factions.h` reads and sets how a faction treats the player, the marks of an enemy and of the expelled included.
+  - `Companions.h` has who is with the player, `NpcTemplates.h` what a leveled NPC will be, and `Perks.h` the player's
+    rank of a perk. `game::isDead(actor)` is new too.
+- **Actor values**: `core/game/ActorValues.h` has a setter for each job. The README says which to use, and when to use
+  the engine's own ([game README](../src/core/game/README.md#actor-values)).
+  - `setCurrentActorValue` is for health, action points and radiation, and `setActorValueThroughBase` for speed.
+  - `setPermanentModifier` is for a bonus that doesn't grow with each load.
+  - `refreshDerivedActorValue` is for after a change to a game setting the value comes from.
+  - `getMaxActorValue` is the most that health or action points fill to. It includes a chem's bonus, which
+    `GetPermanentActorValue` leaves out.
+- **Idles, sounds and effects** ([game README](../src/core/game/README.md)):
+  - `Idles.h` plays an idle animation on an actor near the player, or has the actor leave the one it plays.
+  - `Sounds.h` plays a sound descriptor where a reference is, with a handle that stops it.
+  - `Spells.h` has `getActiveEffects`, the effects an actor is under, and `hasOwnSpell`, whether a spell is the actor's
+    own or its record's.
+- **Power armor**: `core/game/PowerArmor.h` has the frame an actor is in, the worn pieces by slot with their health, the
+  condition and the charge. The README says when `isInPowerArmor()` and the engine's `RE::PowerArmor::ActorInPowerArmor`
+  differ ([game README](../src/core/game/README.md#power-armor)).
+  - `repairPowerArmor(actor)` also puts broken pieces on again, and `refillPowerArmorCharge(actor)` fills the charge.
+  - `findPowerArmorFrames(cell)` finds frames, and `placePowerArmor` places one with the pieces and core it is given.
+  - `PowerArmorSlots.h` has a piece's slot and family by its keywords.
+
+### New: items and inventories
+
+- **What an actor holds and wears** ([game README](../src/core/game/README.md#what-is-equipped)): the README says which
+  of the ways to the equipped weapon to use.
+  - `core/game/Equipping.h` has `getHeldWeapon(actor)`, the gun or melee weapon in hand with its instance data, aim
+    model and muzzle flash. `getEquippedWeapons(actor)` has grenades and mines too.
+  - `getWornArmor(actor, slot)` is the armor in a slot, such as the hat in slot 30, also for an armor that fills
+    several. `BipedSlots.h` names the slots by the Creation Kit's numbers.
+  - `ItemFacts.h` has `getWeaponAmmo`, with how many of an ammo fill a magazine (one for a fusion core),
+    `getDefaultMods`, the mods an item comes with, and `isNonPlayable`.
+- **Reading an inventory**: `getInventoryStacks(reference)` in `core/game/Inventory.h` gives every stack of the player,
+  an actor or a container, or one item's. A mod can remove or equip as it goes through them.
+  - An `InventoryStack` has its item, place, count and flags, and reads the rest on demand: its name, instance data,
+    mods, legendary effect, health, extra data, and whether a quest needs it.
+  - `isLiveMod(mod)` is false for the mods of a plugin no longer loaded
+    ([game README](../src/core/game/README.md#inventories)).
+- **Changing an inventory** ([game README](../src/core/game/README.md#changing-an-inventory)):
+  - `Inventory.h` has `addToInventory`, `removeStack`, `emptyInventory` and `renameStack`, for any reference.
+  - `ObjectMods.h` has `attachMod` and `removeMod`, which change a stack's mods as the workbench does. They also work on
+    an item carried more than once, and take off the right mod where a plugin no longer loaded left dead ones.
+  - `Equipping.h` has `equipStack`, and `reequipItem` and `reequipHeldWeapon`, so the game builds an item anew.
+  - VR can leave the player's weapon holstered after that. Poll a `WeaponRedraw` each frame to draw it again.
+
+### New: the world
+
+- **Travel, places, time and weather** ([game README](../src/core/game/README.md#the-world)):
+  - `core/game/PlayerTravel.h` moves the player anywhere, with `movePlayerTo(place, position, heading)` or
+    `movePlayerTo(reference)`. `getPlayerMoveBlock()` says why a move can't be done now, for example from a chair.
+    `moveToPlayer` brings an actor.
+  - `Places.h` has what a place is called, `getPlaceName(reference)`, and what is around the player in every loaded
+    cell, `findReferencesNear(origin, radius)`.
+  - `GameTime.h` reads and sets the date and time, the days passed, the timescale and the game's speed.
+  - `Weather.h` has the weather now, a weather's kind (such as rain or fog) and `setWeather`. Call `holdWeather` each
+    frame to keep a weather, which no engine call does.
+- **A frame's game time**: `getFrameGameTime()` in `core/game/GameTime.h` is the seconds of game time the frame took. It
+  is less in slow motion, and 0 while `isGamePaused()` ([game README](../src/core/game/README.md#time)).
+- **Placing things**: `core/game/Placing.h` has `placeInWorld(object, position, heading)`, for an NPC too, and
+  `deleteReference`, which takes a reference away for good. Poll a `DelayedEnable` each frame to show a reference that
+  was filled while disabled ([game README](../src/core/game/README.md#placing-things)).
+- **Ray casts**: `castRay(from, to, settings)` in `core/game/RayCast.h` finds what is between two points in the physics
+  world, as for a line of sight. The settings name the layers it passes through (`RE::CollisionLayers`), by default the
+  invisible volumes ([game README](../src/core/game/README.md#ray-casts)).
+- **Settlements** ([game README](../src/core/game/README.md#settlements)): `core/game/Settlements.h` has the settlement
+  the player is in, by its workshop, with its name and happiness.
+  - The build limit can be read and set. `getBuildLimitInForce` is the limit in force, the game's default where the
+    settlement has none of its own.
+  - `getSettlementObjects(workshop)` has what the settlement has, and what of it is damaged.
+    `repairSettlement(workshop)` repairs it, dead turrets too.
+  - `addSettler` and `addBuiltObject` make what a mod places the settlement's own, so the settlement counts it.
+- **Map markers and headings**: `getMapMarkers()` in `core/game/MapMarkers.h` has every map marker of the load order.
+  `revealMapMarker(marker, fastTravel)` shows one, and the save keeps it
+  ([game README](../src/core/game/README.md#map-markers)). `Headings.h` turns a heading between radians and degrees.
+
+### New: saves and settings
+
+- **Changes no save keeps**: a change a mod makes for a while, and takes back
+  ([game README](../src/core/game/README.md#changes-for-a-while)).
+  - `saveHolds().hold(name, steps)` in `core/game/SaveHolds.h` is for something the game saves, such as a keyword on an
+    actor. `ModBase` takes the change back before each save, makes it again after, and ends it at a load. It is in no
+    save, also after a crash or without the mod.
+  - `HeldGlobals.h` has the steps for globals, and `HeldKeyword.h` for a keyword on an actor.
+  - `heldSettings().hold(name, value)` in `HeldSettings.h` is for game and INI settings: numbers, switches and texts. It
+    writes the value again where another mod changes it.
+- **Saves** ([game README](../src/core/game/README.md#saves)):
+  - `core/game/SavedGames.h` has `saveGame(name)`, which never writes over a save, `loadGame(file)` and
+    `getSaveFiles()`, which reads Mod Organizer's folder too. `playerIdOf(file)` in `SaveNames.h` tells whose a save is.
+  - The new hook `ModBase::onGameSaved(saveName)` runs in the frame after each save.
+  - All these names are UTF-8. `kPreLoadGame` and the game's own calls, such as `DeleteSaveFile`, use the ANSI code
+    page: convert with `common::ansiToUtf8` / `utf8ToAnsi`.
+- **Reading a setting**: `core/game/GameSettings.h` reads one by name, and `game::isSurvivalMode()` tells Survival.
+
+### New: records, scripts and workers
+
+- **Forms by plugin, and their names**: `core/game/Forms.h` ([game README](../src/core/game/README.md#forms)).
+  - `getPluginForm(form)` is the plugin that defines a form and its ID within it. `findForm(plugin, localId)` goes back,
+    for a form kept in a config or a file.
+  - `findPlugin(name)` finds an enabled plugin by its file name. `findPluginOf(formId)` finds one by the load-order
+    index, light plugins too, and is quick enough for a scan.
+  - `getFormName(form)` is a form's name in UTF-8. `gameTextToUtf8` (`GameText.h`) converts any text of the game's data,
+    which an English plugin has in Windows-1252.
+  - `getKeywordEditorIds(form)` has a form's keywords, and `FormIds.h` takes a form ID apart.
+  - `game::getLoadedPlayer()` is the player, null until a game is loaded.
+- **Scripts, conditions and quest starts**:
+  - `readAttachedScripts(form)` in `core/game/Scripts.h` has every Papyrus script attached to a form, with its variables
+    and properties as they are now ([papyrus](../src/core/game/README.md#papyrus)).
+  - `Conditions.h` has `readConditions`, a form's conditions as lines with the functions named, and `checkConditions`,
+    which evaluates each line and the whole now.
+  - `getStoryStarts(quest)` in `StoryManager.h` has the Story Manager's nodes and event that start a quest.
+- **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`,
+  such as `workshopObjectActorScript.HandleRepair` on a workshop actor. `callPapyrusMethod` binds the form's own type,
+  where the VM doesn't find an attached script's function ([game README](../src/core/game/README.md#papyrus)).
+- **A read on a worker**: `common::BackgroundRead<T>` reads a value once on a thread of its own, such as an index of the
+  load order too slow for a frame ([common README](../src/core/common/README.md#reading-in-the-background)).
+  - Its start copies, on the game thread, what only that thread may read.
+  - `get()` never waits, `wait()` does, and `BackgroundRead::get(Await)` does as its caller says.
+    `common::backgroundReadsFinished()` tells a view to ask again.
+- **Reading the load order on a worker**: `core/game/LoadOrder.h` has what an index of every item, NPC or quest reads
   ([game README](../src/core/game/README.md#reading-the-load-order)).
-- **Forms by plugin, and their names**: `core/game/Forms.h` has `getPluginForm(form)`, the plugin that defines a form
-  and its ID within it, and `findForm(plugin, localId)` back, for a form kept in a config or a file; `findPlugin(name)`,
-  an enabled plugin by its file name; `findPluginOf(formId)` by the load-order index, light plugins too, quick enough for
-  a scan; `getFormName(form)` in UTF-8, over
-  `gameTextToUtf8` (`GameText.h`) for any text of the game's data, which an English plugin has in Windows-1252; and
-  `getKeywordEditorIds(form)`. `FormIds.h` takes a form ID apart. `game::getLoadedPlayer()` is the player, null until a
-  game is loaded ([game README](../src/core/game/README.md#forms)).
-- **A read on a worker**: `common::BackgroundRead<T>` reads a value once on a thread of its own, as an index of the
-  load order's records too slow for a frame: its start copies on the game thread what only it may read, `get()` never
-  waits and `wait()` does; `common::backgroundReadsFinished()` tells a view to ask again
-  ([common README](../src/core/common/README.md#reading-in-the-background)).
+  - `FormArrays::copy({ types })` copies the form arrays on the game thread, as the game adds to some while it runs.
+  - `getPluginRanks()` has each plugin's place in the load order, light plugins included.
+  - `readEditorIds(wanted)` has the forms by editor ID, without the map's entries that point to no form.
+  - `game::findSetting(name)` finds a game or an INI setting.
+
+### New: UI and debug draw
+
 - **VR: a panel that goes with a view the mod moves**: `PanelSurface::carry(move)` moves the panel by a transform of the
-  world, so a mod that flies the player's view keeps it where it is from the player
-  ([imgui README](../src/core/imgui/README.md#a-mods-panel)).
-- **VR: the keyboard below a field's canvas**: a text field at the foot of its canvas has the keyboard open below the
-  canvas, clear of it, where it opens over the canvas's bottom edge: `controls::TextOptions::keyboardBelow`, or
-  `imgui::setItemKeyboardBelow()` after an `ImGui::InputText`; nothing on flat
+  world, so it stays with a player whose view the mod flies ([imgui README](../src/core/imgui/README.md#a-mods-panel)).
+- **VR: the keyboard below a field's canvas**: for a field at the foot of its canvas, the keyboard can open clear of the
+  canvas. Set `controls::TextOptions::keyboardBelow`, or call `imgui::setItemKeyboardBelow()` after an
+  `ImGui::InputText`. It does nothing on flat
   ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard)).
-- **A command line's keys**: `controls::textEdit` takes `TextKeys`, which gets Tab, Up, Down and Ctrl+Up/Down from a
-  physical keyboard while the field is edited and may replace its text, as completion and a history; Tab then keeps
+- **A command line's keys**: `controls::textEdit` takes `TextKeys`, a callback for Tab, Up, Down and Ctrl+Up/Down from a
+  physical keyboard while the field is edited. It may replace the text, as for completion and a history, and Tab keeps
   the edit ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
-- **A Bookmark icon**: `controls::Icon::Bookmark`, a ribbon with a notch at its foot, among a button's icons, for a
-  button that keeps a thing in a list ([controls README](../src/core/imgui/controls/README.md)).
-- **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box
-  from the edited field, so the field stays edited and the VR keyboard open, as a list of offers pressed while typing;
+- **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box from
+  the edited field. The field stays edited and the VR keyboard open, as for a list of offers.
   `controls::replaceEditedText(id, text)` puts a text in the field with the caret at its end
   ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
+- **An action's second button disabled alone**: `ActionAmount::secondDisabled` dims a `labelledAction`'s second button,
+  and nothing presses it. The label, main button and slot stay enabled
+  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+- **A Bookmark icon**: `controls::Icon::Bookmark`, for a button that keeps a thing in a list
+  ([controls README](../src/core/imgui/controls/README.md)).
+- **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long
+  ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
+- **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws under the panels and the
+  game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays readable over the views it works with
+  ([debug README](../src/vr/debug/README.md#usage)).
+
+### Changed
+
 - **VR: the input suppression hook at first use**: `VRControllersSuppressor` patches `IVRSystem`'s controller-state
-  polls at the frame start after an owner first suppresses or inverts something (the ImGui pointer as its ray first
-  reaches a panel), where it patched them at the first frame, so a mod that hides no input leaves the game's polls
-  alone. Suppression works as before ([input README](../src/vr/input/README.md#suppressing-input)).
-- **A shorter template `CLAUDE.md`**: it keeps the commands, the rules and the map of the mod, and points to the
-  framework's guides for the rest. **Upgrading:** an existing mod may copy the template's `CLAUDE.md` again, keeping
-  its own paragraph and components.
-- **VR: the numeric keyboard's digits as a phone keypad's**: 1 2 3 on top and 7 8 9 above the 0, where they were a
-  PC numpad's, 7 8 9 on top ([VR keyboard](tech/vr-keyboard.md)).
-- **VR: a world UI under a HUD mod**: `attachPresetToWorldAtHMD` attaches to `UprightHmdNode` and places the UI at a
-  fixed scale of 0.5, where it took the place and scale of the HUD's `world_HMD_info.nif`: a mod that scaled that node
-  to 0 made every world panel and the keyboard invisible, with nothing in the log. The look is unchanged. An element
-  whose world transform is not usable is skipped, with a warning naming it and its attach node
-  ([vrui README](../src/vr/vrui/README.md)).
-- **Flat: a save while a panel takes the input**: the input menu allows saving (`kAllowSaving`), as the game drops a
-  save asked for while a menu without it is open, so a panel's own Save, or the console's `save` over it, is written.
-- **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`, as
-  `workshopObjectActorScript.HandleRepair` on a workshop actor: `callPapyrusMethod` binds the form's own type, where the VM
-  finds no function of an attached script ([game README](../src/core/game/README.md#papyrus)).
-- **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long,
-  as a hit's damage where it landed ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
-- **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws in the game's
-  player-space pass under the panels and the game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays
-  readable over the world views it works with ([debug README](../src/vr/debug/README.md#usage)).
-- **An action's second button disabled alone**: with `ActionAmount::secondDisabled`, a `labelledAction`'s second button
-  is dimmed and pressed by nothing while its label, main button and slot stay enabled, as Stop beside Start on a quest
-  that does not run ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  polls once something is first suppressed or inverted, as when the ImGui pointer's ray first reaches a panel. Before,
+  it patched them at the first frame. A mod that hides no input now leaves the game's polls alone. Suppression itself is
+  unchanged ([input README](../src/vr/input/README.md#suppressing-input)).
+- **VR: the numeric keyboard's digits as a phone keypad's**: 1 2 3 on top and 7 8 9 above the 0. They were a PC numpad's
+  before, 7 8 9 on top ([VR keyboard](tech/vr-keyboard.md)).
+- **A test that crashes opens no dialog**: a failed assert, an abort and a crash print to stderr and end a test
+  executable that links `F4CF::test_main`. A debug build's dialog held the run until someone clicked it, and stays only
+  under a debugger ([mod tests](mod-tests.md)).
+
+### Fixed
+
+- **VR: a world UI under a HUD mod**: a mod that scaled the HUD's `world_HMD_info.nif` to 0 made every world panel and
+  the keyboard invisible. `attachPresetToWorldAtHMD` now attaches to `UprightHmdNode` at a fixed scale of 0.5, and the
+  look is unchanged. An element whose world transform isn't usable is skipped, with a warning that names it and its
+  attach node ([vrui README](../src/vr/vrui/README.md)).
+- **Flat: a save while a panel takes the input**: a panel's own Save, or the console's `save` over it, is written now.
+  The input menu has `kAllowSaving`, without which the game drops the save.
 - **Text rows of one label**: `controls::labelledText` uses the row's `Labelled::key`, so two rows with the same label
   and a key each are edited apart. Before, the text typed in one was written to the other.
 - **The 0.8 upgrade script**: `tools/upgrade_to_0_8.py` points an include of `CallSiteHook.h` to `core/common/`, where

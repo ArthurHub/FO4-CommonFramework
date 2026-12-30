@@ -1,14 +1,14 @@
 # Debug settings
 
 Every mod built on the FO4 Common Framework has a `[Debug]` section in its config file, with the same keys in
-every mod. A player usually needs only the log level, to report a problem. The rest is for testing and
+every mod. As a player you usually need only the log level, to report a problem. The rest is for testing and
 for mod authors.
 
 - **File:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`, under `[Debug]`.
 - **Log:** `Documents\My Games\Fallout4VR\F4SE\<ModName>.log`.
 - **Live:** save the file while the game runs and the change applies at once.
-- **Mistakes:** a typo that breaks the file is logged with its line, and every setting keeps its value
-  until it is fixed.
+- **Mistakes:** if a typo breaks the file, the log gives its line, and every setting keeps its value until
+  you fix it.
 
 ## Quick start
 
@@ -16,7 +16,7 @@ for mod authors.
   afterwards, as `0` fills the log fast.
 - **A dump a mod author asked for:** `aDumpDataOnce = ["skelly"]`. It is written to the log once.
 - **Items, for testing:** `aAddItemsOnce = [{ op = "print", category = "weapons", name = "laser" }]`
-  lists them in the log, and `op = "get"` adds them. Keep a save first.
+  lists them in the log, and `op = "get"` adds them. Save your game first.
 
 ## The keys
 
@@ -52,8 +52,8 @@ for mod authors.
 
 ### `aDumpDataOnce`
 
-A list of dumps to write to the log. Each runs once, and its name is then taken out of the list, in the
-file too.
+A list of dumps to write to the log. Each runs once. Its name is then taken out of the list, in the file
+too.
 
 | Name         | Dumps                                                    |
 | ------------ | -------------------------------------------------------- |
@@ -67,12 +67,12 @@ file too.
 | `perf`       | What each part of the frame cost, since the last reset   |
 | `perf_reset` | Like `perf`, then starts a new window                    |
 
-A mod can add names of its own (FRIK has `weapon_pos`, `weapon_muzzle` and `menus`). A name nothing asks
-for stays in the list. Names are matched whole, in their case.
+A mod can add names of its own (FRIK has `weapon_pos`, `weapon_muzzle` and `menus`). Write a name whole
+and in its case: a name the mod doesn't know stays in the list.
 
-Timing records only once the mod's devbench tool arms, which it does when devbench is installed or a
-Tracy viewer connects. Without either, `perf_reset` starts it: reset, hold the situation you want to
-measure, then `perf`. See [`src/core/perf/README.md`](../src/core/perf/README.md).
+`perf` needs timing to be recording. It records once the mod's devbench tool arms, which it does when
+devbench is installed or a Tracy viewer connects. Without either, start it with `perf_reset`, hold the
+situation you want to measure, then use `perf`. See [`src/core/perf/README.md`](../src/core/perf/README.md).
 
 ### `aAddItemsOnce`
 
@@ -92,9 +92,9 @@ aAddItemsOnce = [
 ]
 ```
 
-- **Start with `print`:** `get` can add a lot of items. Keep a save.
-- **Once:** the list is emptied, in the file too, before it runs, so a request never runs twice, and a
-  wrong one has to be entered again. A comment inside the list goes with it: keep notes above the key.
+- **Start with `print`:** `get` can add a lot of items. Save your game first.
+- **Once:** the list is emptied before it runs, in the file too. A request never runs twice, and a wrong
+  one has to be entered again. A comment inside the list goes with it, so keep notes above the key.
 - **All or nothing:** every request is checked first. If one is wrong, the log says which and why, and
   none runs.
 
@@ -114,9 +114,10 @@ aAddItemsOnce = [
 | `slot`     |        | Armor: a slot or a list of them, matching any, see below                 |
 | `class`    |        | Armor: `light`, `heavy` or `none`. Weapons: `melee`, `gun` or `unarmed`  |
 
-An item has to match every filter of its request. Values can be in any case; keys can't. A `slot` or
-`class` that doesn't fit a category is skipped there with a warning, so one request can cover weapons
-and armor. `get` adds one of each match, but 5 of each throwable and 50 of each ammo.
+- **Filters:** an item has to match every filter of its request. A `slot` or `class` that doesn't fit a
+  category is skipped there with a warning, so one request can cover weapons and armor.
+- **How many:** `get` adds one of each match, but 5 of each throwable and 50 of each ammo.
+- **Upper and lower case** doesn't matter in the values. Write the keys as in the table.
 
 A slot is a Creation Kit number from 30 to 61, or one of these names, in quotes:
 
@@ -134,7 +135,7 @@ A slot is a Creation Kit number from 30 to 61, or one of these names, in quotes:
 
 ## Support switches
 
-Each one ships on the right value. Change one when a mod author asks you to, to tell where a problem
+Each one ships on the right value. Change one only when a mod author asks you to, to find where a problem
 comes from.
 
 ### Scene-depth occlusion
@@ -145,7 +146,7 @@ sSceneDepthStrategy = "auto"
 bSceneDepthDiagnostics = false
 ```
 
-`sSceneDepthStrategy` picks how the world's depth is found, which hides overlay panels behind the world:
+The world's depth is what hides overlay panels behind the world. `sSceneDepthStrategy` picks how it is found:
 
 - **`auto`:** the shipped one.
 - **`direct`:** never resamples. Right without an upscaler, wrong with one.
@@ -161,8 +162,8 @@ The capture reports itself to the log anyway, so a log is usually enough. The de
 
 Where the overlays draw. Debug draw is always on top.
 
-- **`auto`:** the shipped one. In the game's pass, under its menus, or at Submit where that pass can't be
-  hooked, which the log says.
+- **`auto`:** the shipped one. The overlays draw in the game's pass, under its menus. Where that pass can't
+  be hooked, they draw at Submit, and the log says so.
 - **`submit`:** always at Submit, on top of the finished frame and the game's menus.
 
 `submit` tells whether a misdrawn overlay comes from drawing inside the game's pass. See
@@ -180,8 +181,8 @@ itself presses.
 
 ### `sAdjustTarget`
 
-Tunes a value with the controllers in game, and saves it back to the file: the fast way to place a node
-or pose a hand. While a target is set, the mod takes **all** controller input, so you can't move.
+Tunes a value with the controllers in game, and saves it back to the file. It is the fast way to place a
+node or pose a hand. While a target is set, the mod takes **all** controller input, so you can't move.
 
 1. Set `sAdjustTarget` to a target and save the file.
 2. After the config-reload notification, adjust it with the sticks (below).
@@ -239,11 +240,12 @@ sAdjustTarget = "haptictest"
 
 ### Flow values
 
-`fFlowFlag1`, `fFlowFlag2`, `fFlowFlag3` (numbers) and `sFlowText1`, `sFlowText2` (text) mean nothing to
-the framework: the mod's code reads them as `config->debug.flowFlag1` and so on, to switch experiments on
-without a rebuild. An empty value reads as `0` or `""`. `config->debug.flowFlagsAsPoint()` reads the three flags as
-a point, and `flowFlagsAsRotation()` as Euler angles in degrees, for nudging a position or a node's rotation live.
-The one built-in use is `sFlowText1` for [`haptictest`](#haptic-test).
+`fFlowFlag1`, `fFlowFlag2`, `fFlowFlag3` (numbers) and `sFlowText1`, `sFlowText2` (text) are for the mod's
+code, to switch experiments on without a rebuild. It reads them as `config->debug.flowFlag1` and so on. An
+empty value reads as `0` or `""`. The framework itself uses only `sFlowText1`, for [`haptictest`](#haptic-test).
+
+To nudge a position or a node's rotation live, `config->debug.flowFlagsAsPoint()` reads the three flags as a
+point, and `flowFlagsAsRotation()` as Euler angles in degrees.
 
 ### `sLogPattern`
 

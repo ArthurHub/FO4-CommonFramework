@@ -1,33 +1,39 @@
-# `core/modsconfig/` — Mods Config FO4 VR client
+# `core/modsconfig/` — Mods Config FO4 client
 
-[Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config) is an in-game settings menu for
-Fallout 4 VR mods. A mod ships a config spec (`spec.json`) describing its settings, and its DLL can be a
-native client of the menu, adding what only its code knows. This folder is the framework's side of that
-API.
+[Mods Config FO4](https://github.com/ArthurHub/FO4-Mods-Config) displays settings from your mod's
+`spec.json`. The framework's native client adds live state, functions and setting previews. The same
+[client header](ModsConfigFO4Api.h) detects `ModsConfigFO4VR.dll` in Fallout 4 VR and
+`ModsConfigFO4.dll` in flat Fallout 4.
 
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+[Set up your spec](#one-client-per-mod) · [Add functions, states and events](#the-client) ·
+[Preview a setting live](#live-preview-of-the-config) · [Show who overrides a setting](#overrides-the-menu-shows)
 
 ## One client per mod
 
-`ModBase` connects the client at F4SE's `kPostLoad`, under `Settings::name`, when Mods Config FO4 VR is
-installed; the menu matches it to the config spec whose `modName` is that name, in any case. The mod does
-nothing for it (`Settings::modsConfigClient = false` opts out). Without the menu, the mod logs one line.
-`mod-template/` ships a config spec to start from, `data/mod/ModsConfigFO4/Config/MyMod/spec.json`.
+At F4SE's `kPostLoad`, [`ModBase`](../ModBase.cpp) registers the client under the name passed to its
+constructor. Match `modName` in the spec to that name (`Version::PROJECT` in the template).
+The display name can contain spaces. If the menu is absent the mod continues with its own config.
+Set `Settings::modsConfigClient` to `false` to opt out.
 
-- **`modVersion`,** a client state from `Settings::version`: a config spec shows it with
-  `{clientState:modVersion}`, or tests it in a `clientState` condition.
-- **`configFile`,** a client state with the absolute path of the config file the mod loaded
-  (`ConfigBase::getConfigFilePath()`). A mod that switches files at runtime, as FRIK loads
-  `FRIK_FOLVR.toml` with Fallout London VR, has its spec's file take its path from it, so the menu edits
-  the file the mod loaded:
+Start from the [template spec](../../../mod-template/data/mod/ModsConfigFO4/Config/MyMod/spec.json).
+Run the [spec checker](../../../tools/config-spec-check/README.md) against your shipped TOML after changing
+a key or default. For a dual-runtime mod, check both `--game vr` and `--game flat`.
+
+The framework gives every spec these:
+
+- **`modVersion`** is the version string passed to `ModBase` (`Version::NAME` in the template).
+  Show it with `{clientState:modVersion}` or test it in a `clientState` condition.
+- **`configFile`** is a client state with the absolute path of the config file the mod loaded
+  (`ConfigBase::getConfigFilePath()`). Use it when the mod switches files at runtime, as FRIK loads `FRIK_FOLVR.toml`
+  with Fallout London VR. The spec's file takes its path from the state, so the menu edits the file the mod loaded:
 
   ```json
   "main": { "format": "toml", "root": "myGames", "path": "Mods_Config/FRIK/FRIK.toml", "pathFromClientState": "configFile" }
   ```
 
-- **`openDevLayoutFile`,** a client function that opens the [VR UI dev layout](../../vr/vrui/README.md#dev-layout)'s
-  file on the desktop, in Windows' default editor for `.ini` files. A press before the file exists (the
-  dev layout saved on, and a VR UI shown since) answers why. A spec's button enables it with the toggle:
+- **`openDevLayoutFile`** is a VR-only function that opens the [VR UI dev layout](../../vr/vrui/README.md#dev-layout)'s
+  file on the desktop, in Windows' default editor for `.ini` files. The file exists once the dev layout is saved on and
+  a VR UI was shown since. A press before that answers why. A spec's button enables it with the toggle:
 
   ```json
   {
@@ -40,20 +46,23 @@ nothing for it (`Settings::modsConfigClient = false` opts out). Without the menu
   }
   ```
 
-- **The menu's language:** the mod's `common::Texts` load in the language of the menu's texts, the game's or the one the
-  player picked in it, over the one the mod's load gives, and load again as the player picks another, told by the menu's
-  `LanguageChanged` event. It needs a menu of API version 3; with an older one, or none, a load's language stays.
-- **`Settings::modsConfigMinVersion`** is the oldest menu API the mod works with, 1 by default. A mod
-  that uses something newer checks first, `ModsConfigFO4Client::get().apiVersion() >= 2`; one that
-  can't work at all with an older menu sets the setting, and isn't connected to one, with a warning.
-- **One client per name:** a mod that connects a client of its own under its name gets none, and the
-  framework's is refused, with a warning in the menu's log.
+- **The menu's language:** the mod's `common::Texts` load in the language of the menu's texts: the game's, or the one
+  the player picked in the menu. It wins over the language the mod's own load gives. The texts load again when the
+  player picks another, told by the menu's `LanguageChanged` event. This needs a menu of API version 3. With an older
+  one, or none, the load's language stays.
+
+Rules for the connection:
+
+- **Menu version:** `Settings::modsConfigMinVersion` is the oldest menu API the mod works with, 1 by default. Before
+  using something newer, check `ModsConfigFO4Client::get().apiVersion() >= 2`. Raise the setting only if the mod can't
+  work at all with an older menu: it then isn't connected to one, and logs a warning.
+- **One client per name:** if the mod connects a client of its own under its name first, the menu refuses the
+  framework's, with a warning in the menu's log. The mod then gets none of the above.
 
 ## The client
 
-The client is `mods_config::api::ModsConfigFO4Client`, of the client header. A mod adds what the menu
-calls to it in C++, at any time: what is added before `kPostLoad` is given to the menu as the client
-connects. While Mods Config FO4 VR is not installed nothing is called.
+Add what the menu calls to `mods_config::api::ModsConfigFO4Client`, in C++, at any time. What you add before `kPostLoad`
+is given to the menu as the client connects. When the menu is absent, the callbacks stay idle.
 
 ```cpp
 #include "core/modsconfig/ModsConfigFO4Api.h"
@@ -113,55 +122,65 @@ modsConfig.openMenu("body");
 modsConfig.setPendingValue("fScale:Main", 1.5f);
 ```
 
+Adding to it:
+
 - **Names** of functions, states and options are registered once: the first stays. A quick launch
   entry adds its function, under its name.
 - **A function returns at once.** Longer work goes on after it, and a state tells the rows that it runs.
-- **A state's setter** applies what the menu gives it: each preview of a `live` setting, its Discard,
-  and the value a Save wrote. It doesn't persist: a mod that keeps the value writes it from
-  `subscribeToSaves`. A state with no setter is a `readOnly` setting's.
-- **`minimizeMenu` / `restoreMenu`** move the menu aside and back, from any flow of the mod.
-  `restoreMenu` does nothing unless the menu is minimized.
-- **`closeMenu`** closes the menu as the player's Exit does: with unsaved changes it asks first, or
-  drops them with `closeMenu(true)`. It needs a menu of API version 2, and does nothing on an older one.
-- **`setPendingValue`** hands an edit of the mod's own UI to the menu as a setting's pending value, in
-  its valueType, so the menu's Save writes it. The menu takes it while it shows the mod, shown or
-  minimized, but not from a `subscribeToChanges` or `subscribeToSaves` handler. The mod applies the value
-  before it hands it over: a `live` one comes back during the call marked `handedOver`, which the live
-  preview records with no reload, so a mod can hand over a value every frame.
-- **`subscribeToChanges` / `subscribeToSaves`** tell each change of a `live` setting and what each Save
-  wrote, for what the overrides don't cover ([live preview](#live-preview-of-the-config)).
-- **`api()`** is the menu's interface, for what the class doesn't wrap; null until connected.
+- **A state's setter** applies what the menu gives it: each preview of a `live` setting, its Discard, and the value a
+  Save wrote. It doesn't persist. A mod that keeps the value writes it from `subscribeToSaves`. A state with no setter
+  is for a `readOnly` setting.
+- **`subscribeToChanges` / `subscribeToSaves`** tell each change of a `live` setting and what each Save wrote. Use them
+  for what the overrides don't cover ([live preview](#live-preview-of-the-config)).
 - **Game thread:** everything runs on it. A callback that throws or faults cuts the mod's client off
   until the game restarts.
+
+Controlling the menu:
+
+- **`minimizeMenu` / `restoreMenu`** move the menu aside and back, from any flow of the mod.
+  `restoreMenu` does nothing unless the menu is minimized.
+- **`closeMenu`** closes the menu as the player's Exit does. With unsaved changes it asks first, and `closeMenu(true)`
+  drops them. It needs a menu of API version 2, and does nothing on an older one.
+- **`setPendingValue`** hands an edit of the mod's own UI to the menu as a setting's pending value, in its valueType, so
+  the menu's Save writes it. Apply the value in the mod before you hand it over.
+  - The menu takes it while it shows the mod, shown or minimized. It doesn't take it from a `subscribeToChanges` or
+    `subscribeToSaves` handler.
+  - A `live` value comes back during the call, marked `handedOver`. The live preview records that with no reload, so a
+    mod can hand over a value every frame.
+- **`api()`** is the menu's interface, for what the class doesn't wrap. It is null until connected.
 
 The calls, what may pass between the DLLs and the versions are in the client header and the menu's
 [Native API](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/design/architecture.md#native-api).
 
 ## Live preview of the config
 
-A `live` setting kept in the mod's own config file is previewed with no code of the mod's.
-`ConfigPreviews`, which `ModBase` subscribes to the client, turns the menu's changes into session
-overrides, under the owner `modsConfigF4SEName()`, `ModsConfigFO4VR` in VR and `ModsConfigFO4` on flat:
+A `live` setting kept in the mod's own config file is previewed without any code of yours, if the mod reads the value on
+each load. A value read only at startup doesn't preview, so its setting says `restart`.
 
-- **A preview** sets the override of the value's path (`Main` and `fScale` for `["Main", "fScale"]`), and
-  the config reloads as for a change of the file.
-- **A Discard** clears it, and the file's value applies again.
-- **A Save** clears the overrides of what it wrote, with one reload that reads the file.
-- **A change the mod handed over** (`handedOver`, from its own `setPendingValue`) sets or clears the override
-  with no reload: the mod has the value already, and its values not handed over yet stay.
+`ConfigPreviews`, which `ModBase` subscribes to the client, turns the menu's changes into
+[session overrides](../config/README.md#session-overrides). Their owner is `modsConfigF4SEName()`: `ModsConfigFO4VR` in
+VR and `ModsConfigFO4` on flat.
 
-So a value the mod reads on each load previews live; one read only at startup doesn't, and its setting
-says `restart`. A setting of another file or of the game is the mod's, through `subscribeToChanges` and
-`subscribeToSaves`. The overrides of devbench and the mod's API callers stay.
+| In the menu | What happens to the override |
+|-------------|------------------------------|
+| A preview | It is set for the value's path (`Main` and `fScale` for `["Main", "fScale"]`), and the config reloads as for a change of the file. |
+| A Discard | It is cleared, and the file's value applies again. |
+| A Save | Those of what it wrote are cleared, with one reload that reads the file. |
+| A change the mod handed over (`handedOver`, from its own `setPendingValue`) | It is set or cleared with no reload. The mod has the value already, and its values not handed over yet stay. |
+
+The overrides of devbench and the mod's API callers stay. A setting of another file or of the game is the mod's to
+handle, through `subscribeToChanges` and `subscribeToSaves`.
 
 ## Overrides the menu shows
 
-A value another caller overrides for the session, as another mod does through the mod's API, makes a change
-of its setting in the menu do nothing until the override ends. `ConfigPreviews` answers the menu, through
-the client's `addOverrides`, with every override of a setting kept in the mod's config file
-(`getConfigOverrides(section, key)`): the owner's name, as the caller gave it, and the value in the
-setting's type, the one in effect first. It leaves none out: the menu drops its own previews, under its name.
-The menu marks the row and names the owner and the value in effect.
+Another caller can override a value for the session, as another mod does through the mod's API. A change of its setting
+in the menu then does nothing until the override ends. The menu marks the row and names the owner and the value in
+effect.
+
+For settings kept in the mod's config file, `ConfigPreviews` tells the menu through the client's `addOverrides`. It
+answers with every override of the setting (`getConfigOverrides(section, key)`), the one in effect first: the owner's
+name, as the caller gave it, and the value in the setting's type. It leaves none out, and the menu drops its own
+previews, under its name.
 
 A mod with overrides of its own, outside the config, adds a source the same way:
 
@@ -173,6 +192,6 @@ modsConfig.addOverrides([](const Setting& setting) {
 
 ## Vendored header
 
-`ModsConfigFO4Api.h` is the menu's client header, copied verbatim from its `src/api/`: never edit or
-reformat it here. It holds the interfaces between the DLLs and the C++ client over them, compiled into
-the mod, and has its own include guard, so a mod with its own copy compiles with both.
+`ModsConfigFO4Api.h` is the menu's client header, copied verbatim from its `src/api/`: never edit or reformat it here.
+It holds the interfaces between the DLLs and the C++ client over them, compiled into the mod. It has its own include
+guard, so a mod with its own copy compiles with both.

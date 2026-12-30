@@ -1,15 +1,16 @@
 # Controller bindings
 
 A binding is one of a mod's controls: the hand, the button, and how you press it. Every mod built on
-The FO4 Common Framework writes its bindings the same way, in its config file. Gestures, where you reach a
-hand to a spot and press there, are in [Activation spheres](activation-spheres.md).
+the FO4 Common Framework writes its bindings the same way, in its config file. You can change them with a
+text editor such as Notepad. For gestures, where you reach a hand to a spot and press there, see also
+[Activation spheres](activation-spheres.md).
 
 - **File:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`. Which bindings it has,
   and their defaults, is up to the mod.
 - **Live:** save the file while the game runs and the change applies at once.
-- **Mistakes:** a binding that can't be read is logged with what is wrong, and the mod uses its default
-  for it. A typo that breaks the whole file is logged with its line, and every setting keeps its value
-  until it is fixed.
+- **Mistakes:** if a binding can't be read, the mod uses its default for it, and the mod's
+  [log](debug-config.md) says what is wrong. If a typo breaks the whole file, the log gives its line, and
+  every setting keeps its value until you fix it.
 
 ## Quick start
 
@@ -24,7 +25,7 @@ kOpenMenu = { hand = "offhand", type = "longpress", button = "grip" }
 - **Turn it off:** `kOpenMenu = { type = "none" }`. Deleting the line brings back the mod's default
   instead.
 
-Words can be in any case. `primary` and `offhand` follow the game's left-handed mode.
+Upper or lower case doesn't matter in these words. `primary` and `offhand` follow the game's left-handed mode.
 
 ## The binding
 
@@ -54,11 +55,13 @@ b, thumbstick, menu, system`.
 | `left` / `right` | That controller, whichever hand you use   |
 | `any`            | Either: the hand that presses it fires it |
 
-Use `primary` and `offhand` over `left` and `right`, so the binding follows left-handed mode. A mod can
-narrow `any` to the hand that matters: a menu's Back to the hand that points at the menu, a gesture to
-the hand in its zone.
+Prefer `primary` and `offhand` to `left` and `right`, so the binding follows left-handed mode. With `any`,
+a mod can still accept only the hand that matters. A menu's Back takes the hand that points at the menu,
+and a gesture takes the hand in its zone.
 
 ### Type
+
+`duration` is in seconds. The number in brackets is used when you leave it out.
 
 | Word        | Fires                                  | `duration`                                       |
 | ----------- | -------------------------------------- | ------------------------------------------------ |
@@ -68,7 +71,7 @@ the hand in its zone.
 | `longpress` | Once, when held long enough            | How long to hold (`0.6`)                         |
 | `double`    | On the second of two quick presses     | The longest gap between them (`0.4`)             |
 | `hold`      | Every frame while held                 | How long it is held before it starts (`0`)       |
-| `touch`     | While the button is touched, not pressed |                                                |
+| `touch`     | While your finger touches the button, pressed or not |                                    |
 | `axis`      | When the stick is pushed               | Not used, see [Thumbstick](#thumbstick)          |
 | `none`      | Never: the binding is off              |                                                  |
 
@@ -92,19 +95,20 @@ kScrollUp = { hand = "primary", type = "axis", direction = "up" }
 kAdjust = { hand = "primary", type = "axis", direction = "updown" }
 ```
 
-- **Direction:** `up`, `down`, `left` or `right`. For the stick moved rather than pushed one way: `any`,
-  `updown` or `rightleft`, whose prompt shows the stick with arrows around it.
+- **Direction:** `up`, `down`, `left` or `right`. For an action that takes more than one way, use `any`,
+  `updown` or `rightleft`. Its prompt in the game shows the stick with arrows around it.
 - **Threshold:** how far the stick has to go, 0 to 1. `0.85` when left out.
-- **Held, it repeats:** a second step after about a third of a second, then faster the longer you hold
-  it: twice as fast after 1 s, four times after 2.5 s. `accelerate = false` keeps one pace, for an action
-  that must not run away, such as switching tabs. Letting go, or pushing another way, starts over.
-- **Trigger or grip as an axis:** `axis = "trigger"` reads how far it is squeezed, not the button:
+- **Held, it repeats:** the second step comes after about a third of a second. The steps are twice as fast
+  after 1 s, and four times as fast after 2.5 s. Letting go, or pushing another way, starts over.
+- **One pace:** `accelerate = false` stops the steps from getting faster, for an action that must not run
+  away, such as switching tabs.
+- **Trigger or grip as an axis:** `axis = "trigger"` reads how far the trigger is squeezed, not the button:
   `{ hand = "right", type = "axis", axis = "trigger", direction = "up", threshold = 0.7 }`.
 
 ### Chords
 
-A `modifier` is a button that has to be held down while the binding fires. It is on the binding's own
-hand, unless it names a `hand`:
+A `modifier` is a second button that you have to hold down for the binding to fire. It is on the binding's
+own hand, unless it names a `hand`:
 
 ```toml
 kFastTravel = { hand = "primary", type = "press", button = "trigger", modifier = { hand = "offhand", button = "grip" } }
@@ -115,14 +119,15 @@ kFastTravel = { hand = "primary", type = "press", button = "trigger", modifier =
 ### Suppressing the game input
 
 `suppress = true` hides the button from the game while the mod uses the binding, so the button doesn't
-also do its normal action. It is off by default, and works where the mod applies it: today, an
-[activation sphere](activation-spheres.md), while your hand is in its zone. The trigger that grabs a
-flashlight then doesn't also fire your weapon.
+also do its normal action. The trigger that grabs a flashlight then doesn't also fire your weapon.
+
+It is off by default, and works only where the mod applies it. Today that is an
+[activation sphere](activation-spheres.md), while your hand is in its zone.
 
 ### From an INI file
 
-A mod that moved its config from an INI file reads your old line (`sOpenMenu = offhand longpress grip`)
-into a table the first time it starts, so a changed binding is kept.
+Some mods moved their config from an INI file. The first time such a mod starts, it turns your old line
+(`sOpenMenu = offhand longpress grip`) into the new form, so a binding you changed is kept.
 
 ## For mod authors
 

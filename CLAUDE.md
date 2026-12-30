@@ -2,7 +2,8 @@
 
 The FO4 Common Framework is a **static library** for F4SE plugins of Fallout 4 VR and flat Fallout 4, built on
 [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib). A mod starts from [`mod-template/`](mod-template/),
-following [`docs/creating-a-new-mod.md`](docs/creating-a-new-mod.md).
+following [`docs/creating-a-new-mod.md`](docs/creating-a-new-mod.md). For a prompt to give an agent in a new
+mod's directory, see [Creating a mod with AI](docs/creating-a-mod-with-ai.md).
 
 ## Build and test
 

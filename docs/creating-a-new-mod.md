@@ -263,6 +263,7 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 - **[Controller bindings](input-binding.md)** and **[activation spheres](activation-spheres.md):**
   rebindable inputs and reach-into-a-zone gestures, as players see them.
 - **[`vr/input/`](../src/vr/input/README.md):** controller input, haptics, and taking buttons from the game.
+- **[`core/actions/`](../src/core/actions/README.md):** blocking what the game's own buttons start, and starting it from code.
 - **[`core/game/`](../src/core/game/README.md):** nodes, skeleton, weapon and menu state, the HUD, activation spheres,
   and [Papyrus](../src/core/game/README.md#papyrus): natives a script calls, and calling scripts.
 - **[`vr/vrui/`](../src/vr/vrui/README.md):** in-world VR UI: panels and buttons drawn from text and images.

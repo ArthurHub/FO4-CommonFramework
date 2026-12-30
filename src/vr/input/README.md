@@ -195,6 +195,9 @@ A new trigger on a hand replaces whatever was playing on it. Main thread only.
 
 ## Suppressing input
 
+This hides a button from the game and every other mod. To stop one thing the button does and leave its other uses, block the
+[game action](../../core/actions/README.md) in its place.
+
 `VRControllersSuppressor` hooks `IVRSystem::GetControllerState[WithPose]` (vtable slots 34/35). The
 game and other mods see the filtered state; your DLL keeps reading the real hardware because
 `VRControllersManager` wraps its own poll in a `SelfControllerReadScope` (a thread-local marker the

@@ -27,6 +27,11 @@ major version is `0`, a minor bump may break the API; the **Upgrading** notes sa
   - On VR the handlers of a menu and of other input receivers are called for the event they name: a mod that worked round
     the wrong slots undoes it.
   - A hook site's member `site` is `address()`, and its `target` as a number `callee()`.
+- **Game actions**: `core/actions/GameActions.h` blocks what the game's own buttons start (a jump, a reload, VATS, the
+  pause menu), with `gameActions().block(GameAction::Jump)`, a block that ends with the object it gives, and starts it from
+  code with `perform`, `hold` and `sendToMenu`, which say why when they can't. It works below the input, on VR and flat, so
+  nothing is hidden from other mods or from the button's other uses ([actions README](../src/core/actions/README.md)). The
+  framework's trampoline grows by 96 bytes.
 - **What a form's scripts hold, its conditions, and what starts a quest**: `core/game/Scripts.h` has
   `readAttachedScripts(form)`, every Papyrus script attached to a form with its variables and properties now
   ([game README](../src/core/game/README.md#papyrus)). `Conditions.h` has `readConditions`, a form's conditions as lines

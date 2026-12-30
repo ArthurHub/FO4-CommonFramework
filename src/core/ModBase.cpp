@@ -6,6 +6,7 @@
 
 #include "GameRuntime.h"
 #include "MainLoopHook.h"
+#include "core/actions/GameActions.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/Texts.h"
 #include "core/devbench/DevBench.h"
@@ -200,8 +201,9 @@ namespace f4cf
 
             // the mod's hooks' and the framework's: the main loop, the overlays' player-space pass, the scene depth capture
             // and the console capture take a 14-byte jump each, a mod using them or not; the perk entry-point hook, where a
-            // mod installs it, a thunk of HandleEntryPoint's 15-byte start and two 14-byte jumps
-            constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 128;
+            // mod installs it, a thunk of HandleEntryPoint's 15-byte start and two 14-byte jumps; the blocks of the game
+            // actions, where a mod blocks them, up to six calls
+            constexpr int FRAMEWORK_TRAMPOLINE_SIZE = 224;
             F4SE::AllocTrampoline(_settings.trampolineAllocationSize + FRAMEWORK_TRAMPOLINE_SIZE);
 
             // the frame runs the game-thread queue, so it takes tasks from here on, the mod's onModLoaded's too; a hook
@@ -557,6 +559,7 @@ namespace f4cf
             _frameStop = FrameStop::None;
             game::GameThreadQueue::get().setAccepting(_settings.setupMainGameLoop);
             devbench::internal::setFrameStopped({});
+            actions::internal::setModStopped(false);
         }
 
         CPPTRACE_TRY
@@ -632,7 +635,7 @@ namespace f4cf
 
     /**
      * Stop the mod's frame after the mod threw, for the session or for the rest of the game, and let go of the input it
-     * held, so a button it suppressed reaches the game again. The game runs on without the mod.
+     * held and the game actions it blocked, so a button it suppressed reaches the game again. The game runs on without the mod.
      */
     void ModBase::stopFrame(const FrameStop stop, const std::string_view where)
     {
@@ -641,6 +644,7 @@ namespace f4cf
         }
         _frameStop = stop;
         GameRuntime::get().resetInput();
+        actions::internal::setModStopped(true);
         // the tasks waiting would wait for a frame that may not come in this session
         game::GameThreadQueue::get().setAccepting(false);
         const auto reason =

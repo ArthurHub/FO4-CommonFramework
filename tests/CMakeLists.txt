@@ -19,6 +19,9 @@ if(NOT PROJECT_IS_TOP_LEVEL)
 endif()
 
 add_executable(${PROJECT_NAME}_tests
+  core/actions/BlockListTests.cpp
+  core/actions/HeldPressTests.cpp
+  core/actions/PressGateTests.cpp
   core/common/BackgroundReadTests.cpp
   core/common/HookBytesTests.cpp
   core/common/LineBreaksTests.cpp
@@ -77,6 +80,9 @@ add_executable(${PROJECT_NAME}_tests
   core/input/KeyComboTests.cpp
   vr/vrui/UIDevLayoutFileTests.cpp
   # the plain-std sources under test
+  ${SOURCE_DIR}/core/actions/BlockList.cpp
+  ${SOURCE_DIR}/core/actions/HeldPress.cpp
+  ${SOURCE_DIR}/core/actions/PressGate.cpp
   ${SOURCE_DIR}/core/common/HookBytes.cpp
   ${SOURCE_DIR}/core/common/LineBreaks.cpp
   ${SOURCE_DIR}/core/common/TomlEditor.cpp
@@ -154,6 +160,8 @@ f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests ${discover_prefix})
 # used. The addresses the framework resolves when the executable starts are then harmless, and a test that calls the
 # game fails with an access violation.
 add_executable(${PROJECT_NAME}_linked_tests
+  linked/core/actions/ActionTableTests.cpp
+  linked/core/actions/GameActionsTests.cpp
   linked/core/common/CommonUtilsTests.cpp
   linked/core/common/MatrixUtilsTests.cpp
   linked/core/common/QuaternionTests.cpp

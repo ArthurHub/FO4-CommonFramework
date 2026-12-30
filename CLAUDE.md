@@ -60,6 +60,8 @@ Read an area's README (linked) before using or changing it.
   the frame hook, and the per-game runtime (`vr/GameRuntimeVR.cpp`, `flat/GameRuntimeFlat.cpp`).
 - [`config/`](src/core/config/README.md): `ConfigBase`, TOML load/save, hot-reload, overrides, migration; the `[Debug]`
   keys in [debug-config.md](docs/debug-config.md).
+- [`actions/`](src/core/actions/README.md): the game's actions (a jump, VATS, the pause menu): blocking what its own
+  buttons start, and starting it from code. A mod includes `GameActions.h` alone.
 - [`input/`](src/vr/input/README.md): VR controllers, suppression, haptics; bindings and flat key combos as values
   ([input-binding.md](docs/input-binding.md)).
 - [`vrui/`](src/vr/vrui/README.md), VR only: panels, buttons, layout, binding prompts.

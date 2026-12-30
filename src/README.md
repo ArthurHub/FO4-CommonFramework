@@ -163,6 +163,7 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 | [`core/config/`](core/config/README.md) | `f4cf`, `f4cf::config` | `ConfigBase`: TOML with hot reload, layout-keeping saves, session overrides, migration. |
 | [`Logger.h`](core/Logger.h) | `f4cf::logger` | spdlog, and the rate-limited `logger::sampleInfo` and the other levels' (`sampleWarn`, ...). |
 | [`core/common/`](core/common/README.md) | `f4cf::common` | Math (quaternions, matrices, transforms) and utilities (strings, files, resources, time). |
+| [`core/actions/`](core/actions/README.md) | `f4cf::actions` | The game's actions: blocking what its own buttons start, and starting it from code. |
 | [`vr/input/`](vr/input/README.md) | `f4cf::input` | VR's controller input, taking input from the game, haptics; the bindings and haptic patterns as values in `core/input/`. |
 | [`vr/vrui/`](vr/vrui/README.md) | `f4cf::vrui` | The in-world VR UI: panels, buttons, toggles, containers. |
 | [`core/imgui/`](core/imgui/README.md) | `f4cf::imgui` | Dear ImGui canvases and the theme: on VR world-space quads, `UIImGuiPanel` for a vrui layout, the wand pointer and the VR keyboard; on flat rectangles of the screen with the game's cursor. |
@@ -186,6 +187,7 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
               ├── input::controllers() ........... read controller input
               ├── input::suppressor() ............ hide input from the game
               ├── input::haptics() ............... haptic patterns
+              ├── actions::gameActions() ......... block and start the game's actions
               ├── vrui::uiManager() .............. the VR UI
               ├── imgui::UIImGuiPanel ........... Dear ImGui inside that UI
               ├── debug::dd() ................... debug draw
@@ -199,7 +201,7 @@ VR-only files of the game utilities, beside `core/game/`. A header is included b
 
 - **Namespaces:** the root is `f4cf`, each subsystem nested in it.
 - **One instance each,** by the rule in [CLAUDE.md](../CLAUDE.md#code-style): `ModBase::get()`, `input::controllers()`,
-  `input::suppressor()`, `input::haptics()`, `vrui::uiManager()`, `debug::dd()`.
+  `input::suppressor()`, `input::haptics()`, `actions::gameActions()`, `vrui::uiManager()`, `debug::dd()`.
 - **Style:** clang-format (180 columns, 4-space indent, CRLF), applied by
   `pre-commit run --files <changed files>`.
 - **Addresses:** the framework has none of its own. A game function, global or hook site it needs goes

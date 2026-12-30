@@ -36,6 +36,7 @@ What it provides, in both games unless it says VR:
 - **Config** — `ConfigBase`: TOML loading, saves that keep the file's comments and layout, embedded defaults, version migration, and file-watch hot-reload.
 - **Dear ImGui** — the full immediate-mode widget set with a themed set of controls: in VR on world-space quads, standalone or as an element in a VR UI layout, with a VR keyboard; on flat as panels on the screen with the game's cursor, mouse and keys.
 - **Overlay rendering** — in VR, world-space lines, panels, images and text drawn over the view through one shared compositor hook, hidden behind the world where you want them to be; on flat, drawn in the game's own UI pass.
+- **Game actions** — block what the game's own buttons start (a jump, VATS, the pause menu) and start it from code, with no input hidden or faked.
 - **VR controller input** (VR) — debounced button/trigger/thumbstick reads, rebindable bindings, haptics, and owner-keyed input suppression.
 - **VR UI** (VR) — panels, buttons and containers drawn from text and images at runtime, pressed by the fingertip.
 - **Debug draw** (VR) — immediate-mode wire primitives, world labels and a watch table, at zero cost until the first call.
@@ -129,6 +130,7 @@ Each source subsystem has its own README with usage details and examples:
 | [`core/config/`](src/core/config/README.md)            | `ConfigBase`: TOML load and save, hot-reload, session overrides, migration.               |
 | [`core/common/`](src/core/common/README.md)            | Math (quaternions, matrices, transforms), shared utilities, `TomlEditor`.                 |
 | [`core/game/`](src/core/game/README.md)                | Game state: nodes, menus, Scaleform, the console, Papyrus; VR's skeleton, wands and activation spheres; flat's game input. |
+| [`core/actions/`](src/core/actions/README.md)          | Game actions: blocking what the game's own buttons start, and starting it from code.      |
 | [`vr/input/`](src/vr/input/README.md)                | VR controller input: OpenVR reads, bindings, haptics and input suppression.               |
 | [`vr/vrui/`](src/vr/vrui/README.md)                | VR UI: panels, buttons, toggles, containers.                                              |
 | [`core/imgui/`](src/core/imgui/README.md)              | Dear ImGui canvases: world-space quads in VR, standalone or inside a vrui layout, with the VR keyboard; panels on the screen on flat. |

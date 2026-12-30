@@ -1,13 +1,12 @@
-# VR keyboard — typing into an ImGui canvas
+# VR keyboard for ImGui canvases
 
-A focused `ImGui::InputText` in a canvas is typed into. While ImGui edits a text field, the framework shows its own
-keyboard under the field's canvas, typed with the rays. The keys of the game's window reach ImGui too, so a physical
-keyboard or a keyboard overlay that types into the window works as well. The content calls `ImGui::InputText` as on a
-screen and has nothing else to call.
+When an interactive VR canvas focuses an editable `ImGui::InputText`, the framework displays its
+keyboard under the canvas. The player can type with the controller rays or use a physical keyboard
+or overlay that sends keystrokes to the game window. For integration, see the
+[ImGui API guide](../../src/core/imgui/README.md#text-fields-and-the-keyboard).
 
-**To use it,** read [Text fields and the keyboard](../../src/core/imgui/README.md#text-fields-and-the-keyboard) in the
-imgui README. This page is the current design, for whoever works on the keyboard: why it exists, what it is, how it
-types and where it is placed.
+**[Design constraints](#runtime-compatibility)** · **[Keyboard canvas](#keyboard-canvas-and-visibility)** ·
+**[Placement](#placement)** · **[Headset checks](#headset-verification)**
 
 | File | What is in it |
 | --- | --- |
@@ -16,7 +15,7 @@ types and where it is placed.
 | [`ImGuiPointer.cpp`](../../src/vr/imgui/ImGuiPointer.cpp) | The pointer that is the canvas's mouse. |
 | [`ImGuiLayer.cpp`](../../src/core/imgui/ImGuiLayer.cpp) | The ImGui frame it runs in. |
 
-## Why the framework's own
+## Runtime compatibility
 
 VR has no keyboard, and Dear ImGui has none either: it raises `io.WantTextInput` while a text field is edited, for the
 platform to show one. OpenVR has one, `IVROverlay::ShowKeyboardForOverlay`, and Fallout 4 VR names the character with
@@ -33,13 +32,13 @@ it. But it is:
 The framework's keyboard is drawn and typed like any canvas, on every runtime, and types into the field
 with ImGui's own key and character events.
 
-## What it is
+## Keyboard canvas and visibility
 
 - **Shown** while ImGui edits a text field on an interactive canvas that is shown. The field is the active item, with an
   `InputTextState` that is not read-only. The keyboard is hidden when the field is left, which Done does, and when no
   interactive canvas is shown.
 - **A canvas of its own context** (`Canvas::setOwnContext`, see the
-  [imgui README](../../src/core/imgui/README.md#how-it-is-drawn)): an `imgui::UIImGuiPanel` drawn in a second ImGui
+  [imgui README](../../src/core/imgui/README.md#rendering-and-frame-data)): an `imgui::UIImGuiPanel` drawn in a second ImGui
   context into its own texture. So it shows beside a dedicated canvas, and nothing done on it reaches the main context,
   where the field stays the active item.
 - **Two panels** at the same scale, so their keys are as tall:
@@ -93,7 +92,7 @@ has no page key, as the field keeps nothing the other pages type.
 - **The field's own filter** still decides what it keeps. The keyboard types a minus anywhere, and the field takes it
   where ImGui's filter or its own lets it.
 
-## Typing with the rays
+## Controller-ray input
 
 The keyboard's canvas is a pointer target (`PointerTarget::ownContext`). A ray that meets it is on it, even where
 another canvas is nearer, as the keyboard is drawn over them. The pointer handles it as on any interactive canvas:
@@ -127,7 +126,7 @@ behind it.
   Done does. A mod gives its Back binding, so Back closes the keyboard, and skips its own Back while `isOpen()`: Back
   would otherwise leave a page with a field still edited.
 
-## Where it is
+## Placement
 
 - **Under the canvas of the field** at first: the canvas whose window holds the field (by its window's name), or the
   first interactive canvas when a popup holds it.
@@ -160,7 +159,7 @@ behind it.
 
 `KeyboardStyle` has its size, tilt and colors; Mods Config FO4 VR gives it the colors of its panel.
 
-## The keys of the game's window
+## Physical keyboard and window input
 
 The framework subclasses the game's window procedure (`SetWindowLongPtr`) and hands its keyboard messages (`WM_KEYDOWN`,
 `WM_KEYUP`, `WM_SYSKEYDOWN`, `WM_SYSKEYUP`, `WM_CHAR`) to Dear ImGui's Win32 backend, `ImGui_ImplWin32_WndProcHandler`.
@@ -192,7 +191,7 @@ A physical keyboard types into a field this way. So does any keyboard overlay th
 to the focused window, such as Virtual Desktop's, XSOverlay's, OVR Toolkit's or Desktop+'s, on any
 runtime, while the game's window has focus.
 
-## To check in the headset
+## Headset verification
 
 - That the keyboard opens under the field's canvas, facing up toward the player, and both hands type.
 - That a number field opens the numeric keyboard where the full one would be, and that going from a text field to a

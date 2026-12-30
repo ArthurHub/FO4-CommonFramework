@@ -1,47 +1,16 @@
 # `core/common/` — math & shared utilities
 
-Namespace: `f4cf::common`
+`f4cf::common` provides shared helpers for 3D math, strings, files, translations, game hooks and
+background reads. These helpers do not depend on the rest of the framework.
 
-Engine-light helpers for any subsystem or mod: 3D math, strings, files, translated texts, game hooks and slow reads
-in the background. They don't depend on the rest of the framework.
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
-
-| I want to | Section |
+| Task | Reference |
 | --- | --- |
-| Compare floats, build a transform, blend rotations | [Quick reference](#quick-reference) |
-| Change a TOML file and keep its comments | [Editing a TOML file](#editing-a-toml-file) |
-| Show texts that can be translated | [A mod's texts](#a-mods-texts) |
-| Hook one call the game makes | [Hooking a game call](#hooking-a-game-call) |
-| Hook a function the game calls from many places | [Hooking a function's start](#hooking-a-functions-start) |
-| Read something too slow for a frame | [Reading in the background](#reading-in-the-background) |
-
-## Files
-
-| File | Contents |
-|------|----------|
-| [`Quaternion.h`](Quaternion.h) | `Quaternion`: normalize, conjugate, slerp, angle-axis, vector-to-vector, matrix conversion and operators. Header-only. |
-| [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils`: vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
-| [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, the game's ANSI text to UTF-8 and back, embedded resources, files, time (`nowMillis`/`nowNanosec`) and `Documents\My Games` paths. |
-| [`TomlEditor.h`](TomlEditor.h) | `TomlEditor`: sets and removes values in a TOML file's text and keeps every other byte. |
-| [`Texts.h`](Texts.h) | `Texts`: the mod's and the framework's texts in the loaded language, one set for the DLL. `common::text(key)`, `common::formatText(key, args...)`. |
-| [`Strings.h`](Strings.h) | `Strings`: what `Texts` looks keys up in, a layer for each translation file. `format(key, args...)`, and `decodeTextFile` for a text file's bytes as UTF-8. |
-| [`Translations.h`](Translations.h) | `Translations`: a language's texts by their `$` tokens, as in the game's translation files. |
-| [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)`: where a line of UTF-8 text may break. `isCjk`: whether a character is Chinese, Japanese or Korean. |
-| [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook`: redirects a game call to a hook. `inspectCallSite` and `describeHookOwner` are its checks. |
-| [`FunctionStartHook.h`](FunctionStartHook.h) | `writeFunctionStartHook`: detours a function at its start. `inspectFunctionStart` says beforehand what it would do. |
-| [`HookBytes.h`](HookBytes.h) | The bytes a function-start hook reads and writes. |
-| [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>`: a value read once on a worker thread. |
-
-`TomlEditor` (with toml++), `Translations`, `Strings`, `LineBreaks`, `HookBytes` and `BackgroundRead` are plain std and
-unit tested.
-
-- **`Translations`:** `translate(text, fallback)` gives a token's text, or the fallback when the language has none. A
-  text that is not a token comes back as it is. `game::loadGameTranslations()` gives the game's own table.
-- **`nextLineBreak`** breaks after spaces, and between Chinese and Japanese characters, which are written without spaces.
-  The kinsoku rules keep a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end.
-  Korean breaks at spaces.
-- **`isCjk`** covers the scripts that the search matches inside a word.
+| Compare floats, build a transform or blend rotations | [Math and utility examples](#quick-reference) |
+| Update a TOML file while preserving comments | [TOML editing](#editing-a-toml-file) |
+| Load translations or format a message | [Localized strings](#a-mods-texts) |
+| Hook a call or function | [Call hooks](#hooking-a-game-call) and [function-start hooks](#hooking-a-functions-start) |
+| Move reads off the frame loop | [Background reads](#reading-in-the-background) |
+| Find a header | [Files](#files) |
 
 ## Quick reference
 
@@ -173,7 +142,7 @@ common::pluralText("changes.count", count, count);          // changes.count.one
   build asks each file for `<key>.flat` before `<key>`, so a translation without the flat wording still shows its
   language.
 
-### The lookup
+### Key lookup and fallback
 
 `Texts` looks a key up in these files, in order:
 
@@ -199,7 +168,7 @@ another name. F4SE loads `<plugin>_<language>.txt` of each enabled plugin into t
 for every mod, MCM menus and the game's own texts, where one mod's key can take the place of another's. The mod's own
 lookup reads its files, so this doesn't affect it.
 
-### The language
+### Language selection
 
 - **Which one:** pass `game::gameLanguage()`, the game's `sLanguage` in lower case. Or pass one from the mod's config,
   such as a language the game has no translation of (`uk`).
@@ -209,12 +178,12 @@ lookup reads its files, so this doesn't affect it.
   ([modsconfig README](../modsconfig/README.md#one-client-per-mod)). Mods Config also reads a config spec's tokens from
   the same files.
 
-### Checking the texts
+### Validate translations
 
 - **A translator** finds every key, the mod's and the framework's, in `<name>_en.txt`. At the debug level, the log names
   the keys a file misses.
 - **Unit tests** with `F4CF::test_texts` check the mod's translations, and the keys its code shows, against its English
-  ([mod tests](../../../docs/mod-tests.md#a-mods-texts)).
+  ([mod tests](../../../docs/mod-tests.md#test-translations)).
 
 ## Hooking a game call
 
@@ -391,6 +360,33 @@ const auto& index = g_items.wait();   // a press that needs it now
   off limits, because the game adds to some (the NPCs' as it makes leveled actors). Copy it in the start with
   [`game::FormArrays`](../game/README.md#reading-the-load-order).
 - **At exit:** the worker thread is detached, so nothing waits for it.
+
+## Files
+
+| File | Contents |
+|------|----------|
+| [`Quaternion.h`](Quaternion.h) | `Quaternion`: normalize, conjugate, slerp, angle-axis, vector-to-vector, matrix conversion and operators. Header-only. |
+| [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils`: vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
+| [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, the game's ANSI text to UTF-8 and back, embedded resources, files, time (`nowMillis`/`nowNanosec`) and `Documents\My Games` paths. |
+| [`TomlEditor.h`](TomlEditor.h) | `TomlEditor`: sets and removes values in a TOML file's text and keeps every other byte. |
+| [`Texts.h`](Texts.h) | `Texts`: the mod's and the framework's texts in the loaded language, one set for the DLL. `common::text(key)`, `common::formatText(key, args...)`. |
+| [`Strings.h`](Strings.h) | `Strings`: what `Texts` looks keys up in, a layer for each translation file. `format(key, args...)`, and `decodeTextFile` for a text file's bytes as UTF-8. |
+| [`Translations.h`](Translations.h) | `Translations`: a language's texts by their `$` tokens, as in the game's translation files. |
+| [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)`: where a line of UTF-8 text may break. `isCjk`: whether a character is Chinese, Japanese or Korean. |
+| [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook`: redirects a game call to a hook. `inspectCallSite` and `describeHookOwner` are its checks. |
+| [`FunctionStartHook.h`](FunctionStartHook.h) | `writeFunctionStartHook`: detours a function at its start. `inspectFunctionStart` says beforehand what it would do. |
+| [`HookBytes.h`](HookBytes.h) | The bytes a function-start hook reads and writes. |
+| [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>`: a value read once on a worker thread. |
+
+`TomlEditor` (with toml++), `Translations`, `Strings`, `LineBreaks`, `HookBytes` and `BackgroundRead` are plain std and
+unit tested.
+
+- **`Translations`:** `translate(text, fallback)` gives a token's text, or the fallback when the language has none. A
+  text that is not a token comes back as it is. `game::loadGameTranslations()` gives the game's own table.
+- **`nextLineBreak`** breaks after spaces, and between Chinese and Japanese characters, which are written without spaces.
+  The kinsoku rules keep a closing mark (`。`, `」`, small kana) off a line's start and an opening one off its end.
+  Korean breaks at spaces.
+- **`isCjk`** covers the scripts that the search matches inside a word.
 
 ## Notes
 

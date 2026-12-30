@@ -2,25 +2,15 @@
 
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
-Build C++23 F4SE plugins for Fallout 4 VR and flat Fallout 4. The framework handles plugin startup,
-save and load events, frame updates, live TOML settings, input and UI. It links statically into your DLL
-and uses [FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib) for engine types and functions.
-Players install your plugin and its assets. There is no separate framework DLL.
+The FO4 Common Framework is a static C++23 library for F4SE plugins. It handles plugin startup, save and
+load events, frame updates, live TOML settings, input and UI. It uses
+[FO4-CommonLib](https://github.com/ArthurHub/FO4-CommonLib) for engine types and functions. Distribute your
+mod's DLL and assets together.
 
 **[Create a VR mod](docs/creating-a-new-mod.md)** ·
 **[Build for flat Fallout 4](docs/building-for-flat.md)** ·
 **[Add to an existing plugin](#add-to-your-mod)** ·
-**[Browse example mods](#mods-built-on-the-framework)**
-
-## What you get
-
-- **Less plumbing:** plugin startup, save and load events, a frame update and logging from one base class.
-- **Live settings:** a TOML config that reloads while the game runs, keeps the player's comments and migrates
-  between versions, with a page in Mods Config FO4.
-- **UI:** Dear ImGui panels in both games. VR adds fingertip buttons and world-space overlays.
-- **Input:** rebindable VR controller buttons, gestures and haptics, or flat keyboard, mouse and gamepad.
-- **Game access:** player, inventory, menus, Papyrus and saves, and blocking or starting actions such as a jump or VATS.
-- **Tooling:** unit tests that need no game, a devbench tool for the running mod, and profiling with Tracy.
+**[Build the framework](#build-the-framework-standalone)**
 
 ## Choose a build
 
@@ -33,18 +23,30 @@ One flat DLL covers all three listed flat versions. VR uses different engine lay
 build. Shared code lives in [`src/core/`](src/core/). Each build adds either [`src/vr/`](src/vr/) or
 [`src/flat/`](src/flat/). The [template](mod-template/) uses a VR controller gesture.
 
+## What you get
+
+- **Plugin lifecycle** covers startup, save and load events, frame updates and logging.
+- **Live settings** use TOML with comment-preserving saves, version migration and support for Mods Config FO4.
+- **UI** includes Dear ImGui in both games, with fingertip buttons and world-space overlays in VR.
+- **Input** includes rebindable controllers, gestures and haptics in VR, and keyboard, mouse and gamepad on flat.
+- **Game utilities** cover the player, inventory, menus, Papyrus, saves and actions such as jumping and entering VATS.
+- **Development tools** include game-free tests, devbench for inspecting a running mod and profiling with Tracy.
+
 ## Guides
 
-| Task | Start here |
+| If you're working on… | Start here |
 | --- | --- |
-| Build a first plugin | [HelloVR tutorial](docs/creating-a-new-mod.md) or [a prompt for a coding agent](docs/creating-a-mod-with-ai.md) |
-| Decide where to initialize or reset state | [Plugin lifecycle](src/README.md#plugin-lifecycle) and [frame order](src/README.md#frame-order) |
-| Write tests without starting Fallout 4 | [Mod tests](docs/mod-tests.md) and [config spec checker](tools/config-spec-check/README.md) |
-| Prepare a release | [Package and test a mod](docs/creating-a-new-mod.md#8-test-in-game), [translations](docs/translations.md) and [license](#license) |
-| Update a dependency | [Changelog and upgrade notes](docs/CHANGELOG.md) and [migration from the old F4VR layout](docs/upgrading-to-0.8.md) |
-| Work on the framework itself | [Standalone build](#build-the-framework-standalone) and [source layout](src/README.md#layout) |
+| Your first plugin | [HelloVR tutorial](docs/creating-a-new-mod.md), [flat Fallout 4](docs/building-for-flat.md), or [setup with a coding agent](docs/creating-a-mod-with-ai.md) |
+| Plugin behavior | [Lifecycle](src/README.md#plugin-lifecycle), [frame order](src/README.md#frame-order) and the [module references](#modules) |
+| Settings and player controls | [Controller bindings](docs/input-binding.md), [activation spheres](docs/activation-spheres.md) and [debug settings](docs/debug-config.md) |
+| Tests and validation | [Mod tests](docs/mod-tests.md) and the [config spec checker](tools/config-spec-check/README.md) |
+| Packaging a release | [In-game testing](docs/creating-a-new-mod.md#8-test-in-game), [packaging](docs/creating-a-new-mod.md#5-build), [translations](docs/translations.md) and [license](#license) |
+| A framework upgrade | [Changelog](docs/CHANGELOG.md) and [upgrade to 0.8](docs/upgrading-to-0.8.md) |
+| The framework itself | [Standalone build](#build-the-framework-standalone), [source layout](src/README.md#layout) and [contributor guidance](CLAUDE.md) |
 
-## Install
+<a name="install"></a>
+
+## Set up a build
 
 ### Prerequisites
 
@@ -156,9 +158,6 @@ See [`PlayerNodes.h`](src/core/game/PlayerNodes.h) and [`GameUtils.h`](src/core/
 | Diagnose a running mod | [Logging](src/README.md#logging), [performance and Tracy](src/core/perf/README.md) and [devbench](src/core/devbench/README.md) |
 | Math, transforms, strings and files | [Common utilities](src/core/common/README.md) |
 
-For players, link directly to [controller bindings](docs/input-binding.md),
-[activation spheres](docs/activation-spheres.md) and [debug settings](docs/debug-config.md).
-
 ## Mods built on the framework
 
 These projects include plugins and development tools. For new code, start with the
@@ -189,7 +188,7 @@ PRs accepted. For larger changes, please open an issue first to discuss what you
 
 Code style is enforced by clang-format (LLVM-based, 180-column, 4-space indent, CRLF). After cloning,
 run `pre-commit install` once so the formatter runs on every commit. See [CLAUDE.md](CLAUDE.md) for
-the full architecture and conventions.
+contributor conventions and the [source overview](src/README.md) for architecture.
 
 ## Acknowledgements
 

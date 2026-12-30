@@ -1,20 +1,15 @@
 # `core/perf/` — Hot-Path Timing
 
-Namespace: `f4cf::perf`
+Use `f4cf::perf` to measure how much frame time your mod or a framework subsystem uses. The framework
+already times your mod's frame update and its own work. Add a macro to measure a function or block in
+your mod.
 
-Cheap timing of the code a mod runs every frame, read on demand. Use it to see what your mod costs a frame, and which
-part of it is slow. The framework already times its own work and your mod's whole frame. Add one macro for each place of
-your own.
-
-| I want to | Section |
-|-----------|---------|
-| Time a function or a block | [Usage](#usage) |
-| Read the numbers | [Reading the timings](#reading-the-timings) |
-| Know what a framework site in the table is | [What the framework times](#what-the-framework-times) |
-| Time GPU work my mod issues | [GPU time](#gpu-time) |
-| Look at a single slow frame | [Tracy](#tracy) |
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+| Task | Reference |
+| --- | --- |
+| Add a timing site | [Usage](#usage) |
+| Interpret measurements | [Reading the timings](#reading-the-timings) and [framework sites](#what-the-framework-times) |
+| Measure GPU work issued by your mod | [GPU time](#gpu-time) |
+| Inspect one slow frame | [Tracy](#tracy) |
 
 ## Usage
 
@@ -116,7 +111,7 @@ These show under the frame:
 | `DebugDraw::onFrameStart` / `onFrameEnd` | Debug draw, only once something has drawn |
 | `DebugAdjuster::onFrameUpdate`, `frameEndCallbacks` | The framework's other per-frame work |
 | `vruiPanels` | Under `frameEndCallbacks`, once a panel was built: collecting the drawn vrui panels into this frame's layers |
-| `imguiCanvases` | Under `frameEndCallbacks`, once a canvas was created: the ImGui canvases' frame ([its parts](#the-parts-of-imguicanvases)) |
+| `imguiCanvases` | Under `frameEndCallbacks`, once a canvas was created: the ImGui canvases' frame ([its parts](#imguicanvases-timing-breakdown)) |
 
 These show elsewhere on the CPU:
 
@@ -141,7 +136,7 @@ And these in the `gpu` tree, read back 1-3 frames late:
 - **Scene depth:** each framework mod that captures runs its own scan. The mods share one copy, so only the mod that
   drew it records it.
 
-### The parts of `imguiCanvases`
+### `imguiCanvases` timing breakdown
 
 While no canvas is visible, only `imguiCanvases` itself shows.
 

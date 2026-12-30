@@ -1,14 +1,13 @@
 # Creating a mod with AI
 
-Open an **empty folder for your mod** in Claude Code or another coding agent that can edit files and
-run commands. Use one of the prompts below. The agent will bring in the framework as a submodule
-and leave a `CLAUDE.md` in your mod's root for future sessions.
+Open an empty folder in Claude Code or another coding agent that can edit files and run commands.
+[Try the greeting example](#try-a-small-mod) or [describe your own mod](#start-from-your-own-design).
+Both prompts set up the framework submodule and give future sessions a `CLAUDE.md` in the mod's root.
 
-The [build prerequisites](creating-a-new-mod.md#prerequisites) are the same as for the manual tutorial.
-You can build and run unit tests without launching the game. These prompts target **Fallout 4 VR**.
-For flat Fallout 4, change the game in the prompt and have the agent read
-`docs/building-for-flat.md` too. [That guide](building-for-flat.md) replaces the template's VR gesture
-and has the flat build commands.
+Use the [manual tutorial's build prerequisites](creating-a-new-mod.md#prerequisites). The prompts
+target Fallout 4 VR. If you're building for flat Fallout 4, change the target game in the prompt and
+ask the agent to follow the [flat guide](building-for-flat.md) for input changes and build commands.
+You can build and run unit tests before launching either game.
 
 ## Try a small mod
 
@@ -89,8 +88,7 @@ Summarize the intended behavior, then implement it.
 
 ## Follow up in the mod's folder
 
-Start a new session with the mod's own `CLAUDE.md`. The first two prompts continue the Welcome Back VR
-example. The last two work with any mod that uses the corresponding framework features.
+Start a new session with the mod's own `CLAUDE.md`. The greeting prompts continue the Welcome Back VR example. The devbench and upgrade prompts apply to other mods too.
 
 **Add a setting**
 

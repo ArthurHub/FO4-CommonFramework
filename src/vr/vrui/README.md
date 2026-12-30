@@ -1,23 +1,17 @@
 # `vr/vrui/` — VR UI widget system
 
-Namespace: `f4cf::vrui`
+Use `f4cf::vrui` to attach fingertip-operated panels and buttons to a wand, wrist, headset or a point
+in the world. `vrui::uiManager()` owns the UI tree and handles input and drawing each frame.
+The [renderer](../../core/render/README.md) composes each panel's text, images, background and border
+at runtime, so you can size a panel to its content and update text every frame.
 
-An in-world UI for VR: panels and buttons attached to a wand, the wrist, the HMD or a place in the world, pressed with a
-fingertip. One `UIManager`, `vrui::uiManager()`, owns the tree and runs its input and drawing each frame.
-
-Panels need no mesh. Text, images and chrome (background and border) are composed at runtime and drawn by
-[`core/render/`](../../core/render/README.md). A panel can size to its content and change its text every frame.
-
-| I want to | Section |
+| Task | Reference |
 | --- | --- |
-| Show a panel with buttons | [Quick start](#quick-start), [Classes](#classes) |
-| Size a panel, write text, show a button's icon | [Panel sizing](#panel-sizing), [Text](#text), [Binding prompts](#binding-prompts) |
-| Attach it to a hand, the head or the world | [Placing](#placing) |
-| Let the player move it | [Moving a world UI](#moving-a-world-ui) |
-| Know when a press counts | [Pressing](#pressing) |
-| Tune positions live | [Dev layout](#dev-layout) |
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+| Build a panel with buttons | [Quick start](#quick-start) and [widget classes](#classes) |
+| Set size and content | [Panel sizing](#panel-sizing), [text](#text), [binding prompts](#binding-prompts) and [assets](#assets) |
+| Attach a panel to the player or world | [Placement](#placement) and [movable world UI](#moving-a-world-ui) |
+| Handle fingertip input | [Press behavior](#press-behavior) |
+| Tune positions while the game runs | [Development layout](#development-layout) |
 
 ## Quick start
 
@@ -176,7 +170,7 @@ appendBindingPrompt(rows.back().spans, config.headActivation.primary);
 | Thumbstick moved (`any`, `updown`, `rightleft`) | arrowheads around the stick's rim |
 | Chord | two icons with " + " |
 
-## One box around several panels
+## Shared background and border
 
 For content of more than one panel, such as a two-line label with a binding's icon beside it, give the container a box
 style. It draws one box around them:
@@ -223,7 +217,7 @@ activation icons 256x256.
 - **Mipmaps by use, not size.** Give a texture mips if it is seen from across a room, as minifying one without them
   shimmers. The activation icons have a full chain. A panel icon, read at about one size near the hand, has none.
 
-## Pressing
+## Press behavior
 
 The tip of an index finger presses, read from the skeleton by [`UISkeletonHandler`](UISkeletonHandler.h).
 
@@ -262,7 +256,7 @@ The hand points while its finger is near any button, so it doesn't let go betwee
 The priority is a little above FRIK's default, so it wins over the mod's own pose on that hand. Without FRIK nothing is
 posed. A mod that poses hands itself takes over with `vrui::uiManager().setHandPointingHandler(...)`.
 
-## Placing
+## Placement
 
 Attach the root with a preset:
 
@@ -334,7 +328,9 @@ and it follows that hand until the button is released. Off by default.
   [`imgui::UIImGuiPanel`](../../core/imgui/README.md#a-panel-the-player-moves) does.
 - **The log** says when a hand takes hold and lets go, and why. At debug level it also says why a press moved nothing.
 
-## Dev layout
+<a name="dev-layout"></a>
+
+## Development layout
 
 Tunes placement through a file while the game runs, with nothing for the mod to call. Set `bVRUIDevLayout = true` in
 `[Debug]` (it is not in the shipped config). [`UIDevLayout`](UIDevLayout.h) then keeps `<mod>_DevLayout.ini` beside the

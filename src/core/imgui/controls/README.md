@@ -1,30 +1,26 @@
-# `core/imgui/controls/` — the small controls of an ImGui panel
+# `core/imgui/controls/` — Themed ImGui controls
 
 Namespace: `f4cf::imgui::controls`
 
-The buttons, sliders, lists and text fields of a panel, in one look, so two mods' panels read as one UI. They draw into
-the current ImGui window, inside the content of a [canvas](../README.md).
+Themed controls draw in the current ImGui window inside a [canvas](../README.md). Use
+[labelled controls](#labelled-controls) to create, update and draw a standard settings row in
+one call. Use standalone controls for custom layouts.
 
-> Part of the [FO4 Common Framework](../../../README.md) source tree.
-
-**For a plain page,** use the [controls with their label](#controls-with-their-label): one call adds the row, edits the
-value and draws it. Use the calls in the last column for a row with a look of its own.
-
-| Control | In a row with its label | On its own |
+| Control | Labelled row | Standalone |
 | --- | --- | --- |
-| On/off switcher | [`labelledSwitcher`](#controls-with-their-label) | [`drawSwitcher`](#buttons-and-dialogs) |
-| Slider | [`labelledSlider`](#slider-rows) | [`sliderEdit`, `drawSlider`](#the-slider) |
-| Stepper: one option between two arrows | [`labelledStepper`](#controls-with-their-label) | [`stepperEdit`, `drawStepper`](#the-stepper-and-the-dropdown) |
-| Dropdown and its list | [`labelledDropdown`](#dropdown-rows) | [`drawDropdown`, `drawList`](#the-stepper-and-the-dropdown) |
-| Text input | [`labelledText`](#controls-with-their-label) | [`textEdit`, `drawTextInput`](#the-text-input) |
-| Button | [`labelledButton`](#controls-with-their-label), [`labelledAction`](#action-rows) | [`button`, `iconButton`](#buttons-and-dialogs) |
-| A value that is only shown | [`labelledValue`](#controls-with-their-label) | [`drawTextIn`](#drawing) |
-| Search field | | [`searchField`](#the-search-field), [`matches`](#matching-the-query) |
+| On/off switcher | [`labelledSwitcher`](#labelled-controls) | [`drawSwitcher`](#buttons-and-dialogs) |
+| Slider | [`labelledSlider`](#slider-rows) | [`sliderEdit`, `drawSlider`](#sliders) |
+| Stepper: one option between two arrows | [`labelledStepper`](#labelled-controls) | [`stepperEdit`, `drawStepper`](#steppers-and-dropdowns) |
+| Dropdown and its list | [`labelledDropdown`](#dropdown-rows) | [`drawDropdown`, `drawList`](#steppers-and-dropdowns) |
+| Text input | [`labelledText`](#labelled-controls) | [`textEdit`, `drawTextInput`](#text-input) |
+| Button | [`labelledButton`](#labelled-controls), [`labelledAction`](#action-rows) | [`button`, `iconButton`](#buttons-and-dialogs) |
+| A value that is only shown | [`labelledValue`](#labelled-controls) | [`drawTextIn`](#drawing) |
+| Search field | | [`searchField`](#search-fields), [`matches`](#matching-the-query) |
 | Dialog, or a popup on a row | | [`beginDialog`, `beginRowPopup`](#buttons-and-dialogs) |
 | Section heading, folding heading, long list | | [`sectionHeading`, `addFoldingRow`, `clippedRows`](#rows-and-headings) |
-| Tree | | [`treeRow`, `treeGroupRow`](#the-trees-rows) |
-| The panel's parts | | [`titleBar`](#the-title-bar), [`footer`](#the-footer), [panes](#panes) |
-| A row's label alone | | [`drawRowLabel`](#controls-with-their-label) |
+| Tree | | [`treeRow`, `treeGroupRow`](#tree-rows) |
+| The panel's parts | | [`titleBar`](#title-bar), [`footer`](#footer), [panes](#panes) |
+| A row's label alone | | [`drawRowLabel`](#labelled-controls) |
 | Text, marks, icons | | [Drawing](#drawing), [icons](#icons) |
 
 Colors and sizes are the [theme](#theme)'s. For the press haptics see [the press pulse](#the-press-pulse), and for tests
@@ -192,7 +188,9 @@ and outlined in the accent.
 **The switcher** only draws: an off and an on cell, with the one of its value marked in its tone. The row it is in takes
 the press.
 
-## The slider
+<a name="the-slider"></a>
+
+## Sliders
 
 A track between two step arrows, with the box of its value. The player drags it with the trigger, presses an arrow,
 pushes the thumbstick, or types a value in the box. For a plain row use [`labelledSlider`](#slider-rows).
@@ -235,7 +233,7 @@ How each part works:
   begins and ends the controls' frame around every canvas's content.
 
 **Typing a value.** A press that starts and ends on the value's box (`row.pressed`) edits the number on a
-[text input](#the-text-input) in the box, all of it selected. Enter, Done or a press beside it writes the value, put in
+[text input](#text-input) in the box, all of it selected. Enter, Done or a press beside it writes the value, put in
 the range. Back or Escape writes nothing. While the ray is on the box, the box has a button's look under the ray and
 `edit.valuePointed` is true, for a help line.
 
@@ -253,7 +251,9 @@ the range. Back or Escape writes nothing. While the ray is on the box, the box h
 `text` and `value` are the plain number by default. Give them when the slider shows the value in other units than it
 keeps, as a percentage, and give the range typed in as `number`'s.
 
-## The stepper and the dropdown
+<a name="the-stepper-and-the-dropdown"></a>
+
+## Steppers and dropdowns
 
 A **stepper** shows one option between a button to the option before and one to the option after. A **dropdown** shows
 the chosen option in a box, and opens the list of them.
@@ -304,7 +304,9 @@ A decoration draws more of each option.
 - **Another page:** `controls::get().reset()` forgets what the controls hold and closes an open list. `closePopups()`
   closes every popup but a modal one.
 
-## The text input
+<a name="the-text-input"></a>
+
+## Text input
 
 ImGui's field in a control's box. In VR it is typed on the framework's
 [keyboard](../README.md#text-fields-and-the-keyboard), which is shown for it.
@@ -364,7 +366,9 @@ edited (`TextKey::Tab`, `Up`, `Down`, `CtrlUp`, `CtrlDown`), with the field's te
 field's, the caret at its end, and none leaves it. Tab then moves to no other item, so the edit goes on. The VR keyboard
 has none of these keys.
 
-## The search field
+<a name="the-search-field"></a>
+
+## Search fields
 
 ```cpp
 #include "core/imgui/controls/SearchFields.h"
@@ -381,7 +385,7 @@ if (drawn.cleared) { _query.clear(); }
   the detail size and Clear with its cross are after it.
 - **Under the ray** it has a row's hover, and its magnifier and placeholder are in the accent. While edited, its outline
   is the accent.
-- **The edit** is a live, bare [text input](#the-text-input), whose id is `ImGui::GetID(id)`. So
+- **The edit** is a live, bare [text input](#text-input), whose id is `ImGui::GetID(id)`. So
   `get().isTextEdited(ImGui::GetID(id))` says it is edited. Back ends the edit and keeps the query, as does a physical
   keyboard's Escape.
 - **`shortcut`** makes Ctrl+F, or the gamepad's Y (ImGui's `ImGuiKey_GamepadFaceUp`), start the edit as a press does,
@@ -469,7 +473,9 @@ shows.
 - It uses ImGui's list clipper over rows of a control's height and the spacing between them, so the scroll bar is that
   of all of them.
 
-## Controls with their label
+<a name="controls-with-their-label"></a>
+
+## Labelled controls
 
 One call adds a row, edits its value and draws it with its label, for a plain page.
 
@@ -538,7 +544,7 @@ value shown, so a drag shows it before it is let go. It goes to the detail size 
 
 ### Dropdown rows
 
-`labelledDropdown` takes the list's [`ListExtras`](#the-stepper-and-the-dropdown): each option's count in `details`,
+`labelledDropdown` takes the list's [`ListExtras`](#steppers-and-dropdowns): each option's count in `details`,
 `leads`, a rule. Its closed box shows the chosen option's detail, and its text without the leading spaces that indent it
 in the list. Where `pointed` is given, it writes the option the ray is on in the open list to it, for a help line.
 
@@ -584,7 +590,7 @@ reads `pulsed()`.
 - **The controls that report `pulse` to their caller** play nothing themselves. Which press gets a pulse there stays the
   caller's rule.
 
-## The tree's rows
+## Tree rows
 
 ```cpp
 #include "core/imgui/controls/Tree.h"
@@ -612,7 +618,9 @@ if (controls::treeGroupRow("Weapons", weapons.size(), _weaponsOpen, false, width
 - **A group row** is muted: its arrow, its name, a rule, and the count of its nodes. A press is the caller's to open or
   close it.
 
-## The title bar
+<a name="the-title-bar"></a>
+
+## Title bar
 
 ```cpp
 #include "core/imgui/controls/TitleBars.h"
@@ -642,7 +650,9 @@ The crumbs shorten to fit before the buttons, in this order:
 2. The second shortens, down to two control heights. It keeps its width if `shortens` is false and others follow it.
 3. The last ends in an ellipsis. The first is never shortened.
 
-## The footer
+<a name="the-footer"></a>
+
+## Footer
 
 ```cpp
 #include "core/imgui/controls/Footers.h"
@@ -741,7 +751,7 @@ The controls record themselves:
 | `drawList` | Its options as `target::OPTION` by their text, its action entry by its own, its scroll as `target::LIST_AREA` |
 | `searchField` | `target::SEARCH`: `Field` while it is not edited, `Clear` while there is a query |
 | `titleBar` | Its crumbs as `target::CRUMB` by their text, its buttons as `target::TITLE_BUTTON` by their name |
-| [Controls with their label](#controls-with-their-label) | Each row that is shown as `target::ROW` by its label, or its `key` |
+| [Controls with their label](#labelled-controls) | Each row that is shown as `target::ROW` by its label, or its `key` |
 | [Panes](#panes) | Their scrolls as `target::TREE_AREA` and `target::PAGE_AREA`, or the areas they are given |
 
 ## Files

@@ -1,12 +1,15 @@
 # Creating a new mod
 
-From an empty folder to a Fallout 4 VR F4SE plugin built on the framework, in about 15 minutes. You copy
-[`mod-template/`](../mod-template/), rename it, and add a feature. The example mod, **HelloVR**, shows a
-notification when you pull the trigger, with its text in a config file that reloads while the game runs.
+Build **HelloVR**, a Fallout 4 VR F4SE plugin that displays a notification when you pull the weapon-hand
+trigger. You'll copy the [mod template](../mod-template/), add the trigger binding and make the
+notification text editable while the game runs.
 
-To have Claude Code or another coding agent start from your own mod idea, use the
-[new-mod prompts](creating-a-mod-with-ai.md). For a mod of flat Fallout 4, do steps 1–3 here, then follow
-[Building for flat Fallout 4](building-for-flat.md).
+**[Set up the project](#1-create-the-repo)** · **[Build](#5-build)** ·
+**[Implement the feature](#6-add-the-feature)** · **[Test in game](#8-test-in-game)** ·
+**[Troubleshooting](#troubleshooting)**
+
+For flat Fallout 4, complete steps 1–3 and continue with [Building for flat Fallout 4](building-for-flat.md).
+To start with a coding agent, use the [new-mod prompts](creating-a-mod-with-ai.md).
 
 ## Prerequisites
 
@@ -17,7 +20,7 @@ To have Claude Code or another coding agent start from your own mod idea, use th
   [VR Address Library](https://www.nexusmods.com/fallout4/mods/64879) 1.14.0 or newer.
   Launch once through `f4sevr_loader.exe` to check that F4SE loads.
 
-The install commands are in the [README](../README.md#prerequisites).
+See the [build prerequisites](../README.md#prerequisites) for Windows setup and vcpkg installation.
 
 ## 1. Create the repo
 
@@ -98,7 +101,7 @@ mv data/mod/ModsConfigFO4/Config/MyMod data/mod/ModsConfigFO4/Config/HelloVR
 > **The config section is the CMake `NAME`.** `NAME` is both the config file's name and its default
 > section, so `[HelloVR]` in the config has to match it exactly, or the mod finds no settings.
 
-### The assets
+### Rename the asset folders
 
 The `f4cf\` folders hold the framework's assets: the activation-sphere mesh and textures, controller icons
 for binding prompts and shared VR UI button icons.
@@ -235,8 +238,8 @@ Rebuild and install the updated DLL. While the game runs, edit
 `Documents\My Games\Fallout4VR\Mods_Config\HelloVR\HelloVR.toml` and save it. Pull the trigger, and the new
 text shows.
 
-`loadConfigInternal()` runs again at the start of the frame after each save. Only read values in it. The
-[config README](../src/core/config/README.md) has every way to read a value, and how to run code after a load.
+Keep `loadConfigInternal()` limited to reading values because it can run off the game thread. Use a
+[config change subscriber](../src/core/config/README.md#loads-and-their-threads) if a change needs to run game code.
 
 **Show it in the menu** for players with Mods Config FO4 VR. Add this row to the General page's `content` in
 `data/mod/ModsConfigFO4/Config/HelloVR/spec.json`. A change in the menu applies at once, like a file edit.
@@ -267,9 +270,14 @@ With `COPY_PLUGIN_BASE_PATH` set, each build puts the DLL and `data/mod/` in pla
 2. Copy the content of `data/mod/` into `Data/`. Without the `f4cf\` assets, activation spheres, their icons and
    binding prompts draw nothing.
 
-The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloVR loaded` line, then
-`trigger pressed` each time you pull it. For more detail, set `iLogLevel = 1` under `[Debug]`
-([debug settings](debug-config.md)).
+Launch through `f4sevr_loader.exe` and load a save.
+
+1. Pull and hold the weapon-hand trigger. Expect one greeting. Release and pull it again to see another.
+2. Edit the live `sGreeting` value and save the TOML. Pull the trigger again to confirm that the new text appears.
+3. With Mods Config FO4 VR installed, change **Greeting** on the mod's General page and check it in game.
+
+Check `Documents\My Games\Fallout4VR\F4SE\HelloVR.log` for `HelloVR loaded` at startup and
+`trigger pressed` on each press. See [debug settings](debug-config.md) for more detailed logging.
 
 ## Troubleshooting
 
@@ -283,7 +291,7 @@ The log is `Documents\My Games\Fallout4VR\F4SE\HelloVR.log`. It has your `HelloV
 | It loads, but no notification              | Load a save fully, and pull the trigger of your weapon hand                                  |
 | Config edits don't apply                   | Edit the live file under `Documents\My Games\...\Mods_Config\HelloVR\`, not `data/config/`   |
 
-## Where to go next
+## Related guides
 
 - **[`src/README.md`](../src/README.md):** how the subsystems fit, and `ModBase::Settings`.
 - **[Unit tests in a mod](mod-tests.md):** testing the mod's logic with no game, and the tests' tree in VS Code.

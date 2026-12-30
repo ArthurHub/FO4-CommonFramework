@@ -1,16 +1,13 @@
 # Upgrading a mod to 0.8
 
-Use this page to move a mod from an older framework to 0.8.0. A script makes most of the change, and a short list is left
-to do by hand.
+Framework 0.8.0 separates shared, VR and flat source files and renames the project to FO4 Common Framework.
+Existing mods need to update include paths, framework names, the `ModBase` constructor and CMake targets.
+Run the migration script first, then check the changes that need manual review.
 
-0.8.0 splits the framework's sources by the game they run in and renames the framework to the FO4 Common Framework. A
-mod's code does what it did. What changes is its includes, a few names, the way it builds `ModBase`, and the targets its
-CMake files link.
+**[Run the upgrade](#upgrade)** · **[Review manual changes](#by-hand)** · **[API and build changes](#what-changed)** ·
+**[Find a moved file](#where-a-folders-files-went)**
 
-**[Upgrade](#upgrade)** · **[By hand](#by-hand)** · **[What changed](#what-changed)** ·
-**[Where a folder's files went](#where-a-folders-files-went)**
-
-A mod for flat Fallout 4 also reads the [CHANGELOG](CHANGELOG.md)'s 0.8.0 notes on the flat build.
+If your mod targets flat Fallout 4, also read the [0.8.0 release notes](CHANGELOG.md#080--2026-12-10).
 
 ## Upgrade
 
@@ -71,7 +68,7 @@ runtime folder (`core: config: ...`).
 
 ## What changed
 
-### Folders and files
+### Source layout
 
 - **The layout:** `src/core/` runs in both games, `src/vr/` in Fallout 4 VR only, and `src/flat/` in flat Fallout 4 only.
   A build leaves out the other game's folder. A mod includes a header by its path under `src/`, runtime first:

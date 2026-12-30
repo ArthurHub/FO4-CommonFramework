@@ -1,18 +1,18 @@
 # Changelog
 
-The notable changes in each version of the FO4 Common Framework. Only the big things are listed:
-new modules and capabilities, and changes a consuming mod has to act on. Small fixes, refactors
-and tooling tweaks are left to the git history.
+This changelog records new capabilities, compatibility changes and steps for upgrading a mod. See the
+Git history for smaller fixes and refactors. The version is set in the root
+[`CMakeLists.txt`](../CMakeLists.txt). A minor release can change APIs while the major version is 0.
 
-Versions follow `set(VERSION ...)` in the root [`CMakeLists.txt`](../CMakeLists.txt). While the
-major version is `0`, a minor bump may break the API; the **Upgrading** notes say what to change.
+**[Unreleased changes](#unreleased)** · **[Latest release](#080--2026-12-10)** ·
+**[Upgrade to 0.8](upgrading-to-0.8.md)**
 
 ## Unreleased
 
-Start with the next section: every mod has to look at FO4-CommonLib 3.0.0. The only other **Upgrading** note is
-optional.
+Review the FO4-CommonLib 3.0.0 requirements and code changes before using this revision. The template
+documentation update is optional.
 
-### Upgrade first
+### Dependency upgrade and template docs
 
 - **FO4-CommonLib is 3.0.0**: some thousand more engine functions, classes, events and hook sites, each with its IDs for
   VR and flat 1.10.163, 1.10.984 and 1.11.x. Many layouts, virtual slots and IDs are corrected.
@@ -158,7 +158,7 @@ optional.
 ### New: saves and settings
 
 - **Changes no save keeps**: a change a mod makes for a while, and takes back
-  ([game README](../src/core/game/README.md#changes-for-a-while)).
+  ([game README](../src/core/game/README.md#temporary-changes)).
   - `saveHolds().hold(name, steps)` in `core/game/SaveHolds.h` is for something the game saves, such as a keyword on an
     actor. `ModBase` takes the change back before each save, makes it again after, and ends it at a load. It is in no
     save, also after a crash or without the mod.
@@ -215,18 +215,18 @@ optional.
   ([imgui README](../src/core/imgui/README.md#text-fields-and-the-keyboard)).
 - **A command line's keys**: `controls::textEdit` takes `TextKeys`, a callback for Tab, Up, Down and Ctrl+Up/Down from a
   physical keyboard while the field is edited. It may replace the text, as for completion and a history, and Tab keeps
-  the edit ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
+  the edit ([controls README](../src/core/imgui/controls/README.md#text-input)).
 - **A press beside a text input that keeps its edit**: `controls::pressBesideTextEdit(box)` takes a press in a box from
   the edited field. The field stays edited and the VR keyboard open, as for a list of offers.
   `controls::replaceEditedText(id, text)` puts a text in the field with the caret at its end
-  ([controls README](../src/core/imgui/controls/README.md#the-text-input)).
+  ([controls README](../src/core/imgui/controls/README.md#text-input)).
 - **An action's second button disabled alone**: `ActionAmount::secondDisabled` dims a `labelledAction`'s second button,
   and nothing presses it. The label, main button and slot stay enabled
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A Bookmark icon**: `controls::Icon::Bookmark`, for a button that keeps a thing in a list
   ([controls README](../src/core/imgui/controls/README.md)).
 - **A timed world label**: `DebugDraw::label()` takes `sec` as the shapes do, so one call shows a label that long
-  ([debug README](../src/vr/debug/README.md#the-watch-table-and-labels)).
+  ([debug README](../src/vr/debug/README.md#watch-values-and-world-labels)).
 - **A debug draw layer under the panels**: `dd().layerScope(debug::Layer::UnderPanels)` draws under the panels and the
   game's menus (`DRAW_ORDER_DEBUG_UNDER_PANELS`), so a panel stays readable over the views it works with
   ([debug README](../src/vr/debug/README.md#usage)).
@@ -262,7 +262,7 @@ optional.
   `.hlsl` files, compiled by the Windows SDK's `fxc` as the framework builds and embedded as their bytecode, where
   `D3DCompile` compiled them from source in the game. The overlay's pipeline is built in under a millisecond, where it
   took about 9 ms, and a mod without the ImGui layer no longer loads `d3dcompiler_47.dll`, which only ImGui's own DX11
-  backend still uses ([render README](../src/core/render/README.md#zero-cost-until-used-never-removed)). The build
+  backend still uses ([render README](../src/core/render/README.md#hook-installation-and-lifetime)). The build
   needs the Windows SDK's `fxc`, which Visual Studio's C++ workload installs. **Upgrading:**
   `ModBase::Settings::preloadRendering`, which built the pipeline ahead at game loaded, is gone, as the first draw now
   builds it with no stall: drop it from the mod's settings (`tools/upgrade_to_0_8.py` does).
@@ -282,7 +282,7 @@ optional.
   other, a text for each, the `{}` values and HTML tags kept; UTF-8 or UTF-16, read as the game reads it), and
   `codeKeyProblems`, the keys the mod's code and config specs show against its English, both ways, a key built at run
   time shown by the literal it starts from (`"action." + id`, `std::format("world.month.{}", n)`, `key + ".help"`) and
-  the ids such a key is built from no keys ([mod tests](mod-tests.md#a-mods-texts)). `common::readTextsFile` reads a translation file's texts in its order.
+  the ids such a key is built from no keys ([mod tests](mod-tests.md#test-translations)). `common::readTextsFile` reads a translation file's texts in its order.
 - **A plural's text**: `common::pluralText(key, count, args...)` shows `<key>.one` for 1 and `<key>.other` for any other
   count ([common README](../src/core/common/README.md#a-mods-texts)).
 - **A flat panel steps aside for another menu**: a menu that opens over a `PanelSurface` and takes its input, as
@@ -358,10 +358,10 @@ optional.
   a page that hands the search on to an action ([controls README](../src/core/imgui/controls/README.md#matching-the-query)).
 - **An action's main button disabled alone**: with `ActionAmount::mainDisabled`, a `labelledAction`'s main button is
   dimmed and pressed by nothing, a press on the row included, while its label, second button and slot stay enabled, as
-  Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  Attach on the mod attached now beside its Add loose ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **An action's detail**: `ActionAmount::detail` is a short text a `labelledAction` draws muted in the detail size
   before its buttons, the label cut before it so it always shows, as when a save was made ("6 Dec 09:41") beside its
-  Load ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  Load ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A Papyrus method on a form**: `game::callPapyrusMethod(form, function, args...)` queues a call to a method on the
   form's script object, of the form's own type and bound first if it has none, as the player's
   `ObjectReference.AttachModToInventoryItem` ([game README](../src/core/game/README.md#papyrus)).
@@ -385,19 +385,19 @@ optional.
   other units; `labelledSlider` types to its `decimals`, and not with a `format` or `SliderText::typed` off.
   `TextOptions::selectAll` starts any text edit with its text selected. **Upgrading:** set `SliderRow::pressed` (the
   row let go on) where a mod calls `sliderEdit` itself, or pass `{ .enabled = false }` to keep its box a display
-  ([controls README](../src/core/imgui/controls/README.md#the-slider)).
+  ([controls README](../src/core/imgui/controls/README.md#sliders)).
 - **A slider's own text**: `SliderText::format` writes a `labelledSlider`'s whole value text from the value shown,
   also during a drag, as a time "21:14", in place of the number with its decimals and unit
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A second button on an action's row**: `ActionAmount::secondText` puts a second button before a plain
   `labelledAction`'s, as Discover before Go; a press on it is its own (`ActionPressed::second`, the ray on it
   `onSecond`); a press anywhere else on the row is still the main button's, or with `ActionAmount::wholeRow` off
   only one on it; with `ActionAmount::secondWhileDisabled`, the second button stays enabled on a disabled row, as
   Remove beside a Go that cannot run
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A row's tag**: `Labelled::tag`, a short word in a tag after a labelled row's label, its mark and its dot, as
   "Not discovered"; the label is cut before it, so it always shows
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A destructive button**: `ButtonLook::Destructive`, outlined in the error color and a solid error fill while
   pressed, for an action that cannot be undone and asks first; a row's button (`labelledAction`, `labelledButton`) has
   its frame in the row's tone too, so the `Error` tone draws it the same way
@@ -554,11 +554,11 @@ optional.
   **Upgrading:** `ModBase`'s unused `_debugAdjuster` member is gone; `DebugAdjuster` is static.
 - **Drawing on flat**: the draw callbacks of `core/render/DrawHost.h` draw in the game's screen-space UI pass, over the HUD
   and the game's menus and under its cursor, through a hidden menu of the framework's own, `F4CF_<mod name>`, and
-  `CursorMenu`'s render condition ([render README](../src/core/render/README.md#on-flat)).
+  `CursorMenu`'s render condition ([render README](../src/core/render/README.md#flat-rendering)).
 - **ImGui canvases on flat**: a canvas is a rectangle of the screen, drawn 1:1 at its pixel size and rasterized
   at 1x. `CanvasPlacement` has `screenX` and `screenY`, its top-left corner in screen pixels, in place of the
   world fields, which are VR-only; `render::screenSize()` is the screen's size
-  ([imgui README](../src/core/imgui/README.md#a-canvas-on-the-flat-screen)). `screenScale` in the placement draws a
+  ([imgui README](../src/core/imgui/README.md#draw-a-flat-screen-canvas)). `screenScale` in the placement draws a
   canvas at a scale, and `imgui::setSupersample`, 1 on flat and down to 0.5, rasterizes it at the same scale; a change of it is
   followed at the next frame, on both runtimes, where it was read once. `imgui::dressCanvas(canvas, theme)` gives a
   canvas the theme's panel look, as `panelStyle` gives a VR panel. `CANVAS_PIXELS_PER_UNIT` moves to
@@ -589,7 +589,7 @@ optional.
 - **A list's details, leads and rule**: `ListExtras` has a muted `details` text at each option's right (a count),
   `leads` in the room of its mark (a load-order index, shown on the chosen option in place of the check), and
   `ruleAfter`, a rule that sets the options up to it apart; `drawDropdown` takes a `detail` at its right, before the
-  arrow ([controls README](../src/core/imgui/controls/README.md#the-stepper-and-the-dropdown)).
+  arrow ([controls README](../src/core/imgui/controls/README.md#steppers-and-dropdowns)).
 - **A count with no mark**: `CountMark::None` ends a folding heading's rule with a count alone, as how many rows
   its section holds.
 - **Star icons**: `Icon::Star` and `Icon::StarFilled`, a five-point star's outline and the star filled, as a
@@ -598,7 +598,7 @@ optional.
   changed, `Labelled::slot` keeps room at the row's right for a mod's own control, as a favorite's star, which a press in
   it does not reach the row's control through, and `Labelled::key` is the row's ID and target key in place of its label.
   `labelledSwitcher` takes its off and on texts, as a mod's translated ones
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **A labelled dropdown's extras**: `labelledDropdown` takes the list's `ListExtras` (counts, leads, a rule), shows the
   chosen option's count in its closed box, and tells the option the ray is on in the open list, for a help line.
 - **A result's mark**: `ResultMark` keeps a row's last result as the mark after its label, the info mark until the ray
@@ -606,7 +606,7 @@ optional.
   ([controls README](../src/core/imgui/controls/README.md#drawing)).
 - **An action's row**: `labelledAction` is an amount over round stops with the action's button in the slider's value
   place ("Add 25"), or a plain button there, a long press on it typing an exact amount on the keyboard where asked
-  ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **Matching a search field's query**: `controls::SearchQuery`, `FoldedName`, `matches` and `matchRanges` match a query
   to names, word by word at the start of a word, with case and accents of Latin, Greek and Cyrillic folded and CJK
   matched anywhere, and give the ranges to underline; plain std
@@ -616,11 +616,11 @@ optional.
   ([common README](../src/core/common/README.md#files), [game README](../src/core/game/README.md#files)).
 - **A help line's text**: `controls::drawHelpText` fits a help line's pieces in a footer's `left`, in up to two body
   lines, else up to three detail lines cut with an ellipsis, in the middle of its height
-  ([controls README](../src/core/imgui/controls/README.md#the-footer)).
+  ([controls README](../src/core/imgui/controls/README.md#footer)).
 - **A panel tested with no game**: the test piece `F4CF::test_imgui` has `test::ImGuiTestContext`, an ImGui context
   set up as the framework's layer sets up its own, `test::drawCanvasFrame`, a canvas's frame drawn as the layer draws
   it, and `test::rasterize` and `saveBmp`, a frame drawn into a .bmp file, with a mod's images through a sampler
-  ([mod tests](mod-tests.md#a-panel-with-no-game)).
+  ([mod tests](mod-tests.md#test-a-panel-without-the-game)).
 - **The default theme is the UI mods' look**: `imgui::Theme`'s defaults take the glass (alpha 217, from 166) and the
   panel's edge (border 0.08, corner 0.5, padding 0.3 units, from 0.05, 0.2 and 0.15) the framework's UI mods' panels
   are drawn in, and the VR keyboard's default background follows the glass; `vrui::F4CF_PANEL_STYLE` keeps its look
@@ -686,7 +686,7 @@ optional.
   devbench action named `targets` is ignored beside the built-in one: the mod records with `controls::targets().add`.
 - **The search field**: `controls::searchField` draws a header's search, with its magnifier, a placeholder or the query
   typed live on the keyboard, how many match, and Clear; the caller keeps the query
-  ([controls README](../src/core/imgui/controls/README.md#the-search-field)). It is a `search` target, `Field` and `Clear`.
+  ([controls README](../src/core/imgui/controls/README.md#search-fields)). It is a `search` target, `Field` and `Clear`.
 - **Icons and a row's popup**: `controls::drawIcon` draws the panel's icons and a button's as one set, each in a box of
   any size from the box it is designed in ([controls README](../src/core/imgui/controls/README.md#icons)), and
   `controls::beginRowPopup` opens an editor's popup on a row, under or over it, inside its window.
@@ -695,12 +695,12 @@ optional.
   ([controls README](../src/core/imgui/controls/README.md#panes)).
 - **A panel's title bar**: `controls::titleBar` draws breadcrumbs that shorten to fit, an ellipsis for the middle ones,
   and buttons at the right, one of which can stand out; crumbs and buttons are `crumb` and `titleButton` targets
-  ([controls README](../src/core/imgui/controls/README.md#the-title-bar)).
+  ([controls README](../src/core/imgui/controls/README.md#title-bar)).
 - **A panel's footer**: `controls::footer` draws a rule and its buttons at the right, each enabled or not, and gives the
-  room at their left for a help line ([controls README](../src/core/imgui/controls/README.md#the-footer)).
+  room at their left for a help line ([controls README](../src/core/imgui/controls/README.md#footer)).
 - **Controls with their label**: `controls::labelledSwitcher`, `labelledSlider`, `labelledStepper`, `labelledDropdown`,
   `labelledText`, `labelledButton` and `labelledValue` add a row, edit its value and draw it with its label in one call,
-  for a plain page; each row is a `row` target ([controls README](../src/core/imgui/controls/README.md#controls-with-their-label)).
+  for a plain page; each row is a `row` target ([controls README](../src/core/imgui/controls/README.md#labelled-controls)).
 - **The press pulse**: `controls::get().pulse()` asks for a press's pulse, which the ImGui layer plays once after the
   frame on the pointing hand; `setPressPulse` sets its pattern, `Tick` by default, or none
   ([controls README](../src/core/imgui/controls/README.md#the-press-pulse)).

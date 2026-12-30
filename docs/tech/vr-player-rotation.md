@@ -1,20 +1,17 @@
-# VR player rotation — turning the player where the game won't
+# VR player rotation
 
-`f4cf::game::PlayerRotation` turns the player the way the player's own VR comfort settings say, from anywhere, including
-the states the game itself refuses to turn in.
+`f4cf::game::PlayerRotation` turns the player using their VR comfort settings. A mod can use it
+in situations where the game's normal turning input is unavailable, such as some menus or scenes.
+For the API, see [usage](#using-it) and [VR player utilities](../../src/core/game/README.md#vr-player).
 
-**To use it,** see [Using it](#using-it) below, the header's comments, and the "Turning" entry of
-[VR player](../../src/core/game/README.md#vr-player) in the game README. This page is the current design: what the
-engine does, and why the framework does it differently.
+The implementation is in [`PlayerRotation.h`](../../src/vr/game/PlayerRotation.h) and
+[`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). It uses `RE::VRWorldData` for the room
+rotation and yaw, and `RE::VRSettings` for comfort settings.
 
-Files: [`PlayerRotation.h`](../../src/vr/game/PlayerRotation.h) /
-[`PlayerRotation.cpp`](../../src/vr/game/PlayerRotation.cpp). The engine side it uses is FO4-CommonLib's:
-`RE::VRWorldData` (the room rotation and its yaw), and `RE::VRSettings` for the settings below.
+The addresses below are image-relative to `Fallout4VR.exe` **1.2.72.0** (base `0x140000000`).
+The yaw decomposition has an Address Library entry, ID 606387.
 
-Everything below was read off `Fallout4VR.exe` **1.2.72.0** and is quoted as image-relative offsets
-(base `0x140000000`). Only the yaw decomposition has an address-library row (ID 606387).
-
-## Why a mod needs this
+## When the game accepts turn input
 
 Vanilla turning is a *player-controls input handler*: the thumbstick handlers at `0xFC8887` / `0xFC8A62` call the VR
 turn handler at `0xFCF5E0` when the stick is pushed past 0.5. Anything that takes the player controls away, such as a
@@ -24,7 +21,7 @@ see the stick, because it reads OpenVR directly rather than waiting for the game
 Turning in VR rotates the **VR world (room) transform**, not the actor. The actor's heading follows
 the HMD, which is why there is no `SetHeading` anywhere in this story.
 
-## The settings the game turns by
+## VR comfort settings
 
 They are in `Fallout4Prefs.ini` `[VR]`. The framework reads them straight off the value of the static `Setting` objects
 the engine parses them into (value at `Setting+0x8`). `RE::VRSettings` uses the same trick for all of them, and it is
@@ -49,7 +46,7 @@ menu is picked up live with no reload.
 | 2 | `SnapInstant` | snap in one frame, with a comfort fade |
 | 3 | `Smooth` | continuous turn at `fRotationSpeed` while the stick is held |
 
-## What the engine does, and why the framework does it differently
+## Engine and framework rotation
 
 The turn handler reads the current yaw, adds `±fRotationAngle · DEG2RAD`, and then, by style:
 
@@ -114,7 +111,7 @@ For anything that is not a thumbstick:
 
 Main thread only.
 
-## Two deliberate departures from vanilla
+## Differences from built-in turning
 
 - **No comfort fade on the instant-snap style.** The fade lives inside the engine setter this code
   deliberately does not call, so type 2 snaps without the blink and reads a little harsher.

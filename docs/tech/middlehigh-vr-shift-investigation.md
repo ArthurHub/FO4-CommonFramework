@@ -1,15 +1,21 @@
 # MiddleHighProcessData VR Layout Investigation
 
-**Date:** 2026-04-25
-**Outcome:** Commit `f5bddb9` — added 8-byte VR padding at offset **0x268** of `MiddleHighProcessData` (between `animationVariableCache` and `subGraphIdleManagerRoots`). Struct size grows from 0x4C0 (flat) to 0x4C8 (VR). Everything from `subGraphIdleManagerRoots` onward shifts by +8 in VR.
+On 2026-04-25, the VR layout investigation confirmed an 8-byte field at offset `0x268` in
+`MiddleHighProcessData`, between `animationVariableCache` and `subGraphIdleManagerRoots`.
+Commit `f5bddb9` added space for it. The VR struct is `0x4C8` bytes, compared with `0x4C0`
+on flat, and members from `subGraphIdleManagerRoots` onward move by 8 bytes.
+
+**[Conflicting layouts](#the-disagreement)** · **[IDA investigation](#ida-workflow-that-resolved-it)** ·
+**[Confirmed layout](#final-layout)** · **[The code change](#the-fix-commit-f5bddb9)**
 
 ## The disagreement
 
-Three sources said three different things about the bytes from offset 0x280–0x2A0 of `Actor::AIProcess::middleHigh`:
+The SDK assertion, the bundled header and the pre-fix CommonLib layout gave conflicting accounts of
+`Actor::AIProcess::middleHigh` between offsets `0x280` and `0x2A0`.
 
 | Source | offset 0x280 | offset 0x288 | offset 0x290 |
 |--------|-------------|-------------|-------------|
-| **Original f4sevr SDK** (`f4sevr_0_6_21`) | (still in unk00 array) | `lock` (8B) | `EquipData* equipData` (8B pointer) |
+| **Original f4sevr SDK** (`f4sevr_0_6_21`) | — | `equipData` (as asserted) | — |
 | **Bundled f4sevr** (`src/f4sevr/Forms.h`) | (still in unk00 array) | `lock` (8B) | `EquipData* equipData` (8B pointer) |
 | **FO4-CommonLib** (pre-fix) | `BSSpinLock equippedItemsLock` (8B) | `BSTArray<EquippedItem> equippedItems` (24B) | (continuation of BSTArray) |
 
@@ -89,7 +95,7 @@ Pattern: `FUN_141b93950(X)` initializes a BSTArray's data+allocator (16 bytes); 
 | ... | (all subsequent fields shift by +8) | |
 | 0x4C8 | end of struct | flat ends at 0x4C0 |
 
-## What the 8 mystery bytes at 0x268 are
+## Evidence about the field at `0x268`
 
 **Functionally dead in the shipping VR build.** Best to leave as opaque padding.
 
@@ -149,7 +155,7 @@ When CommonLib and bundled f4sevr disagree on a struct's layout in a way that ma
 
 6. **Gate the change on `#ifdef ENABLE_FALLOUT_VR`** so flat builds aren't broken. Update the sizeof assertion to be VR-conditional. Add VR-only offsetof asserts for every IDA-verified offset, **including the *first shifted field*** — that's what guarantees the padding is in the right slot, not just that the downstream layout happens to line up.
 
-## What dead-ended (don't repeat these)
+## Inconclusive approaches
 
 - **Searching binary for immediate `0x288` or `0x280`.** ~700 hits, dominated by unrelated `BSTLocklessQueue` template instantiations. Unworkable.
 - **Searching for `lock cmpxchg [reg+0x280]`.** Same problem — lockless queue patterns dominate.

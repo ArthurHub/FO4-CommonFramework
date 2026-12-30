@@ -1,10 +1,10 @@
-# General RE Work — TODO
+# Fallout 4 VR reverse-engineering backlog
 
-Backlog of reverse-engineering tasks that aren't tied to any specific port effort. These are things we want to know about Fallout 4 VR's binary that would unlock new mod functionality or remove blockers.
+Track Fallout 4 VR investigations that could improve mod support. For the completed f4sevr port,
+see the [port record](f4sevr-port-checklist.md).
 
-Unrelated to f4sevr porting (that's tracked in [f4sevr-port-checklist.md](f4sevr-port-checklist.md)).
-
----
+**[High priority](#high-priority)** · **[Medium priority](#medium-priority)** ·
+**[Low priority](#low-priority)** · **[Workflow](#workflow-notes)**
 
 ## Conventions
 
@@ -15,11 +15,12 @@ For every entry below:
 - **How to start:** concrete first step in IDA / source.
 - **Status:** `OPEN` (not started), `IN-PROGRESS` (someone working on it), `BLOCKED` (waiting on something), `DONE` (finished — link to commit/doc).
 
-When you finish an item, move its writeup into a focused `*-investigation.md` doc (like `middlehigh-vr-shift-investigation.md`) and update the entry here to `DONE` with a link.
+When an investigation is complete, link its write-up from the entry and mark it `DONE`. See the
+[`MiddleHighProcessData` investigation](middlehigh-vr-shift-investigation.md) for an example.
 
 ---
 
-## High value
+## High priority
 
 ### PlayerCharacter VR-only state block (offset 0xB70..0xFE0)
 
@@ -56,7 +57,7 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 
 ---
 
-## Medium value
+## Medium priority
 
 ### `BSOpenVR` / OpenVR plumbing inside the EXE
 
@@ -84,9 +85,9 @@ When you finish an item, move its writeup into a focused `*-investigation.md` do
 
 ---
 
-## Low value / curiosity
+## Low priority
 
-### What's the 8 mystery bytes at MiddleHighProcessData+0x268?
+### Unidentified field at `MiddleHighProcessData+0x268`
 
 - **Status:** OPEN (likely BLOCKED — see below)
 - **What:** The 8-byte VR-only field at MiddleHighProcessData+0x268 (added in commit `f5bddb9`).

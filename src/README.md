@@ -1,15 +1,17 @@
 # `src/` — FO4 Common Framework source
 
-A plugin has one [`ModBase`](core/ModBase.h) instance and a [`ConfigBase`](core/config/ConfigBase.h)
-subclass. The plugin supplies its behavior. The framework calls it as F4SE loads the DLL, the game
-changes sessions and the main loop advances.
+Every plugin has one [`ModBase`](core/ModBase.h) instance and a [`ConfigBase`](core/config/ConfigBase.h)
+subclass. `ModBase` delivers F4SE and per-frame callbacks. `ConfigBase` loads the mod's settings and
+dispatches changes.
 
-**[Lifecycle](#plugin-lifecycle)** · **[Frame order](#frame-order)** · **[Settings](#settings)** ·
-**[Logging](#logging)** · **[Source layout](#layout)**
+**[Lifecycle](#plugin-lifecycle)** · **[Frame order](#frame-order)** ·
+**[Config example](#the-config-derive-from-configbase)** · **[Plugin example](#the-mod-derive-from-modbase)** ·
+**[Settings](#settings)** · **[Logging](#logging)** · **[Source layout](#layout)**
 
-Start with the [VR tutorial](../docs/creating-a-new-mod.md) or the [flat guide](../docs/building-for-flat.md).
-The examples use the [template precompiled header](../mod-template/src/PCH.h.template), which imports
-`f4cf` and includes the mod's generated `Version.h`.
+To create a project, follow the [VR tutorial](../docs/creating-a-new-mod.md) or the
+[flat guide](../docs/building-for-flat.md). The examples assume the
+[template precompiled header](../mod-template/src/PCH.h.template), which imports `f4cf` and includes
+the mod's generated `Version.h`.
 
 ## Plugin lifecycle
 
@@ -26,7 +28,7 @@ The examples use the [template precompiled header](../mod-template/src/PCH.h.tem
 
 Returning to the main menu sends no session-unload message. A player pointer can exist while the
 player's 3D is unavailable. Check readiness each frame and reacquire nodes for the new session.
-See [saves](core/game/README.md#saves) for save timing and [temporary changes](core/game/README.md#changes-for-a-while)
+See [saves](core/game/README.md#saves) for save timing and [temporary changes](core/game/README.md#temporary-changes)
 for keeping transient changes out of saves.
 
 ## Frame order
@@ -195,8 +197,8 @@ The source is split by game. A build leaves out the other game's folder.
 | `vr/` | Fallout 4 VR |
 | `flat/` | Flat Fallout 4 |
 
-An area has the same name in each folder: `vr/game/` holds the VR-only files that go with `core/game/`. Each
-area's README covers its files in all three. Include a header by its path from `src/`, for example
+Each area's README covers shared and runtime-specific files. For example, `vr/game/` extends `core/game/`
+with VR-only game utilities. Include a header using its path relative to `src/`, such as
 `#include "core/imgui/ImGuiCanvas.h"`.
 
 ### Areas

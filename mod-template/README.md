@@ -7,17 +7,11 @@
 
 # My Mod
 
-> TODO: one-line tagline — what My Mod does, for Fallout 4 VR.
+TODO Describe what My Mod does in Fallout 4 VR and when a player would use it.
 
-TODO: a short paragraph on what the mod does and why a player wants it.
+## Controls
 
-Built on the [FO4 Common Framework](https://github.com/ArthurHub/FO4-CommonFramework).
-
-## Features
-
-- TODO
-- TODO
-- TODO
+TODO List the default controls and explain when they work.
 
 ## Requirements
 
@@ -36,15 +30,14 @@ enable it. Launch the game through F4SEVR (`f4sevr_loader.exe`).
 
 ## Configuration
 
-Settings live in a TOML file created on first run at:
+The mod creates its TOML settings file on first run.
 
 ```
 %USERPROFILE%\Documents\My Games\Fallout4VR\Mods_Config\MyMod\MyMod.toml
 ```
 
-Edits apply **live** while the game is running — no restart needed. With
-[Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config) installed, the settings are also on My Mod's
-page of its in-game menu.
+Save the file to apply your changes while the game runs. If you use
+[Mods Config FO4 VR](https://github.com/ArthurHub/FO4-Mods-Config), open **My Mod** in its in-game menu to edit the same settings.
 
 - Controller-binding syntax: [input-binding guide](https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/input-binding.md)
 - Gesture zones: [activation-spheres guide](https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/activation-spheres.md)
@@ -54,9 +47,8 @@ TODO: document your mod's own settings here.
 
 ## Building from source
 
-Needs Visual Studio 2022 or 2026 (x64), CMake 4.2+ and `VCPKG_ROOT` set to a vcpkg checkout; the
-framework's [Creating a new mod](https://github.com/ArthurHub/FO4-CommonFramework/blob/main/docs/creating-a-new-mod.md)
-guide has the full toolchain.
+Use Visual Studio 2022 or 2026 (x64), CMake 4.2 or newer and a bootstrapped vcpkg checkout set in `VCPKG_ROOT`.
+See the [framework's build prerequisites](https://github.com/ArthurHub/FO4-CommonFramework#prerequisites) for toolchain setup.
 
 ```sh
 git clone --recurse-submodules <your-repo-url>

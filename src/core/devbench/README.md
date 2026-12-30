@@ -1,19 +1,17 @@
 # `core/devbench/` — devbench Integration
 
-[devbench](https://github.com/ArthurHub/devbench) is a separate F4SE plugin that runs a local MCP + REST server inside
-the game, so an AI agent or a script can inspect and drive it. The framework gives your mod its own devbench tool. Use
-it to read the mod's state, change its config and time its code while the game runs.
+[devbench](https://github.com/ArthurHub/devbench) is a separate F4SE plugin with a local MCP and REST
+server. A framework mod can expose a tool that reads state, edits config and reports timing from the
+running game.
 
-| I want to | Section |
-|-----------|---------|
-| See what every mod's tool can do | [One tool per mod](#one-tool-per-mod) |
-| Give the tool an action of my mod | [Add your own actions](#add-your-own-actions) |
-| Report what my mod is doing | [State](#state) |
-| Tell a client that something happened | [Events](#events) |
-| Read the timings | [The `perf` answer](#the-perf-answer) |
-| Test a panel or the VR keyboard | [ImGui and VR input actions](#imgui-and-vr-input-actions) |
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+| If you are… | Start here |
+| --- | --- |
+| Checking a live mod | [Tool discovery and actions](#one-tool-per-mod), [health](#health) and [state freshness](#state) |
+| Editing settings | [Config values](#config-values) |
+| Instrumenting your mod | [Custom actions](#add-your-own-actions), [state](#state) and [events](#events) |
+| Profiling a live mod | [Performance data](#the-perf-answer) |
+| Testing ImGui or VR input | [ImGui and VR input actions](#imgui-and-vr-input-actions) |
+| Updating the client API | [Vendored client API](#vendored-client-api) |
 
 ## One tool per mod
 
@@ -21,8 +19,7 @@ it to read the mod's state, change its config and time its code while the game r
 (`FRIK` → `frik`). You don't write any code for it. Set `Settings::devbenchTool = false` to opt out. When devbench isn't
 installed, the mod logs one line and carries on.
 
-Everything the tool does is an **action**, chosen by its required `action` argument. There is no default, so a call that
-names none is an error. Every framework mod has the generic actions:
+Every call requires an `action` argument. The framework supplies these actions for each registered mod.
 
 | Action | Arguments | What it does |
 |--------|-----------|--------------|

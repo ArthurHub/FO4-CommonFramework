@@ -1,21 +1,16 @@
 # `core/config/` — TOML config with hot-reload
 
-Namespace: `f4cf` (`ConfigBase`) and `f4cf::config` (the parts it is made of)
+[`ConfigBase`](ConfigBase.h) loads a mod's TOML settings and reloads them when the file changes on disk.
+It preserves comments and layout when saving values, migrates a player's file to the shipped version,
+and can preview settings with session overrides.
 
-`ConfigBase` loads your mod's TOML file and loads it again whenever it changes on disk. It also:
+For a subclass, loading example and change subscriber, start with the
+[`ConfigBase` example](../../README.md#the-config-derive-from-configbase).
+The base class is in `f4cf` and its helpers are in `f4cf::config`.
 
-- saves values without touching the file's comments or layout,
-- moves a player's file to the version the mod ships,
-- holds session overrides, which preview a value without writing it.
-
-For the starter code (a `Config` class, a read, a subscriber), see the
-[`src/` quick start](../../README.md#the-config-derive-from-configbase). This page holds the rules.
-
-[Read a value](#reading-values) · [Save](#saving) · [React to a change](#loads-and-their-threads) ·
-[Override for the session](#session-overrides) · [Change the shipped file](#version-migration) ·
-[Move from INI](#ini-import) · [Source files](#files)
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+**[Config location and defaults](#the-file)** · **[Read values](#reading-values)** · **[Save values](#saving)** ·
+**[Reload timing and threads](#loads-and-their-threads)** · **[Preview settings](#session-overrides)** ·
+**[Migrate a config version](#version-migration)** · **[Import INI](#ini-import)**
 
 ## The file
 

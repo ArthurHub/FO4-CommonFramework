@@ -1,24 +1,23 @@
-# Scene depth occlusion — the side-by-side harness
+# VR scene-depth diagnostics
 
-`f4cf::render::sceneDepth` captures the engine's depth-stencil at a `CommitGraphicsState` call site, so framework
-overlays can be hidden behind the world. It works on every setup tested.
+This design note covers diagnostics for the VR scene-depth capture that lets world geometry occlude
+framework overlays. The side-by-side comparison ran during the investigation and is now dormant.
+Logging remains active. The capture worked on the setups tested.
 
-This page covers the part that is **not** the capture: the instrumentation around it, what it measures, and what it
-would take to change the answer it gives. It is the current design together with the record of the investigation: the
-side-by-side experiment is finished and dormant, and the logging is always on.
+**[Read the HUD and log](#the-readout)** · **[Review the comparison](#comparison-results)** ·
+**[Diagnostics settings](#the-two-keys)** · **[Reopen the investigation](#exit-criterion)**
 
-- **To occlude an overlay,** and for how the depth is captured, read
-  [Occlusion by the world](../../src/core/render/README.md#occlusion-by-the-world) in the render README.
-- **To set the two config keys** on a broken setup, read
-  [debug settings](../debug-config.md#scene-depth-occlusion).
-- **Background** and the full plan this implements:
-  `Modding-Reference/F4VR/knowledge-base/scene_depth_capture_hardening.md` (work item A).
+For overlay usage and the capture path, see the [render README](../../src/core/render/README.md#occlusion-by-the-world).
+For player settings, see [depth diagnostics](../debug-config.md#scene-depth-occlusion).
+The investigation plan is in `Modding-Reference/F4VR/knowledge-base/scene_depth_capture_hardening.md` (work item A).
 
-Files: [`SceneDepthCapture.cpp`](../../src/vr/render/SceneDepthCapture.cpp) (the capture and the
-election), [`SceneDepthDiagnostics.h`](../../src/vr/render/SceneDepthDiagnostics.h) (everything below),
-[`SceneDepthResample.cpp`](../../src/vr/render/SceneDepthResample.cpp) (the upscaler copy).
+| File | Responsibility |
+| --- | --- |
+| [`SceneDepthCapture.cpp`](../../src/vr/render/SceneDepthCapture.cpp) | Capture and world-viewport selection |
+| [`SceneDepthDiagnostics.h`](../../src/vr/render/SceneDepthDiagnostics.h) | Diagnostics and counters |
+| [`SceneDepthResample.cpp`](../../src/vr/render/SceneDepthResample.cpp) | Resampling the upscaler's depth buffer |
 
-## Why there is a harness at all
+## What diagnostics can detect
 
 The subsystem answers two questions, and they fail differently.
 
@@ -44,7 +43,7 @@ The harness turns each of those from silent into counted.
 Everything the render thread learns is published as relaxed atomics. `internal::onGameFrameEnd()` reads it back on the
 game thread; it is registered as a frame-end callback when the Submit hook installs.
 
-The rows are tagged with the `SCENE-DEPTH` channel. They need `bSceneDepthDiagnostics` ([the two keys](#the-two-keys)),
+The rows are tagged with the `SCENE-DEPTH` channel. They need `bSceneDepthDiagnostics` ([configuration](#the-two-keys)),
 and appear **only when the debug-draw overlay is already in use**. `watch()` is what switches that overlay on, and
 drawing an occluded panel should not be what starts a mod paying for it.
 
@@ -68,7 +67,7 @@ Three of those are the ones to watch:
 The same stage counters are dumped inline with every capture failure, so a `scene depth capture
 unavailable: …` line carries how often the other stages were reached.
 
-### …and the same thing in the log
+### Log output
 
 The HUD is for whoever is wearing the headset. Everything above also goes to the log, so a session
 played without the overlay still says what the capture did:
@@ -82,7 +81,7 @@ played without the overlay still says what the capture did:
   carry the whole watch table verbatim. They are written when a *decision* changes, never merely because
   time passed. There is no heartbeat.
 
-### Nothing here fires on a timer
+### When summaries are logged
 
 Every line above is change- or fault-driven, which is what makes it affordable to leave on. The summary is keyed on what
 the capture **decided**: strategy, buffer shape, world viewport, outcome, group count, and whether each pathology has
@@ -107,7 +106,7 @@ leaving it on rather than behind a switch. The overlay ships off, so the log is 
 has to be enabled first is one that is missing from every bug report. The parts that cost something to run are the ones
 behind a switch: see `bSceneDepthDiagnostics`.
 
-## What runs in the shadow — and what it found
+## Comparison results
 
 **Nothing here replaces anything.** The shipped election decides; an alternative computes its answer
 beside it and a comparator counts the disagreements.
@@ -126,7 +125,7 @@ quietly change which viewport wins.
 The copy-pass shadow measures the jitter the two-frame minimum exists to absorb. A divergence means
 the previous frame drew fewer world passes than this one — the frame where the minimum is doing work.
 
-### Both answered, so both are dormant
+### Why the comparison is dormant
 
 Two sessions, two different mod sets, ~37,000 frames, an upscaler cycled through five quality levels
 in one of them:
@@ -161,7 +160,7 @@ on the render thread is not affordable.
 Both live in `[Debug]` and hot-reload like every other config value.
 
 `bSceneDepthDiagnostics` (default **false**) is for whoever came to look at the capture. It draws the watch rows above,
-and re-runs the side-by-side comparison (see [Both answered, so both are dormant](#both-answered-so-both-are-dormant)).
+and re-runs the side-by-side comparison (see [Both answered, so both are dormant](#why-the-comparison-is-dormant)).
 Neither is on for everyone who opens the debug overlay, and the shipped policies decide either way.
 
 `sSceneDepthStrategy` picks which policy decides.
@@ -198,7 +197,7 @@ Three of those are new rules, not just new names:
   submit path leaves, early return or throw included. Before, an early return left the counter where
   it was and every commit of the next frame was counted into the last one.
 
-## Short frames, and how stale a copy may be
+## Short frames and depth-copy age
 
 A frame that draws fewer world passes than the plan expects reaches no copy at all, and the previous
 frame's is used instead. `WORLD_COPY_MAX_AGE_FRAMES` says how far back that may reach; it is **2**.
@@ -267,7 +266,7 @@ The rest of the harness is not part of that bargain and stays always-on: `CAP HI
 close election and every capture rejection are reported whether or not a shadow runs. They are what
 found the short-frame behavior above, which no shadow would have.
 
-## What is deliberately not here
+## Scope of the diagnostics
 
 - **`fFlowFlagN` as the development switch.** The plan called for one; `sSceneDepthStrategy` does the
   same job better — named values, hot-reloaded, and something a user with a broken setup can be asked

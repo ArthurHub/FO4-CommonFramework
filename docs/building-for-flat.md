@@ -1,12 +1,12 @@
 # Building for flat Fallout 4
 
-One `FLAT` build targets Fallout 4 **1.10.163, 1.10.984 and 1.11.240**. A mod that also supports VR
-ships a second DLL. Use the [runtime table](../README.md#choose-a-build) for player requirements.
+Build a single flat DLL for Fallout 4 **1.10.163, 1.10.984 and 1.11.240**. To support Fallout 4 VR
+too, build and package a separate VR DLL. See the [runtime table](../README.md#choose-a-build) for
+player requirements.
 
-If you already have a plugin, [link the framework](../README.md#add-to-your-mod) and go to
-[Build and test](#build-and-test). For a new mod, follow [steps 1–3 of the VR tutorial](creating-a-new-mod.md#1-create-the-repo)
-with your own project name. Stop after renaming the files. The instructions below use the template
-names so you can find the original code.
+- For a **new mod**, complete [steps 1–3 of the VR tutorial](creating-a-new-mod.md#1-create-the-repo), then
+  replace the template gesture below. The examples use the template's original names.
+- For an **existing plugin**, [link the framework](../README.md#add-to-your-mod), then [build and test](#build-and-test).
 
 ## Replace the template gesture
 
@@ -68,9 +68,13 @@ cmake --build build-flat --config Release
 ctest --test-dir build-flat -C Release --output-on-failure
 ```
 
+### Verify the build
+
 Check for `Runtime: FLAT` in the configure output. Use the explicit directory on every command.
 The template's `release` and `package` presets use `build/`. For a local flat package, run
 `cmake --build build-flat --config Release --target package_mod`. The archive is in `build-flat/package/`.
+
+### Validate the config spec
 
 Run the [config spec checker](../tools/config-spec-check/README.md) with your renamed paths.
 
@@ -80,11 +84,15 @@ external/FO4-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe dat
 
 For a flat-only mod, set the same runtime in the configure step of the copied build workflow and
 pass `--game flat` to its spec check and the local pre-commit hook.
+### Prepare the package
+
 Before publishing, update the template's player requirements, paths and control descriptions.
 A flat-only mod also deletes the framework's VR assets before packaging: `data/mod/Meshes/MyMod/f4cf/` and
 `data/mod/Textures/MyMod/f4cf/`, under your mod's name. Keep any file your own code loads.
 
-**In game**, launch through the matching F4SE loader and load a save. Press and hold F10.
+### Verify in game
+
+Launch through the matching F4SE loader and load a save. Press and hold F10.
 Expect one notification. Release and press again for a second. Open the pause menu and verify
 the shortcut stays inactive there. The log is under `Documents\My Games\Fallout4\F4SE\`.
 

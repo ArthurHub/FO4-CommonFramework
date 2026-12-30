@@ -1,14 +1,16 @@
 # Debug settings
 
-Every mod built on the FO4 Common Framework has a `[Debug]` section in its config file, with the same keys in
-every mod. As a player you usually need only the log level, to report a problem. The rest is for testing and
-for mod authors.
+Use the mod's `[Debug]` section to collect a log for a bug report, run a one-time diagnostic or tune
+a feature during development.
 
-- **File:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`, under `[Debug]`.
-- **Log:** `Documents\My Games\Fallout4VR\F4SE\<ModName>.log`.
-- **Live:** save the file while the game runs and the change applies at once.
-- **Mistakes:** if a typo breaks the file, the log gives its line, and every setting keeps its value until
-  you fix it.
+| Look for | Location |
+| --- | --- |
+| Live config | `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml` |
+| Log | `Documents\My Games\Fallout4VR\F4SE\<ModName>.log` |
+
+For flat Fallout 4, use `Fallout4` in these paths. Sections about VR overlays, UI and gestures apply to
+Fallout 4 VR. Save the config to apply changes during play. If the TOML is invalid, the log reports a
+line number and the mod keeps the last valid settings.
 
 ## Quick start
 
@@ -18,19 +20,19 @@ for mod authors.
 - **Items, for testing:** `aAddItemsOnce = [{ op = "print", category = "weapons", name = "laser" }]`
   lists them in the log, and `op = "get"` adds them. Save your game first.
 
-## The keys
+## Key reference
 
 | Key                                                    | What it does                                          |
 | ------------------------------------------------------ | ----------------------------------------------------- |
-| **For everyone**                                       |                                                       |
+| **Logs and one-time commands**                                       |                                                       |
 | [`iLogLevel`](#iloglevel)                              | How much goes into the log                            |
 | [`aDumpDataOnce`](#adumpdataonce)                      | Writes game-state dumps to the log, once              |
 | [`aAddItemsOnce`](#aadditemsonce)                      | Adds items, or lists them in the log, once            |
-| **Support switches**: leave them unless asked          |                                                       |
+| **VR rendering diagnostics**          |                                                       |
 | [`sSceneDepthStrategy`, `bSceneDepthDiagnostics`](#scene-depth-occlusion) | How overlays hide behind the world |
 | [`sOverlayDrawPass`](#soverlaydrawpass)                | Overlays under the game's menus, or on top            |
 | [`bVRUIShowFingerTip`](#bvruishowfingertip)            | Marks the point that presses VR UI buttons            |
-| **For mod authors**                                    |                                                       |
+| **Development settings**                                    |                                                       |
 | [`sAdjustTarget`](#sadjusttarget)                      | Tunes a transform, hand pose or number with the sticks |
 | [`fFlowFlag1/2/3`, `sFlowText1/2`](#flow-values)       | Values the mod's code reads, for experiments          |
 | [`sLogPattern`](#slogpattern)                          | The layout of each log line                           |
@@ -40,7 +42,7 @@ for mod authors.
 
 ---
 
-## For everyone
+## Logs and one-time commands
 
 ### `iLogLevel`
 
@@ -133,7 +135,7 @@ A slot is a Creation Kit number from 30 to 61, or one of these names, in quotes:
 
 ---
 
-## Support switches
+## VR rendering diagnostics
 
 Each one ships on the right value. Change one only when a mod author asks you to, to find where a problem
 comes from.
@@ -177,7 +179,7 @@ itself presses.
 
 ---
 
-## For mod authors
+## Development settings
 
 ### `sAdjustTarget`
 
@@ -279,7 +281,7 @@ Row1 = Pos:(0.00,0.00,0.00), Rot:(0.00,0.00,0.00), Scale:(1.00), Padding:(0.30),
 
 Edit a line and save, and the UI follows in a fraction of a second. A closed UI keeps its lines. The
 file is removed when the key is turned off, so copy the values you want into the code. The fields, and
-what a removed line does: [`src/vr/vrui/README.md`](../src/vr/vrui/README.md#dev-layout).
+what a removed line does: [`src/vr/vrui/README.md`](../src/vr/vrui/README.md#development-layout).
 
 ### `iVersion`
 

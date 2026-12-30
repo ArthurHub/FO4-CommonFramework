@@ -1,14 +1,17 @@
-# f4sevr → FO4-CommonLib RE Port — Progress & TODO
+# f4sevr to FO4-CommonLib port record
 
-**Status: Phases 1, 2, and 3 done — 17 commits on `f4sevr-port` branch in `external/FO4-CommonLib`.**
+The original `Forms.h` audit produced 17 CommonLib commits across three phases. The port compared
+type layout, field types and API coverage against the f4sevr SDK, with particular attention to VR
+layout differences. The framework later removed the remaining vendored f4sevr headers as well.
 
-**Goal:** For each class in `src/f4sevr/Forms.h`, compare to the FO4-CommonLib equivalent on three axes — **(1) layout** (size + offset), **(2) field types** at each offset, **(3) methods/enums/inner-types** declared on the class. Where f4sevr has something FO4-CommonLib is missing, port it. Where they disagree, prefer f4sevr per user direction. VR > flat.
+Use the [migration guide](f4sevr-to-commonlib-migration.md) to update a mod. This page records the
+original [port commits](#port-commits), [findings](#phase-3-findings),
+[historical follow-ups](#historical-follow-ups) and [verification](#verification-policy).
 
----
+## Port commits
 
-## What was actually shipped
-
-**Branch:** `f4sevr-port` in `external/FO4-CommonLib` (local-only, not pushed). Based on `master @ f29ed93`. **17 commits**, all build cleanly with `cmake --build build --config Debug`:
+The work was recorded on `f4sevr-port` in `external/FO4-CommonLib`, based on `master` at `f29ed93`.
+All 17 commits passed `cmake --build build --config Debug` during the port.
 
 ### Phase 1: Layout verification (5 commits)
 
@@ -44,7 +47,7 @@
 
 ---
 
-## Phase 3 findings (resolved)
+## Phase 3 findings
 
 ### vtable slot 0xA0 — RESOLVED in commit 15
 
@@ -63,7 +66,7 @@ Same vtable slot, semantically equivalent function, different name in each inter
 
 NiNode*-returning aliases use reinterpret_cast on Get3D's NiAVObject* return; NiNode is single-inheritance from NiAVObject so the bit-cast is sound.
 
-### Inner-struct deep audit — Actor::MiddleProcess and friends
+### Initial `Actor::MiddleProcess` audit
 
 f4sevr's `Actor::MiddleProcess::Data08` has internal inconsistencies — its own field comments contradict its own static_asserts:
 - comment says `lock @ 0x280` but unk00 array is sized 0x288 → lock actually at 0x288
@@ -73,7 +76,8 @@ The original f4sevr SDK (`f4sevr_0_6_21/src/f4sevr/f4se/GameReferences.h:472`) a
 
 FO4-CommonLib's `MiddleHighProcessData` has `equippedItemsLock @ 0x280` and `equippedItems @ 0x288` (matching the original SDK, NOT the bundled VR-aware version). If the bundled f4sevr is right about VR, CommonLib's MiddleHighProcessData layout would be off by 8 bytes for VR.
 
-**Decision: NOT changed.** The bundled f4sevr is internally inconsistent (comments vs asserts), and disassembling the actual VR EXE is needed to know ground truth. FO4-CommonLib's layout has zero callers of `equippedItems` in the codebase, so even if it's wrong, nothing breaks today. Documented here for future investigation.
+The initial audit deferred the layout change because the bundled comments disagreed with the assertions.
+The executable inspection in [commit 17](#resolution-of-the-vr-layout-in-commit-17) later resolved the discrepancy.
 
 ### Other inner-struct comparisons
 
@@ -128,7 +132,7 @@ The 0x470-byte VR-only block in PlayerCharacter (commit 5) is currently opaque (
 
 Cross-reference candidates: `Modding-Reference/F4VR/Analysis/gold/FRIK_RE_REFERENCE.md`, `F4VR-CommonFramework_RE_REFERENCE.md`, and individual VR-aware mod analysis docs.
 
-### Inner-struct: Actor::MiddleProcess vs CommonLib::MiddleHighProcessData — RESOLVED in commit 17
+### Resolution of the VR layout in commit 17
 
 f4sevr's bundled `Actor::MiddleProcess::Data08` had its own field-offset comments contradicting its own static_asserts, and disagreed with both the original SDK and CommonLib about whether equipData was at 0x288 or 0x290. Resolved via IDA disassembly of `Fallout4VR.exe`: the actual VR layout has an 8-byte VR-only field inserted at offset 0x268 (between `animationVariableCache` and `subGraphIdleManagerRoots`), which shifts everything downstream by +8 in VR. CommonLib's flat layout was right; the VR-shifted offsets needed `#ifdef ENABLE_FALLOUT_VR` padding.
 
@@ -136,17 +140,18 @@ Full investigation writeup: [middlehigh-vr-shift-investigation.md](middlehigh-vr
 
 ---
 
-## Other open follow-ups
+## Historical follow-ups
 
-- [ ] Push branch to `origin/f4sevr-port` when ready for review.
-- [ ] Bump submodule pointer in FO4-CommonFramework parent repo after submodule branch is pushed.
-- [ ] Open PR (if external review wanted) or just merge to `master` of the fork (if self-managed).
+The original branch checklist tracked publishing the port, reviewing or merging it, and updating the
+parent's submodule pin. See the [current CommonLib checkout](../../external/FO4-CommonLib/) for the
+framework's dependency.
 
 ---
 
-## Future work — porting the rest of f4sevr (`src/f4sevr/` headers beyond Forms.h)
+## Follow-up ports beyond `Forms.h`
 
-The current 17 commits cover **Forms.h** only — that was the scoping decision when this work started (Forms.h has the high-value RE: TESForm hierarchy, Actor, PlayerCharacter, Camera). The other f4sevr headers in `src/f4sevr/` are not covered. If you want full f4sevr → FO4-CommonLib coverage in the future, here's the prioritized list and approach.
+The 17 commits originally covered `Forms.h`. The sections below record the status and original
+scoping notes for `Common.h` and the Papyrus headers.
 
 ### Priority A — Common.h (~840 lines of infrastructure)
 
@@ -225,12 +230,10 @@ Every commit was verified by `cmake --build build --config Debug` of FO4-CommonF
 - f4sevr won on PlayerCharacter VR layout (commit 5) — material divergence.
 - f4sevr won on field-type refinements (commits 6, 14) — added information.
 - Where naming differs but layout/semantics agree, kept CommonLib's name as canonical and documented f4sevr's alias in a comment (commits 2, 7, 11).
-- Where vtable slots agree but interpretations differ in unsafe ways (slot 0xA0), DEFERRED for investigation — see "High-risk" section above.
+- The initial audit deferred vtable slot `0xA0`. Commit 15 resolved it during Phase 3.
 
-## Quick-resume snapshot
+## Related work
 
-If session ends:
-1. `cd external/FO4-CommonLib && git status && git log --oneline master..HEAD` — confirm 14 commits on `f4sevr-port`.
-2. To continue, pick from "Phase 3" / "Other open follow-ups" sections above.
-3. To review or merge: `git diff master..f4sevr-port -- '*.h' '*.cpp'` — full diff of changes.
-4. The parent repo (`c:/Stuff/GitHub/Mine/FO4-CommonFramework`) has uncommitted changes: this checklist + `.claude/settings.json` (permissions) + the submodule pointer bump. Decide what to commit when ready.
+The original handoff was written after commit 14. Commits 15–17 completed Phase 3.
+Use the [general backlog](general-re-todo.md) for investigations beyond the port and the
+[migration guide](f4sevr-to-commonlib-migration.md) for downstream changes.

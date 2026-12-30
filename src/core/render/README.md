@@ -1,25 +1,16 @@
 # `core/render/` — Overlay rendering (primitives, text, images)
 
-Namespace: `f4cf::render`
+`f4cf::render` draws lines, filled triangles, textures and text over the game's view. In VR it uses
+the game's per-eye camera to place world-space overlays. It backs [VR UI panels](../../vr/vrui/README.md),
+[ImGui canvases](../imgui/README.md), [debug drawing](../../vr/debug/README.md) and activation-sphere icons.
 
-Draws lines, filled triangles, textured quads and text **over** the game's view, without adding anything to the scene
-graph. In VR the shapes are in world space and go through the engine's own per-eye camera, so they land where the game
-drew the world.
-
-Mods rarely call it directly. It is the engine under [`vr/vrui/`](../../vr/vrui/README.md)'s panels,
-[`core/imgui/`](../imgui/README.md)'s canvases, [`vr/debug/`](../../vr/debug/README.md)'s overlay and the
-activation-sphere icons. Read this page to write a layer of your own, or to find out why something drew where it did.
-
-| I want to | Section |
+| Task | Reference |
 | --- | --- |
-| Draw lines, fills, images or text | [Drawing a frame](#drawing-a-frame), [Text](#text), [Images](#images) |
-| Choose what is on top | [Layers and draw order](#layers-and-draw-order), [Under the game's menus](#under-the-games-menus) |
-| Hide a layer behind walls | [Occlusion by the world](#occlusion-by-the-world) |
-| Write a draw callback | [The render-thread contract](#the-render-thread-contract) |
-| Know what differs on flat | [On flat](#on-flat) |
-| Find a file | [Files](#files) |
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+| Draw a custom layer | [Drawing a frame](#drawing-a-frame), [text](#text) and [images](#images) |
+| Control what appears on top | [Draw order](#layers-and-draw-order), [menu compositing](#under-the-games-menus) and [VR depth occlusion](#occlusion-by-the-world) |
+| Write a draw callback | [Render-thread contract](#the-render-thread-contract) and [hook lifetime](#hook-installation-and-lifetime) |
+| Inspect rendering | [Timing and capture tools](#timing-and-capture-tools) |
+| Build for flat Fallout 4 | [Flat rendering](#flat-rendering) |
 
 ## Drawing a frame
 
@@ -259,7 +250,9 @@ hook logs each thread it is called on once.
 - **RenderDoc or PIX:** the draw is an event named `<mod> overlays`, with one per callback. The events are made only
   while a capture tool is attached.
 
-## Zero cost until used, never removed
+<a name="zero-cost-until-used-never-removed"></a>
+
+## Hook installation and lifetime
 
 - **Nothing is installed until a layer has something to draw.** `ensureInstalled()` then creates the shaders, builds the
   pipeline and patches the compositor vtable. A missing dependency logs once and is retried next frame.
@@ -269,7 +262,7 @@ hook logs each thread it is called on once.
 - **Two mods may install on the same frame,** so a process-wide named mutex serializes the slot swap. Losing that race
   would orphan the first writer for good.
 
-This is VR's host. Flat Fallout 4 has no compositor: see [on flat](#on-flat).
+This is VR's host. Flat Fallout 4 has no compositor: see [on flat](#flat-rendering).
 
 **Shaders are compiled at build time.** The Windows SDK's `fxc` compiles each `shaders/*.hlsl` into bytecode, the same
 on every machine, which is embedded in the library ([`cmake/shaders.cmake`](../../../cmake/shaders.cmake)). The game
@@ -277,7 +270,9 @@ compiles no HLSL: only the driver's own step runs as a shader is created. A shad
 path under `src/`, as the pixel shader does with the distance-field encoding in `core/render/SdfEncoding.h`. A new
 shader needs an `f4cf_compile_shader` call in `CMakeLists.txt`.
 
-## On flat
+<a name="on-flat"></a>
+
+## Flat rendering
 
 Flat's host (`FlatDrawHost.cpp`) draws every callback, the debug ones too, in the game's screen-space UI pass, into the
 target the pass has bound. Nothing hooks the swapchain. So an upscaler, frame generation, ENB or ReShade treats the

@@ -1,19 +1,15 @@
 # Activation spheres
 
-Some mods built on the FO4 Common Framework have gestures: you reach a hand to a spot, such as your chest,
-your head or your other hand, and press a button there. The spot is an **activation sphere**, a zone that
-moves with what it is attached to. While your hand is in it:
+An **activation sphere** is a VR gesture zone attached to your body, headset, hand or another game object.
+Move the chosen hand into the zone and use its binding. Depending on the settings, you can feel a
+vibration, see a marker and prevent the gesture button from also acting in the game.
 
-- a vibration tells you it is there,
-- the game doesn't see the gesture's buttons, so the trigger doesn't also fire your weapon,
-- pressing one of them fires the gesture.
+Edit the gesture's section in `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`.
+The mod chooses the section name and its defaults. Keys you omit use those defaults. Save the file to
+apply edits while the game runs.
 
-An icon, a sphere, the icons of its buttons, or any of them together, can mark the zone.
-
-Each gesture has a section of its own in the mod's config file
-(`Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`). The section's name is up to the
-mod, and the keys in it are the same in every mod. If you leave a key out, the mod uses its default. A
-change applies as soon as you save the file.
+**[Change the zone or button](#zone-and-bindings)** · **[Change vibration](#vibration)** ·
+**[Choose when markers appear](#when-the-icon-and-sphere-show)**
 
 ## Quick start
 
@@ -70,10 +66,10 @@ Each is `none` or one of: `Tick`, `Click`, `DoubleClick`, `TripleClick`, `Succes
 | `wheninside`    | While your hand is in the zone. The icon's default                                      |
 | `whenavailable` | While the gesture can do something: one that needs a drawn weapon, only while one is drawn |
 
-They are only looks. The gesture works the same with both hidden, and a smaller sphere doesn't make a
-smaller zone.
+The gesture still works with its markers hidden. Change `tZone` to resize the active zone and
+`fSphereScale` to resize the drawn sphere.
 
-## The icon
+## Zone icon
 
 A small image at the zone's center that turns to face you. It is drawn over the world, so it shows
 inside your body or on a prop.
@@ -86,7 +82,7 @@ inside your body or on a prop.
 
 An icon of your own works best as a white shape on a transparent background, so the tint colors it.
 
-## The binding icon
+## Binding icons
 
 The icons of the buttons that fire the gesture, such as the left trigger with a clock for a long press, in a
 row that faces you. Beside the icon, the row tells you which button to press. To show it in place of the
@@ -106,7 +102,7 @@ icon, set `sShowIcon = "never"` and put the row at the zone's center.
 - **What never shows:** a binding the gesture can't use right now, and a button with no icon, such as the
   system button.
 
-## The sphere
+## Sphere appearance
 
 `sSphereStyle` picks a preset, and the other keys change single values of it.
 
@@ -136,5 +132,4 @@ Start from the closest preset and change one value. For example:
 ## For mod authors
 
 A gesture's section is a `game::WandActivationConfig`, loaded with `loadWandActivationConfig`. Its zone is a
-`game::WandActivationSphere`, driven each frame. Their API, and the mesh and textures every mod ships for
-them, are in [`src/core/game/README.md`](../src/core/game/README.md#activation-spheres).
+`game::WandActivationSphere`, updated each frame. See the [activation sphere API and assets](../src/core/game/README.md#activation-spheres).

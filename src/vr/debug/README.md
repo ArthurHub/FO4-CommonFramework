@@ -1,16 +1,13 @@
 # `vr/debug/` — In-World Debug Draw Overlay
 
-Namespace: `f4cf::debug`
+Use `f4cf::debug::dd()` to visualize geometry and values in the headset. It draws shapes, lines,
+polylines, meshes, HUD text, world labels and a key-value watch table. The default
+[render layer](../../core/render/README.md) uses `DRAW_ORDER_DEBUG`, so its draws appear over the
+world and mod UI.
 
-Draws debug shapes in the VR world, to see your colliders, zones, rays and values in the headset. It has boxes, spheres,
-lines, arrows, axes, cones, capsules, grids, polylines and meshes, HUD text, world labels, and a "name: value" watch
-table.
-
-Shapes are drawn on top of everything, the mod's UI and walls included. The drawing goes through a
-[`core/render/`](../../core/render/README.md) layer at `DRAW_ORDER_DEBUG`, **not** occluded.
-Design: [`docs/tech/debug-draw-overlay.md`](../../../docs/tech/debug-draw-overlay.md).
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+**[Draw shapes and values](#usage)** · **[Group draws into channels](#channels)** ·
+**[Configure the overlay](#debug-config-keys)** ·
+**[Rendering design](../../../docs/tech/debug-draw-overlay.md)**
 
 ## Usage
 
@@ -56,7 +53,9 @@ use `layerScope(Layer::UnderPanels)` (RAII). Draws made while it lives, and thei
 under the panels (`DRAW_ORDER_DEBUG_UNDER_PANELS`), drawn in the game's player-space pass. They are still over the world
 and through walls, but under the panels and the game's menus. The watch table is always on top.
 
-### The watch table and labels
+<a name="the-watch-table-and-labels"></a>
+
+### Watch values and world labels
 
 - **Where:** a short way in front of the HMD, a little below the look axis. `watchAnchorNode(node)` or
   `watchAnchor(pos)` moves it, for that frame.
@@ -96,7 +95,7 @@ Every mod has them, reloaded live. A missing key takes the default here, which i
 | --- | ------- | ---------- |
 | `bDebugDrawEnabled` | `true` | The master switch. `setEnabled()` and the toggle binding win until it changes. |
 | `aDebugDrawDisabledChannels` | `[]` | Channels whose draws are skipped, as `["physics"]`. |
-| `kDebugDrawToggleBinding` | none | A [binding](../../../docs/input-binding.md#the-binding) that flips the overlay in the headset. |
+| `kDebugDrawToggleBinding` | none | A [binding](../../../docs/input-binding.md#binding-fields) that flips the overlay in the headset. |
 | `sDebugDrawHudPlacement` | `center` | The watch table: `center`, `center-left`, `center-right`, `center-top`, `center-top-left` or `center-top-right`. |
 
 ## Files

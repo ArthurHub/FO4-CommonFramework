@@ -1,16 +1,16 @@
 # Controller bindings
 
-A binding is one of a mod's controls: the hand, the button, and how you press it. Every mod built on
-the FO4 Common Framework writes its bindings the same way, in its config file. You can change them with a
-text editor such as Notepad. For gestures, where you reach a hand to a spot and press there, see also
-[Activation spheres](activation-spheres.md).
+A VR controller binding tells a mod which hand and button to listen for and how to interpret the press.
+Edit bindings in `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml` and save the
+file to apply changes while the game runs. The mod chooses which bindings it offers and their defaults.
 
-- **File:** `Documents\My Games\Fallout4VR\Mods_Config\<ModName>\<ModName>.toml`. Which bindings it has,
-  and their defaults, is up to the mod.
-- **Live:** save the file while the game runs and the change applies at once.
-- **Mistakes:** if a binding can't be read, the mod uses its default for it, and the mod's
-  [log](debug-config.md) says what is wrong. If a typo breaks the whole file, the log gives its line, and
-  every setting keeps its value until you fix it.
+An invalid binding falls back to the mod's default and writes a diagnostic to the [log](debug-config.md).
+Invalid TOML syntax keeps all settings at their last valid values until you fix the reported line.
+
+**[Change a binding](#quick-start)** · **[Binding keys](#binding-fields)** · **[Combine buttons](#chords)** ·
+**[Keep the game from seeing a press](#suppressing-the-game-input)**
+
+If your control also requires reaching into a zone, see [activation spheres](activation-spheres.md).
 
 ## Quick start
 
@@ -27,7 +27,9 @@ kOpenMenu = { hand = "offhand", type = "longpress", button = "grip" }
 
 Upper or lower case doesn't matter in these words. `primary` and `offhand` follow the game's left-handed mode.
 
-## The binding
+<a name="the-binding"></a>
+
+## Binding fields
 
 | Key          | What it is                                                                                    |
 | ------------ | --------------------------------------------------------------------------------------------- |
@@ -124,7 +126,7 @@ also do its normal action. The trigger that grabs a flashlight then doesn't also
 It is off by default, and works only where the mod applies it. Today that is an
 [activation sphere](activation-spheres.md), while your hand is in its zone.
 
-### From an INI file
+### Legacy INI syntax
 
 Some mods moved their config from an INI file. The first time such a mod starts, it turns your old line
 (`sOpenMenu = offhand longpress grip`) into the new form, so a binding you changed is kept.

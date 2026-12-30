@@ -1,27 +1,23 @@
 # `core/imgui/` — Dear ImGui panels for VR and flat Fallout 4
 
-Use `f4cf::imgui` to show [Dear ImGui](https://github.com/ocornut/imgui) content in the game. A **canvas** is one ImGui
-window: a quad in the world in VR, a rectangle of the screen on flat. Choose the surface according to who controls
-placement and input.
+Use `f4cf::imgui` to render [Dear ImGui](https://github.com/ocornut/imgui) in either game. A canvas
+hosts one ImGui window on a world-space quad in VR or in a screen rectangle on flat. Choose a surface
+based on who controls placement and input.
 
-| Goal | Start with |
+| Use | When you want to… |
 | --- | --- |
-| Share a movable, resizable panel between games | [`PanelSurface`](#a-mods-panel) |
-| Embed a canvas in a VR fingertip UI | [`UIImGuiPanel`](#a-panel-in-a-vrui-layout) |
-| Position a canvas in VR yourself | [A canvas placed by hand](#a-canvas-placed-by-hand) |
-| Draw a flat HUD or a mouse-driven window | [Screen canvas](#a-canvas-on-the-flat-screen), [input](#input-on-flat) and [window](#a-window-on-flat) |
+| [`PanelSurface`](#a-mods-panel) | Share a movable, resizable panel across VR and flat |
+| [`UIImGuiPanel`](#embed-a-canvas-in-a-vr-ui-layout) | Embed ImGui in a VR fingertip UI |
+| [Manually placed canvas](#place-a-vr-canvas-manually) | Set a VR canvas's transform yourself |
+| [Screen canvas](#draw-a-flat-screen-canvas) | Draw a flat HUD or a [mouse-driven window](#a-window-on-flat) |
 
-| Then | See |
-| --- | --- |
-| Fill it with buttons, sliders and lists | [Themed controls](controls/README.md) |
-| Work it with a wand | [Interactive canvases](#interactive-canvases) and [how the pointer looks](#how-the-pointer-looks) |
-| Take typed text | [Text fields and the keyboard](#text-fields-and-the-keyboard) |
-| Change its look | [Theme](#theme), [font](#font), [sizes and legibility](#sizes-pixels-and-legibility) |
-| Show a picture | [Images](#images) |
-| Make a VR panel large, curved, movable or resizable | [Dedicated](#a-dedicated-panel), [curved](#a-curved-panel), [moved](#a-panel-the-player-moves), [resized](#a-panel-the-player-resizes) |
-| Work on the subsystem or leave it out | [How it is drawn](#how-it-is-drawn), [files](#files), [building without it](#building-without-it) |
-
-The [renderer](../render/README.md) handles draw order and the exchange of data between the game and render threads.
+- **Content:** [themed controls](controls/README.md), [images](#images), [theme](#theme), [font](#font)
+  and [sizes and legibility](#sizes-pixels-and-legibility).
+- **Input:** [VR pointer](#interactive-canvases), [text fields and keyboard](#text-fields-and-the-keyboard)
+  and [flat input](#input-on-flat).
+- **VR panel options:** [dedicated](#a-dedicated-panel), [curved](#a-curved-panel),
+  [movable](#a-panel-the-player-moves) and [resizable](#a-panel-the-player-resizes).
+- **Integration:** [rendering](#rendering-and-frame-data), [source files](#files) and [building without ImGui](#building-without-it).
 
 ## A mod's panel
 
@@ -118,7 +114,7 @@ game. The surface calls `minimizePressed` as that menu takes the input, and `res
   shown, the panel with the input could be under the other.
 - The log names the menu.
 
-## A panel in a vrui layout
+## Embed a canvas in a VR UI layout
 
 `UIImGuiPanel` is a canvas that takes a slot in a [vrui](../../vr/vrui/README.md) layout, beside buttons.
 
@@ -148,7 +144,7 @@ row->addElement(readout);
 It lives here, not in `vr/vrui/`, so vrui doesn't depend on ImGui and it goes away with `F4CF_WITH_IMGUI_UI`. A mod that
 creates no panel doesn't link it.
 
-## A canvas placed by hand
+## Place a VR canvas manually
 
 For a quad that isn't a vrui element: on a node, a billboard, any transform.
 
@@ -175,10 +171,12 @@ _canvas->setPlacement([this](imgui::CanvasPlacement& out) {
   density.
 - **Padding and border** are the canvas's. A combo, popup or child window the content opens has ImGui's own.
 
-## A canvas on the flat screen
+<a name="a-canvas-on-the-flat-screen"></a>
+
+## Draw a flat screen canvas
 
 On flat Fallout 4 a canvas is a rectangle of the screen. It is drawn in the game's UI pass
-([render on flat](../render/README.md#on-flat)): over the HUD and the game's menus, under the cursor.
+([render on flat](../render/README.md#flat-rendering)): over the HUD and the game's menus, under the cursor.
 
 ```cpp
 _canvas = std::make_unique<imgui::Canvas>("BeamTuning", 600, 400); // also its size on the screen
@@ -237,7 +235,7 @@ The gamepad works the canvases too:
 | Left stick, to a side | Steps the slider or choice under the cursor |
 | A, RT | The left button |
 | X | The right button |
-| Y | Starts a [search field](controls/README.md#the-search-field)'s edit where its shortcut is on |
+| Y | Starts a [search field](controls/README.md#search-fields)'s edit where its shortcut is on |
 
 - **Speeds:** `imgui::setGamepadCursor({ cursorSpeed, scrollSpeed })` (`flat/imgui/GamepadCursor.h`) sets them at a full
   push. The defaults are 0.8 of the screen's height a second and 50 lines a second.
@@ -392,13 +390,13 @@ if (imgui::keyboard().isOpen()) { /* a field is edited: Back is the keyboard's *
 **Below the canvas.** By default the keyboard's top is over the canvas's bottom edge. A field at the canvas's foot,
 whose canvas shows what is typed, can have it a little under that edge instead: a command line under its offers, for
 example. Call `imgui::setItemKeyboardBelow` right after `ImGui::InputText`, in every frame the field is drawn. A
-controls [text input](controls/README.md#the-text-input) with `keyboardBelow` does so itself. A place the player moved
+controls [text input](controls/README.md#text-input) with `keyboardBelow` does so itself. A place the player moved
 the keyboard to wins over below.
 
 **Numbers.** A field that takes a number gets the numeric keyboard: a smaller panel with the digits as a phone keypad's,
 1 2 3 on top. Its point is dimmed where the field takes no decimals, and its minus where the range has no negative. Call
 `imgui::setItemNumberField` right after `ImGui::InputText`, in every frame the field is drawn. A controls
-[text input](controls/README.md#the-text-input) with a `number` does so itself.
+[text input](controls/README.md#text-input) with a `number` does so itself.
 
 ```cpp
 ImGui::InputText("##count", &_count, ImGuiInputTextFlags_CharsDecimal);
@@ -440,7 +438,7 @@ takes its look from it:
 | ImGui's style | Set again before the next frame begins |
 | The VR keyboard | Takes its colors in the `setTheme` call |
 | A VR panel's edge | Only when the mod gives the panel `panelStyle(theme)` again |
-| A canvas on the flat screen | Only when the mod calls `dressCanvas(canvas, theme)` ([on flat](#a-canvas-on-the-flat-screen)) |
+| A canvas on the flat screen | Only when the mod calls `dressCanvas(canvas, theme)` ([on flat](#draw-a-flat-screen-canvas)) |
 | The pointer | Not from the theme: a ray is the player's to set, in `PointerStyle` |
 
 - **ImGui's style** is that of the main context: every canvas but the keyboard's. `applyTo` sets it over ImGui's dark
@@ -520,7 +518,7 @@ panel->setCurveRadius(20.0f); // CanvasPlacement::curveRadius for a canvas place
 - **Range:** 0 is flat. A radius under the width over pi is taken as that: at most half a cylinder.
 - **The pointer** meets it where it's drawn, and a press that slides off follows the cylinder.
 - **Layout:** vrui lays it out flat, so it suits a panel that is a root alone. In a container its sides leave the row.
-- **Tuning:** the [dev layout](../../vr/vrui/README.md#dev-layout)'s `Curve`.
+- **Tuning:** the [dev layout](../../vr/vrui/README.md#development-layout)'s `Curve`.
 - **Drawn** as flat strips, one per 2° (29 for a panel as wide as its radius), and laid out and rasterized flat.
 
 ## A panel the player moves
@@ -612,7 +610,9 @@ baseline only when their vertical metrics match, as one family's do.
 - **Limit:** a character above U+FFFF, as a rare Extension B ideograph, doesn't draw. ImGui is built with 16-bit
   characters.
 
-## How it is drawn
+<a name="how-it-is-drawn"></a>
+
+## Rendering and frame data
 
 ```
 game thread (frame end)                         render side (the player-space pass)

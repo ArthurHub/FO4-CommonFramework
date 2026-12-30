@@ -1,17 +1,11 @@
 # `core/actions/` — Game Actions
 
-Namespace: `f4cf::actions`
+Use `f4cf::actions` to block or start an engine action such as jumping, reloading, entering VATS or
+opening the pause menu. This works in Fallout 4 VR and flat Fallout 4. The button remains visible to
+other systems. To hide the physical input as well, see [VR input suppression](../../vr/input/README.md#suppressing-input).
 
-Blocks what the game's own buttons start (a jump, a reload, VATS, the pause menu), and starts those actions without a
-button. It works in Fallout 4 VR and on flat. Use it to put a game action on another button, or to free a button for
-something of your mod's.
-
-It works below the input. A blocked action is refused where the game would act on the button, and a performed one is
-started by the engine's own call. No input is hidden or faked, so the button's other uses and other mods go on. To hide
-a VR controller's button from the game altogether, use the [input
-suppressor](../../vr/input/README.md#suppressing-input).
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+**[Rebind an action](#usage)** · **[Blocking, starting and holding](#action-lifecycle)** ·
+**[Action support by runtime](#the-actions)** · **[Interaction between mods](#several-mods)**
 
 ## Usage
 
@@ -65,11 +59,11 @@ gameActions().perform(GameAction::Activate, { .hand = 0 });      // VR: what the
 ```
 
 **Threads:** make every call on the game thread, and end an `ActionBlock` there too. Only `canBlock`, `canPerform` and
-`canHold` may be asked on any thread. From another thread go through [`game::runOnGameThread`](../game/README.md).
+`canHold` may be asked on any thread. From another thread go through [`game::runOnGameThread`](../game/README.md#game-thread).
 
 **When:** from `onGameLoaded` on. Before that, the game hasn't made what is hooked and called, and the answer says so.
 
-## What to count on
+## Action lifecycle
 
 **Blocks**
 
@@ -131,7 +125,7 @@ too.
 Performed again, `Sneak`, `Sprint`, `RunToggle`, `AutoMove`, `Weapon`, `PointOfView`, `PipboyLight`, `Pipboy`, `Pause`
 and `Console` go back.
 
-## What can't be done
+## Limitations
 
 - **Starting teleporting or swimming** (VR): only the handler's own aiming and strokes do it.
 - **Blocking grabbing or leaving power armor alone:** they are the activate button, held. The same goes for flat's

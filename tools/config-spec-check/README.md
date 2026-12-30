@@ -1,39 +1,45 @@
 # `tools/config-spec-check/` — the config spec checker
 
-`ModsConfigSpecCheck.exe` checks a mod's config spec against the files the mod ships, without the game. The config spec
-is the `spec.json` of the mod's page in [Mods Config FO4](https://github.com/ArthurHub/FO4-Mods-Config). Run it after
-changing the spec, a config key or a default.
+Run `ModsConfigSpecCheck.exe` after editing a mod's `spec.json`, a config key or a default. It loads the
+spec as the [Mods Config FO4](https://github.com/ArthurHub/FO4-Mods-Config) menu would and checks it
+against the files the mod ships. It runs without the game.
+
+## Run the checker
+
+From the mod's repository root, point the checker at the folder containing `spec.json`. This example
+uses the mod template's paths.
 
 ```text
-ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --file config=data/config/MyMod.toml
+external/FO4-CommonFramework/tools/config-spec-check/ModsConfigSpecCheck.exe data/mod/ModsConfigFO4/Config/MyMod --data data/mod --file config=data/config/MyMod.toml
 ```
 
-It reads the spec as the menu does, and exits with 1 when it prints anything. It prints:
+Exit code `1` means the checker printed diagnostics. It reports menu validation errors, keys missing
+from the shipped config and defaults that differ from the shipped values.
 
-- what the menu would report,
-- a key the shipped config doesn't have,
-- a setting whose default isn't the value the config ships.
+| Argument | What to pass |
+| --- | --- |
+| First argument | The folder containing `spec.json`. |
+| `--data <folder>` | The game's `Data` tree as shipped by the mod. This is used for spec paths and file dropdowns. |
+| `--file <name>=<path>` | The shipped copy of a `My Games` file declared under the spec's `files`. The checker skips names you omit. |
+| `--game vr` or `--game flat` | The game whose spec conditions and text to use. |
 
-| Argument | What it gives |
-|----------|---------------|
-| The folder | The folder of the mod's `spec.json`. |
-| `--data <folder>` | The mod's tree of the game's `Data` folder, for the spec's files in `Data` and dropdowns of files. |
-| `--file <name>=<path>` | The file the mod ships for the `My Games` file of that name in the spec's `files`. One not given isn't checked. |
-| `--game vr` or `--game flat` | Reads the spec as that game does. |
+For a shared VR and flat spec, run once for each game. When you omit `--game`, the checker treats
+every game condition as true and selects VR text.
 
-A spec shared by a VR and a flat build has conditions on the game or texts by game: run it once with each `--game`.
-Without `--game`, every condition on the game holds and a text by game is the VR one.
+## Run it in hooks and CI
 
-The template already runs it. Its `.pre-commit-config.yaml` has it as the hook `config-spec-check`. Its build workflow
-runs it on Windows, as the Linux maintenance job skips it ([creating a new mod](../../docs/creating-a-new-mod.md)). The
-[author guide](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/for-mod-authors/README.md#checking-it-before-a-commit)
-has the details.
+The template runs it as the `config-spec-check` pre-commit hook and in the Windows build workflow.
+The Linux maintenance job skips it. See [the mod tutorial](../../docs/creating-a-new-mod.md) and the
+[Mods Config author guide](https://github.com/ArthurHub/FO4-Mods-Config/blob/main/docs/for-mod-authors/README.md#checking-it-before-a-commit).
 
 ## Where it comes from
 
-This is a copy, never edited here. Mods Config FO4 builds the checker from its own config spec code, in its
-`tools/config-spec-check/`. `ModsConfigFO4_en.txt` beside it is the menu's English, which its errors are written in:
-keep the two together.
+Mods Config FO4 builds the checker from its own spec parser. When its validation changes, run this
+target from the Mods Config FO4 checkout to refresh the framework's copy.
 
-When Mods Config FO4 changes what it reports of a config spec, it copies a new build and its English here, and both are
-committed in the framework. Its command is `cmake --build build --config Release --target update_framework_spec_check`.
+```sh
+cmake --build build --config Release --target update_framework_spec_check
+```
+
+Commit the executable and the adjacent `ModsConfigFO4_en.txt` together. The checker uses that file
+for its diagnostic text.

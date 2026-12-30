@@ -1,20 +1,18 @@
 # In-World Debug Draw Overlay (`f4cf::debug`)
 
-Immediate-mode debug drawing for any framework mod, on top of the VR view: parametric wire primitives (line, point,
-arrow, box, sphere, capsule, cone, axes, grid), raw polylines/meshes, screen-space HUD text, world-anchored labels, and
-a "name: value" watch table.
+This design note explains how `f4cf::debug` publishes VR debug geometry, text and watch values from
+the game thread to the render thread. For API examples and config keys, see the
+[debug overlay README](../../src/vr/debug/README.md).
 
-**To use it,** read [`src/vr/debug/README.md`](../../src/vr/debug/README.md): the API, the snippets and the config keys.
-This page is the current design, for whoever works on the overlay: the decisions, the rendering pipeline, the threading
-model, and where each address comes from.
+**[Rendering choice](#rendering-approach)** · **[Thread handoff](#architecture)** ·
+**[Hook lifetime](#lazy-hook-installation)** · **[Drawing pipeline](#rendering-pipeline)** ·
+**[Address sources](#address-provenance-vr-1272)** · **[Configuration](#configuration)**
 
-The overlay is a generalization of ROCK's `DebugBodyOverlay`, per the reference library's
-`knowledge-base/debug_draw_overlay.md`. The line-level citations below (ROCK :nnn) are to
+The overlay generalizes ROCK's `DebugBodyOverlay` as described in the reference library's
+`knowledge-base/debug_draw_overlay.md`. The ROCK line references point to
 `github-repos/gold/ROCK/src/physics-interaction/debug/DebugBodyOverlay.cpp`.
 
----
-
-## 1. Rendering approach — why D3D11 + `Submit` hook, not scene-graph NIFs
+## Rendering approach
 
 | | **D3D11 + `Submit` hook** (chosen) | Scene-graph NIF (`f4cf::vrui` style) |
 |---|---|---|
@@ -31,7 +29,7 @@ geometry (x-ray).
 The framework has since gained occlusion anyway ([scene-depth capture](scene-depth-occlusion.md)), used by the vrui
 panels and the ImGui canvases. The debug overlay deliberately opts out of it.
 
-## 2. Architecture
+## Architecture
 
 ```
 game thread (ModBase::onFrameUpdateSafe)                render thread (OpenVR compositor)
@@ -67,7 +65,7 @@ DebugDraw::onFrameEnd()                                        ├─ endFrame: 
 it has no lifetime logic, and draws whatever frame was last published. It is not debug-specific. It is the framework's
 generic line/glyph renderer, and the debug overlay is one layer registered on it.
 
-## 3. Zero cost when unused (the lazy-hook contract)
+## Lazy hook installation
 
 - **Before the first draw:** `DebugDraw::onFrameStart/onFrameEnd` (driven by `ModBase` around the mod's `onFrameUpdate`)
   early-return on one relaxed atomic read until the **first draw/watch call of the session** (`s_everUsed`). A mod that
@@ -79,7 +77,7 @@ generic line/glyph renderer, and the debug overlay is one layer registered on it
 - **Disabled** (core/config/hotkey/`setEnabled(false)`), appends are skipped at the call site behind a single
   pre-computed bool (`_appendActive`).
 
-## 4. Rendering pipeline details (ported from ROCK, now shared)
+## Rendering pipeline
 
 All of this lives in [`src/core/render/`](../../src/core/render/README.md) rather than in the overlay. The vrui panels,
 the ImGui canvases and the activation-sphere icons are layers on the same draw host, so the rules below are implemented
@@ -125,7 +123,7 @@ The injection at `Submit` is the default layer's. `layerScope(Layer::UnderPanels
 layer, drawn in the game's player-space pass under the panels and the game's menus. See
 [Under the game's menus](../../src/core/render/README.md#under-the-games-menus) for that pass and its hook.
 
-## 5. What was stripped vs. added relative to ROCK
+## Changes from ROCK
 
 **Stripped** (physics-specific): `extractBody()` hknp world-walking + offset table, convex-hull
 decode + GPU shape cache, all `BodyOverlayRole`/`AxisOverlayRole`/marker/skeleton role enums and
@@ -135,7 +133,7 @@ their per-role color tables.
 store (`sec > 0`), channels + config toggles + in-headset hotkey, the `watch()` table, and
 `havokToGame()` / `nodeAxes()` / `nodeBounds()` conveniences.
 
-## 6. Address provenance (VR 1.2.72)
+## Address provenance (VR 1.2.72)
 
 | Address | What | Where kept | Source |
 |---|---|---|---|
@@ -148,7 +146,7 @@ store (`sec > 0`), channels + config toggles + in-headset hotkey, the `watch()` 
 The camera block at `0x6235AC8` is the default layer's **only** version-specific game address. If overlay geometry reads
 as garbage after a game/runtime change, suspect it first.
 
-## 7. Gotchas & limitations
+## Limitations
 
 1. **On top by design.** The default layer is registered un-occluded, so shapes draw through walls and
    through any mod UI (`DRAW_ORDER_DEBUG`, last in the painter order). The framework *can* occlude an
@@ -197,9 +195,9 @@ never slides as values change width:
 | centered | on the anchor |
 | right | before the widest recent value |
 
-## 8. Configuration
+## Configuration
 
 `[Debug]` config keys provided by `ConfigBase` for every mod (hot-reloadable):
 `bDebugDrawEnabled` (master, default on), `aDebugDrawDisabledChannels` (an array of channel names),
-`kDebugDrawToggleBinding` (in-headset toggle, a [binding table](../input-binding.md#the-binding)).
+`kDebugDrawToggleBinding` (in-headset toggle, a [binding table](../input-binding.md#binding-fields)).
 Runtime equivalents: `setEnabled()`, `setChannelEnabled()`.

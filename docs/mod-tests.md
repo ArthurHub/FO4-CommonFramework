@@ -1,54 +1,24 @@
 # Unit tests in a mod
 
-Test a mod's logic on the build machine, with no game, using [Catch2](https://github.com/catchorg/Catch2) and CTest. A
-mod made from [`mod-template/`](../mod-template/) has this set up, with an example test of each kind. The framework's
-own tests are built of the same pieces.
+The framework and its [mod template](../mod-template/) use [Catch2](https://github.com/catchorg/Catch2)
+and CTest for tests that run without Fallout 4.
 
-To add tests to an older mod, copy from the template:
+**[Add a test](#add-a-test)** · **[Check translations](#test-translations)** · **[Draw a panel](#test-a-panel-without-the-game)** ·
+**[Run tests in VS Code](#the-vs-code-testing-panel)** · **[CMake targets and discovery](#cmake-targets-and-test-discovery)**
 
-- the `tests/` folder
-- `catch2` in `vcpkg.json`. Without it, the pieces below are not defined
-- the `MOD_BUILD_TESTS` block at the end of its `CMakeLists.txt`
-
-**[Add a test](#a-mods-tests)** · **[Check translations](#a-mods-texts)** · **[Draw a panel](#a-panel-with-no-game)** ·
-**[VS Code](#the-vs-code-testing-panel)** · **[The CMake pieces](#the-pieces)**
-
-There are two kinds of test executable:
-
-| Kind | Tests | Limits |
+| Choose | For | Runs with |
 | --- | --- | --- |
-| **plain** | The mod's game-independent `.cpp` files, compiled with the tests | No PCH, F4SE or CommonLibF4 |
-| **linked** | The mod's `.cpp` files that need the framework and CommonLibF4, linked with them | No game in the process |
+| **Plain** | Game-independent behavior in your own `.cpp` files | The standard library and Catch2 |
+| **Linked** | Config loading and other framework behavior that can run outside the game | The framework, CommonLibF4 and Catch2 |
 
-Choose plain first: keep the mod's pure logic in plain-std files of its own, so it is tested this way. In a linked test,
-a game address resolves into a range that cannot be used, so a test that calls the game fails with an access violation.
-Nodes, forms, the player and OpenVR stay out of reach.
+Prefer a plain test for logic that you can keep independent of the game. Linked tests can load embedded
+defaults and exercise the framework's game-free APIs. Calls into the engine can cause access violations,
+so test nodes, forms, the player and OpenVR in game.
 
-## The pieces
+To add test support to an older mod, copy `tests/`, the `catch2` dependency in `vcpkg.json` and
+the `MOD_BUILD_TESTS` block in `CMakeLists.txt` from the template.
 
-The framework defines these for any project that adds it with `add_subdirectory`, whether or not the framework's own
-tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
-
-| Piece | What it is |
-| --- | --- |
-| `F4CF::test_main` | The executable's `main`: Catch2's, which prints a crash with no dialog |
-| `F4CF::test_no_game` | Sets `REL::NO_GAME` and a console logger, for a linked executable |
-| `F4CF::test_imgui` | With the ImGui UI: the headers that draw a [panel with no game](#a-panel-with-no-game) |
-| `F4CF::test_texts` | The checks of a [mod's texts](#a-mods-texts) files, for a linked executable |
-| `f4cf_discover_tests_by_folder(<target> [PREFIX <name>])` | Registers the target's tests with CTest, named by folder |
-
-**Test names.** Put test files in a folder per area of the mod, under `tests/` and `tests/linked/`.
-`f4cf_discover_tests_by_folder` starts each test's CTest name with the prefix and the folder: `MyMod: linked: config:
-Config: ...`. A file directly in `tests/` or `tests/linked/` has no area folder in its name.
-
-- **Files:** the function reads the target's sources named `*Tests.cpp`, relative to the `CMakeLists.txt` that calls it.
-- **Unique names:** `test_main` tags every test with its file's name (`[#ConfigTests]`), and the function picks a
-  folder's tests by that tag. So the target has to link `test_main`, and a test file's name has to be unique across the
-  folders.
-- **`PREFIX`** puts a node before the folders. The template passes the mod's name. The framework passes `framework` for
-  its own tests, so in a mod that also builds those (`F4CF_BUILD_TESTS`) the two are separate trees in one list.
-
-## A mod's tests
+## Add a test
 
 Add a new test file to the template's [`tests/CMakeLists.txt`](../mod-template/tests/CMakeLists.txt), with the mod's
 sources it covers. That file is the working example.
@@ -70,7 +40,33 @@ config with `loadEmbeddedDefaultOnly()`, which reads and writes no file in the u
 Build and run with `cmake --build build --config Release` and `ctest --test-dir build -C Release`. The template's CI
 runs them after its build. `-DMOD_BUILD_TESTS=OFF` leaves them out.
 
-## A mod's texts
+## CMake targets and test discovery
+
+The framework defines these for any project that adds it with `add_subdirectory`, whether or not the framework's own
+tests are built ([`cmake/tests.cmake`](../cmake/tests.cmake)).
+
+| Piece | What it is |
+| --- | --- |
+| `F4CF::test_main` | The executable's `main`: Catch2's, which prints a crash with no dialog |
+| `F4CF::test_no_game` | Sets `REL::NO_GAME` and a console logger, for a linked executable |
+| `F4CF::test_imgui` | With the ImGui UI: headers for [testing a panel without the game](#test-a-panel-without-the-game) |
+| `F4CF::test_texts` | Helpers for [testing translations](#test-translations) in a linked executable |
+| `f4cf_discover_tests_by_folder(<target> [PREFIX <name>])` | Registers the target's tests with CTest, named by folder |
+
+**Test names.** Put test files in a folder per area of the mod, under `tests/` and `tests/linked/`.
+`f4cf_discover_tests_by_folder` starts each test's CTest name with the prefix and the folder: `MyMod: linked: config:
+Config: ...`. A file directly in `tests/` or `tests/linked/` has no area folder in its name.
+
+- **Files:** the function reads the target's sources named `*Tests.cpp`, relative to the `CMakeLists.txt` that calls it.
+- **Unique names:** `test_main` tags every test with its file's name (`[#ConfigTests]`), and the function picks a
+  folder's tests by that tag. So the target has to link `test_main`, and a test file's name has to be unique across the
+  folders.
+- **`PREFIX`** puts a node before the folders. The template passes the mod's name. The framework passes `framework` for
+  its own tests, so in a mod that also builds those (`F4CF_BUILD_TESTS`) the two are separate trees in one list.
+
+<a name="a-mods-texts"></a>
+
+## Test translations
 
 A mod with [translatable texts](translations.md) (`data/strings/<Name>_en.txt`) checks them in its linked tests, which
 link `F4CF::test_texts`. The rules of the files are in the
@@ -134,7 +130,9 @@ Traps:
 - A literal shaped like a key that is neither, such as a row's id, is reported. Name it so it doesn't look like one, as
   `"items.addAmmo:held"`.
 
-## A panel with no game
+<a name="a-panel-with-no-game"></a>
+
+## Test a panel without the game
 
 A linked executable that links `F4CF::test_imgui` can draw a mod's ImGui panel in frames and press it with a pointer.
 It needs no game and no renderer. The framework's tests draw its controls this way. The headers are in

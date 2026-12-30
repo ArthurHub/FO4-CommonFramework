@@ -1,12 +1,13 @@
 # `core/modsconfig/` — Mods Config FO4 client
 
-[Mods Config FO4](https://github.com/ArthurHub/FO4-Mods-Config) displays settings from your mod's
-`spec.json`. The framework's native client adds live state, functions and setting previews. The same
-[client header](ModsConfigFO4Api.h) detects `ModsConfigFO4VR.dll` in Fallout 4 VR and
-`ModsConfigFO4.dll` in flat Fallout 4.
+[Mods Config FO4](https://github.com/ArthurHub/FO4-Mods-Config) displays settings declared in your mod's
+`spec.json`. Use the native client when the page needs to show live state, call mod functions or
+preview settings. The [client header](ModsConfigFO4Api.h) detects `ModsConfigFO4VR.dll` in VR and
+`ModsConfigFO4.dll` on flat.
 
-[Set up your spec](#one-client-per-mod) · [Add functions, states and events](#the-client) ·
-[Preview a setting live](#live-preview-of-the-config) · [Show who overrides a setting](#overrides-the-menu-shows)
+**[Register the client](#one-client-per-mod)** · **[Expose functions, states and events](#client-api)** ·
+**[Preview settings](#live-preview-of-the-config)** · **[Show overrides](#overrides-the-menu-shows)** ·
+**[Validate the spec](../../../tools/config-spec-check/README.md)**
 
 ## One client per mod
 
@@ -31,7 +32,7 @@ The framework gives every spec these:
   "main": { "format": "toml", "root": "myGames", "path": "Mods_Config/FRIK/FRIK.toml", "pathFromClientState": "configFile" }
   ```
 
-- **`openDevLayoutFile`** is a VR-only function that opens the [VR UI dev layout](../../vr/vrui/README.md#dev-layout)'s
+- **`openDevLayoutFile`** is a VR-only function that opens the [VR UI dev layout](../../vr/vrui/README.md#development-layout)'s
   file on the desktop, in Windows' default editor for `.ini` files. The file exists once the dev layout is saved on and
   a VR UI was shown since. A press before that answers why. A spec's button enables it with the toggle:
 
@@ -59,7 +60,7 @@ Rules for the connection:
 - **One client per name:** if the mod connects a client of its own under its name first, the menu refuses the
   framework's, with a warning in the menu's log. The mod then gets none of the above.
 
-## The client
+## Client API
 
 Add what the menu calls to `mods_config::api::ModsConfigFO4Client`, in C++, at any time. What you add before `kPostLoad`
 is given to the menu as the client connects. When the menu is absent, the callbacks stay idle.

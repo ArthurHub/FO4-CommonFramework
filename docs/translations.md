@@ -1,17 +1,11 @@
 # Making a mod translatable
 
-Follow these steps to show a mod's texts in the player's language. A translator writes a file, the mod ships it, and the
-code doesn't change. It is optional: a mod that writes its texts in the code keeps working, and the template has none. The
-API and its rules are in the [common README](../src/core/common/README.md#a-mods-texts).
+Add a UTF-8 English strings file and a file for each supported language. Both runtime builds can use
+the same source files for in-game messages and the Mods Config page. The mod can follow the game's
+language or the language selected in Mods Config. Tests catch missing keys, format placeholders and tags.
 
-What a mod gets:
-
-- One English file and a translation file per language, the same for the VR and the flat build.
-- Its texts in the game's language, or in the one picked in Mods Config FO4 VR's menu. The mod follows that menu with no
-  code ([modsconfig README](../src/core/modsconfig/README.md)).
-- Its page in Mods Config translated by the same files.
-- Unit tests that catch a key missing from a translation, a lost `{}` or tag, and a key the code shows that the English
-  doesn't have.
+Start with the English strings, then add build and package support, update the code and spec to use
+keys, and validate the result. For lookup and fallback behavior, see the [text API](../src/core/common/README.md#a-mods-texts).
 
 ## 1. Write the English file
 
@@ -31,13 +25,13 @@ $notify.greeting.flat	Hello from MyMod on flat
   key has one, and each area is a word of its own.
 - **Values** are `std::format`'s: `{}` is the next value, and `{0}` `{1}` go by place, so a translation may reorder them.
 - **A line break** is `\n`. Trap: a path with a folder that starts with `n`, such as `Data\new`, breaks there.
-- **A plural** is two keys, `<key>.one` and `<key>.other` ([step 3](#3-load-the-texts-and-show-them)).
+- **A plural** is two keys, `<key>.one` and `<key>.other` ([step 3](#3-load-and-display-strings)).
 - **Flat wording** is a second key, `<key>.flat`, which the flat build reads first. A translation without it still
   shows its language.
 - **If the mod has a game plugin of the same name,** prefix its keys with the mod's name (`mymod.notify.greeting`). F4SE
   loads that plugin's translation files into one table shared by every mod, MCM and the game itself.
 
-## 2. Write the files into the game
+## 2. Deploy and package the strings
 
 The build writes the files as `Interface\Translations\<target>_<language>.txt`, where the mod and Mods Config read
 them. The English file gets the framework's English after the mod's. In `CMakeLists.txt`:
@@ -56,7 +50,7 @@ f4cf_write_strings("${ROOT_DIR}/data/strings/MyMod_en.txt" "${PACKAGE_STAGE_DIR}
 A mod with a VR and a flat build keeps one `data/strings/` and gets each build's files under that build's name
 (`MyModVR_de.txt`, `MyMod_de.txt`).
 
-## 3. Load the texts and show them
+## 3. Load and display strings
 
 Load them once, in `onGameLoaded`, and show each by its key:
 
@@ -76,7 +70,7 @@ game::showNotification(common::formatText("notify.saved", path, version));
 
 - **Write the key whole** in the call, as a string literal. The texts test finds the keys the code shows by these
   literals. It can't see a missing key when the code puts the key together at run time
-  ([built keys](mod-tests.md#a-mods-texts)).
+  ([built keys](mod-tests.md#test-translations)).
 - **Plurals:** `pluralText(key, count, args...)` picks `<key>.one` for 1 and `<key>.other` for any other count. If the
   text shows the count, pass it again as one of the values.
 - **A missing text** shows as its token, `$notify.greeting`, so you see it in the game.
@@ -95,9 +89,9 @@ the mod's Mods Config page too.
 Mods Config reads them from `<modName>_<language>.txt`. A CommonFramework mod's `modName` is its framework name, the
 build's target, so these are the files of step 2.
 
-## 5. Test the texts
+## 5. Test the English file and translations
 
-In the mod's linked tests ([unit tests in a mod](mod-tests.md#a-mods-texts)), link `F4CF::test_texts` and add two checks:
+In the mod's linked tests ([unit tests in a mod](mod-tests.md#test-translations)), link `F4CF::test_texts` and add two checks:
 
 - every translation against the English
 - the keys the code and the config spec show against the English, both ways
@@ -131,7 +125,7 @@ TEST_CASE("Texts: the keys the code and the config spec show and the English's a
 }
 ```
 
-## 6. Tell translators how
+## 6. Document how to submit a translation
 
 Add a page for the mod's players, like `docs/translating.md` of Mods Config FO4 VR and Immersive Flashlight VR. It says:
 
@@ -142,7 +136,7 @@ Add a page for the mod's players, like `docs/translating.md` of Mods Config FO4 
 - Translate the keys starting with `f4cf.` too. They are the framework's words, such as the VR keyboard's.
 - A text the file lacks shows in English, and the log names the keys it misses at the debug level.
 
-## Traps
+## Troubleshooting
 
 - **An older release's `<target>_en.txt`** left in `Data` shows a newer DLL's new keys as their tokens. The English is
   only on disk, and the release's file replaces it.

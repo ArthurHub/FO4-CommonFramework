@@ -1,38 +1,23 @@
 # `core/game/` — game utilities
 
-Use this module to read game state, change the world and respond to events. Everything here is in the `f4cf::game`
-namespace and runs on both games, unless its header lives under [`vr/game/`](../../vr/game/) or
-[`flat/game/`](../../flat/game/). Most functions are for the game thread, where `onFrameUpdate()` runs.
+Use `f4cf::game` to read game state, change the world and respond to events. Most functions must run
+on the [game thread](#game-thread), where `onFrameUpdate()` runs. Headers under
+[`vr/game/`](../../vr/game/) and [`flat/game/`](../../flat/game/) are runtime-specific.
+[FO4-CommonLib](../../../external/FO4-CommonLib/README.md#what-works-on-vr) supplies engine types, functions
+and addresses. To find an old framework helper there, see the [0.6 migration table](../../../docs/tech/f4vr-to-commonlib-migration.md).
 
-| I want to | Go to |
+| Start here | If you need to… |
 | --- | --- |
-| Check the player's state or move a node | [Quick reference](#quick-reference), [common mistakes](#traps) |
-| Find an item or another form by plugin and ID | [Forms](#forms) |
-| List every weapon, NPC or quest | [Reading the load order](#reading-the-load-order) |
-| Read or change an inventory | [Inventories](#inventories), [changing an inventory](#changing-an-inventory) |
-| Know what an actor holds or wears | [What is equipped](#what-is-equipped), [power armor](#power-armor) |
-| Make an NPC an enemy or an ally | [Enemies and allies](#enemies-and-allies) |
-| Set health, radiation, SPECIAL or carry weight | [Actor values](#actor-values) |
-| Cast a spell, play an idle or a sound, set a perk | [Spells, idles, sounds and perks](#spells-idles-sounds-and-perks) |
-| Place something, or move the player | [Placing things](#placing-things), [moving the player](#moving-the-player) |
-| Find what is nearby, in the way or pointed at | [What is around](#what-is-around), [ray casts](#ray-casts), [pointing](#pointing), [collision](#collision) |
-| Work with the map, a settlement, the clock or the sky | [Map markers](#map-markers), [settlements](#settlements), [time](#time), [weather](#weather) |
-| Change something without leaving it in a save | [Changes for a while](#changes-for-a-while) |
-| Make, load or list saves | [Saves](#saves) |
-| Keep my mod's data with each save | [Co-save](#co-save) |
-| Reach the game thread from another thread | [Game thread](#game-thread) |
-| React to a hit, damage, a death or another event | [Hits](#hits), [health loss](#health-loss), [game events](#game-events) |
-| Change what perks give | [Perk entry points](#perk-entry-points) |
-| Call a script or run a console command | [Papyrus](#papyrus), [console](#console) |
-| Read a form's conditions, or what starts a quest | [Conditions and quest starts](#conditions-and-quest-starts) |
-| Follow menus, add a pause menu entry, translate text | [Menus and texts](#menus-and-texts) |
-| Read keys, mouse or gamepad on flat | [Keyboard, mouse and gamepad](#keyboard-mouse-and-gamepad) |
-| Track VR hands, turn the player or detect a gesture | [VR player](#vr-player), [activation spheres](#activation-spheres) |
-| Load, check or tint a model | [Models and shaders](#models-and-shaders) |
-| Look up a header | [Files](#files) |
-
-[FO4-CommonLib](../../../external/FO4-CommonLib/README.md#what-works-on-vr) supplies the engine types, functions and
-addresses. See the [migration table](../../../docs/tech/f4vr-to-commonlib-migration.md) for helpers that moved there.
+| [Quick reference](#quick-reference) and [common mistakes](#traps) | Check player readiness or use a scene node |
+| [Forms](#forms) and [load order](#reading-the-load-order) | Find one record by plugin and ID or enumerate records |
+| [Inventories](#inventories), [equipment](#what-is-equipped) and [power armor](#power-armor) | Inspect, equip or change items |
+| [Actors](#actors), [actor values](#actor-values) and [spells, idles, sounds and perks](#spells-idles-sounds-and-perks) | Work with NPCs or player attributes |
+| [World](#the-world), [placement](#placing-things), [movement](#moving-the-player) and [ray casts](#ray-casts) | Find, place or move objects, or inspect the environment |
+| [Temporary changes](#temporary-changes), [saves](#saves) and [co-save](#co-save) | Control which changes persist across saves or sessions |
+| [Game thread](#game-thread), [hits](#hits), [health loss](#health-loss), [events](#game-events) and [perk entry points](#perk-entry-points) | Schedule work, react to changes or adjust perk results |
+| [Console](#console), [Papyrus](#papyrus) and [conditions and quests](#conditions-and-quest-starts) | Run commands, interact with scripts or read conditions |
+| [Menus and texts](#menus-and-texts), [flat input](#keyboard-mouse-and-gamepad), [VR player](#vr-player) and [activation spheres](#activation-spheres) | Work with menus, controls or VR gestures |
+| [Models and shaders](#models-and-shaders) and [files](#files) | Load or tint a model, or look up a header |
 
 ## Quick reference
 
@@ -455,6 +440,10 @@ game::setCurrentActorValue(*player, *values.health, game::getMaxActorValue(*play
 
 ## The world
 
+**[Placement](#placing-things)** · **[Movement](#moving-the-player)** · **[Nearby objects](#what-is-around)** ·
+**[Ray casts](#ray-casts)** · **[Collision](#collision)** · **[Pointing](#pointing)** · **[Map markers](#map-markers)** ·
+**[Settlements](#settlements)** · **[Time](#time)** · **[Weather](#weather)**
+
 ### Placing things
 
 - `placeInWorld` ([`Placing.h`](Placing.h)) places one of any object, an NPC too, where the player is, as the console's
@@ -729,7 +718,9 @@ game::holdWeather(*storm);
 - **A weather set to blend in during a blend waits** for that one. `getSkyWeather()->next` has it.
 - **`getSkyWeather`** has the weather the sky shows, and `getWeatherKind` tells what kind a weather is.
 
-## Changes for a while
+<a name="changes-for-a-while"></a>
+
+## Temporary changes
 
 A mod may change a global, a keyword on an actor or a weapon's data while something is on. The next save would keep that
 change. A hold is such a change that no save has: a save made at any time has the values from before it. After a crash,
@@ -1447,7 +1438,7 @@ The headers of the module, by area.
 
 | Saves, events and scripts | What it has |
 |------|-------------|
-| [`SaveHolds.h`](SaveHolds.h), [`HeldGlobals.h`](HeldGlobals.h), [`HeldKeyword.h`](HeldKeyword.h) | [Changes for a while](#changes-for-a-while) that no save keeps. A held keyword the actor had already stays. |
+| [`SaveHolds.h`](SaveHolds.h), [`HeldGlobals.h`](HeldGlobals.h), [`HeldKeyword.h`](HeldKeyword.h) | [Changes for a while](#temporary-changes) that no save keeps. A held keyword the actor had already stays. |
 | [`HeldSettings.h`](HeldSettings.h) | Game and INI settings changed for a while. |
 | [`GameSettings.h`](GameSettings.h) | A game or INI setting's value by name. |
 | [`SavedGames.h`](SavedGames.h), [`SaveNames.h`](SaveNames.h) | Making, loading and listing [saves](#saves), the character's ID (`getPlayerId`), and the rules of save names. |

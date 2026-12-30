@@ -1,14 +1,14 @@
 # Migrating from `F4SEVR::*` (Forms.h) to `RE::*` (FO4-CommonLib)
 
-The framework's `src/f4sevr/Forms.h` was a vendored copy of types from the f4sevr SDK. After auditing each class against FO4-CommonLib (see [f4sevr-port-checklist.md](f4sevr-port-checklist.md)), all of `Forms.h`'s types now have FO4-CommonLib equivalents that are layout-correct for VR. The framework no longer ships `Forms.h`, and downstream mods must move off `F4SEVR::` types from that header.
+Replace types from the removed `src/f4sevr/Forms.h` with their FO4-CommonLib `RE::` equivalents.
+The [port record](f4sevr-port-checklist.md) describes how the type layouts were checked against VR.
 
-This guide is the porting recipe.
+**[Type names](#type-rename-table)** · **[Fields](#field-renames-inside-types)** ·
+**[Equipment access](#equipment-access)** · **[Papyrus](#papyrus)** ·
+**[Migration steps](#mechanical-migration-recipe)**
 
-> **In scope:** every type and field declared in `src/f4sevr/Forms.h`.
->
-> The rest of `src/f4sevr/` is gone too: the Papyrus headers ([Papyrus](#papyrus) maps each call to FO4-CommonLib) and `Common.h`, whose `StringCache::Entry` is `RE::BSStringPool::Entry`, and whose `Heap`, `tArray` and `tHashSet` are FO4-CommonLib's `MemoryManager`, `BSTArray` and `BSTHashMap`.
-
----
+For `Common.h` users, `StringCache::Entry` maps to `RE::BSStringPool::Entry`. The equivalents of
+`Heap`, `tArray` and `tHashSet` are `MemoryManager`, `BSTArray` and `BSTHashMap`.
 
 ## Type rename table
 
@@ -183,7 +183,7 @@ ewd->fireNode;      // 30  (NiAVObject*)
 
 ---
 
-## Equipment access — the biggest behavioral change
+## Equipment access
 
 f4sevr's "current equipped item" lived behind a single pointer:
 

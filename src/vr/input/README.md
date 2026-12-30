@@ -1,14 +1,12 @@
 # `vr/input/` — VR Controller Framework
 
-Namespace: `f4cf::input`
+The framework updates VR controller state, haptics and input suppression each frame. A mod uses
+`f4cf::input` to read the current state, play a haptic pattern or keep the game from receiving a button
+or axis input. To block a game action while leaving its input available, use
+[game actions](../../core/actions/README.md).
 
-Reads the VR controllers, plays haptics, and hides a button from the game while your mod uses it. The framework drives
-all three each frame, so a mod only calls the read, trigger and suppress methods.
-
-**[Read a button or stick](#reading-input)** · **[Let the player choose the button](#config-driven-bindings)** ·
-**[Haptics](#haptic-feedback)** · **[Hide a button from the game](#suppressing-input)**
-
-> Part of the [FO4 Common Framework](../../README.md) source tree.
+**[Read a button or stick](#reading-input)** · **[Read a configurable binding](#config-driven-bindings)** ·
+**[Play haptics](#haptic-feedback)** · **[Suppress input](#suppressing-input)**
 
 ## Components
 
@@ -27,7 +25,7 @@ all three each frame, so a mod only calls the read, trigger and suppress methods
 
 OpenVR is vcpkg's when installed, otherwise the vendored SDK in [`external/openvr/`](../../../external/openvr/).
 
-## Hands & buttons
+## Hands and buttons
 
 | `Hand` | Which controller |
 | --- | --- |
@@ -137,7 +135,7 @@ if (input::controllers().check(openMenu)) { /* binding triggered */ }
 - **The `modifier`** is optional and must be held down for the binding to fire. It is on the binding's own hand unless
   `InputModifier::hand` names another.
 
-### The config's words
+### Binding syntax
 
 | Key | For |
 | --- | --- |
@@ -150,13 +148,13 @@ if (input::controllers().check(openMenu)) { /* binding triggered */ }
 - `{ hand = "primary", type = "axis", direction = "up" }`
 - `{ hand = "right", type = "axis", axis = "trigger", direction = "up", threshold = 0.7 }`
 
-The [input-binding guide](../../../docs/input-binding.md#the-binding) has every key and word.
+The [input-binding guide](../../../docs/input-binding.md#binding-fields) has every key and word.
 
 **To disable a binding,** set it to `{ type = "none" }`. It reads as a `Disabled` binding whose `check()` always returns
 `false`, and no warning is logged. A *missing* key is different: it falls back to the code default, while `none` is an
 explicit "off".
 
-### A binding of either hand
+### Bindings that match either hand
 
 A binding of `Hand::Any` fires on either hand: `check(binding)` checks both. A modifier with no hand of its own is then
 checked on the hand that fires.
@@ -266,7 +264,7 @@ button.
 Inverting is owner-keyed too, and `release(key)` and `reset()` drop it. An axis inverted by several owners is inverted
 once, and a suppressed axis stays zero. [`game::WandMovement`](../game/WandMovement.h) uses it on the offhand stick.
 
-### Rules — read before using
+### Suppression lifecycle and ownership
 
 - **Main thread only** for `suppress` / `release` / `reset`. The hook runs on the OpenVR polling thread and reads only
   the atomic per-hand mask; all owner bookkeeping is main-thread.

@@ -1,16 +1,17 @@
-# Migrating to 0.6: the game RE moved to FO4-CommonLib
+# Migrating framework 0.6 game APIs to FO4-CommonLib
 
-Framework 0.6 has no game addresses of its own. Everything that was a fact about `Fallout4VR.exe` (its
-functions, globals, settings, structs, hook sites and the scene-graph helpers) is now in FO4-CommonLib, as
-members of the classes they belong to or in a few new headers. What stays in `f4cf::f4vr` is the framework's
-own convenience and policy: player and weapon state, menus, Scaleform, activation spheres, player turning.
+Framework 0.6 moved engine functions, globals, layouts, hook sites and scene-graph helpers into
+FO4-CommonLib. In 0.6, `f4cf::f4vr` still provided player and weapon helpers, menus, Scaleform,
+activation spheres and player turning. For the later directory and namespace changes, see
+[upgrading to 0.8](../upgrading-to-0.8.md).
+
+**[Helper mappings](#helpers)** · **[Offsets and hook sites](#f4vroffsetsh-entries)** · **[Migration steps](#recipe)**
 
 FO4-CommonLib tags each address with how it is known to work on VR (`// VR: tested`, `// VR: checked`,
 `// VR: broken (why)`), and its `VRAddressCheck` checks them against the game; see its
 [README](../../external/FO4-CommonLib/README.md#what-works-on-vr).
 
-Everything below is in `RE/Fallout.h`, which a mod's PCH already includes, so the only include to change is
-dropping the removed headers:
+The template PCH includes `RE/Fallout.h`, which provides the replacements below. Remove the old includes.
 
 | Removed header | Its replacement |
 |---|---|

@@ -9,7 +9,7 @@
 #include <utility>
 
 #include "core/ModBase.h"
-#include "core/common/CallSiteHook.h"
+#include "core/common/VtableHook.h"
 
 namespace f4cf::actions
 {
@@ -263,11 +263,10 @@ namespace f4cf::actions
         }
         if (!g_menuInput) {
             // the receiver is UI's first base, and its one virtual the pass itself
-            const auto slot = *reinterpret_cast<std::uintptr_t*>(static_cast<RE::BSInputEventReceiver*>(ui));
-            const auto before = *reinterpret_cast<const std::uintptr_t*>(slot);
-            g_menuInput = reinterpret_cast<void (*)(RE::BSInputEventReceiver*, const RE::InputEvent*)>(before);
-            REL::safe_write(slot, reinterpret_cast<std::uintptr_t>(&menuInputHook));
-            logger::info("Game actions: the menus' input hooked at {:#x}, before it {}", slot, common::describeHookOwner(before));
+            const auto vtable = common::vtableOf(static_cast<RE::BSInputEventReceiver*>(ui));
+            if (!common::writeVtableHook(vtable, 0, &menuInputHook, g_menuInput, "Game actions: the menus' input")) {
+                return "the menus' input can't be hooked: see the log";
+            }
         }
         const std::scoped_lock lock(g_menuLock);
         g_menuEvents.push_back(userEvent);

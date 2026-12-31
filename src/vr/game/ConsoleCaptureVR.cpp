@@ -45,8 +45,6 @@ namespace f4cf::game::console::internal
         }
 
         const auto& site = RE::VRHookSites::ConsolePrintAddString;
-        s_original = reinterpret_cast<AddStringFn>(
-            common::writeCallHook(site.address(), site.callee(), reinterpret_cast<std::uintptr_t>(&hookedAddString), "Console capture", ADD_STRING_PROLOGUE));
-        return s_original != nullptr;
+        return common::writeCallHook(site.address(), site.callee(), &hookedAddString, s_original, "Console capture", ADD_STRING_PROLOGUE);
     }
 }

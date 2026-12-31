@@ -20,6 +20,7 @@
 #include "SceneDepthShared.h"
 #include "core/ModBase.h"
 #include "core/common/CallSiteHook.h"
+#include "core/common/VtableHook.h"
 #include "core/perf/GpuTimer.h"
 #include "core/perf/Perf.h"
 #include "core/render/DrawCallbacks.h"
@@ -350,12 +351,12 @@ namespace f4cf::render
         bool installPlayerPassHook()
         {
             // the pass's original: its draw, or the hook another framework mod put on this call before, which calls on to it
-            s_originalPlayerPassDraw = reinterpret_cast<PlayerPassDraw_t>(common::writeCallHook(PLAYER_PASS_DRAW_SITE.address(),
-                PLAYER_PASS_DRAW_SITE.callee(),
-                reinterpret_cast<std::uintptr_t>(&hookedPlayerPassDraw),
-                "Player-space pass hook",
-                PLAYER_PASS_DRAW_PROLOGUE));
-            if (!s_originalPlayerPassDraw) {
+            if (!common::writeCallHook(PLAYER_PASS_DRAW_SITE.address(),
+                    PLAYER_PASS_DRAW_SITE.callee(),
+                    &hookedPlayerPassDraw,
+                    s_originalPlayerPassDraw,
+                    "Player-space pass hook",
+                    PLAYER_PASS_DRAW_PROLOGUE)) {
                 // a mod that allocated too little trampoline, or another runtime: its overlays draw at Submit instead
                 return false;
             }
@@ -668,21 +669,13 @@ namespace f4cf::render
                 }
             };
 
-            auto*** objectVTable = reinterpret_cast<void***>(compositor);
-            void** vtable = *objectVTable;
-
-            DWORD oldProtect = 0;
-            if (!VirtualProtect(&vtable[SUBMIT_VTABLE_INDEX], sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
+            const auto vtable = common::vtableOf(compositor);
+            if (!common::writeVtableHook(vtable, SUBMIT_VTABLE_INDEX, &vrSubmitHook, s_originalVRSubmit, "OpenVR Submit hook")) {
                 releaseInstallMutex();
-                logger::warn("VirtualProtect failed; Submit hook not installed");
                 return false;
             }
-
-            s_compositorVTable = vtable;
+            s_compositorVTable = reinterpret_cast<void**>(vtable);
             s_hookedCompositor = compositor;
-            s_originalVRSubmit = reinterpret_cast<VRSubmit_t>(vtable[SUBMIT_VTABLE_INDEX]);
-            vtable[SUBMIT_VTABLE_INDEX] = reinterpret_cast<void*>(&vrSubmitHook);
-            VirtualProtect(&vtable[SUBMIT_VTABLE_INDEX], sizeof(void*), oldProtect, &oldProtect);
             releaseInstallMutex();
             return true;
         }
@@ -755,7 +748,6 @@ namespace f4cf::render
         registerFrameEndCallback(&sceneDepth::internal::onGameFrameEnd);
 
         s_installed = true;
-        logger::info("OpenVR Submit hook installed");
         return true;
     }
 

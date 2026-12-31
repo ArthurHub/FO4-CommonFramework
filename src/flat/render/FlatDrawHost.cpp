@@ -9,6 +9,7 @@
 #include <wrl/client.h>
 
 #include "core/ModBase.h"
+#include "core/common/VtableHook.h"
 #include "core/perf/GpuTimer.h"
 #include "core/render/DrawCallbacks.h"
 #include "flat/game/HiddenMenu.h"
@@ -42,7 +43,7 @@ namespace f4cf::render
 
         // --- the drawing thread ----------------------------------------------------------------------
         // CursorMenu's render condition before ours: the game's, or the one another framework mod put there first
-        std::atomic<RenderCondition_t> s_originalCursorCondition{ nullptr };
+        RenderCondition_t s_originalCursorCondition = nullptr;
         std::atomic<bool> s_cursorHooked{ false };
         std::atomic<bool> s_fenced{ false };
         std::atomic<bool> s_loggedHiddenMenuDraw{ false };
@@ -217,8 +218,7 @@ namespace f4cf::render
          */
         bool cursorRenderCondition(const RE::IMenu* menu, const RE::MENU_RENDER_CONTEXT reason, const RE::BSFixedString& customRendererName)
         {
-            const auto original = s_originalCursorCondition.load(std::memory_order_acquire);
-            const bool passes = original(menu, reason, customRendererName);
+            const bool passes = s_originalCursorCondition(menu, reason, customRendererName);
             if (reason == RE::MENU_RENDER_CONTEXT::kRenderScreenspace) {
                 drawUiPassSafe(DrawSite::CursorMenu);
             }
@@ -253,20 +253,9 @@ namespace f4cf::render
         bool hookCursorMenu()
         {
             const REL::Relocation<std::uintptr_t> vtable{ RE::CursorMenu::VTABLE[0] };
-            auto** slots = reinterpret_cast<void**>(vtable.address());
-            auto* const current = slots[RENDER_CONDITION_SLOT];
-            if (!current || current == reinterpret_cast<void*>(&cursorRenderCondition)) {
-                logger::warn("CursorMenu's render condition is not hooked: its vtable slot is {}", current ? "ours already" : "empty");
+            if (!common::writeVtableHook(vtable.address(), RENDER_CONDITION_SLOT, &cursorRenderCondition, s_originalCursorCondition, "CursorMenu's render condition")) {
                 return false;
             }
-            DWORD oldProtect = 0;
-            if (!VirtualProtect(&slots[RENDER_CONDITION_SLOT], sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-                logger::warn("CursorMenu's render condition is not hooked: VirtualProtect failed");
-                return false;
-            }
-            s_originalCursorCondition.store(reinterpret_cast<RenderCondition_t>(current), std::memory_order_release);
-            slots[RENDER_CONDITION_SLOT] = reinterpret_cast<void*>(&cursorRenderCondition);
-            VirtualProtect(&slots[RENDER_CONDITION_SLOT], sizeof(void*), oldProtect, &oldProtect);
             s_cursorHooked.store(true, std::memory_order_release);
             return true;
         }

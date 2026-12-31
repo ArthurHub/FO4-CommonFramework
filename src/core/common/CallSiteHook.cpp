@@ -1,9 +1,14 @@
 #include "CallSiteHook.h"
 
 #include <array>
+#include <atomic>
 #include <cstring>
+#include <limits>
+#include <utility>
 
 #include <windows.h>
+
+#include "HookBytes.h"
 
 namespace f4cf::common
 {
@@ -11,8 +16,34 @@ namespace f4cf::common
     {
         constexpr std::uint8_t CALL_REL32_OPCODE = 0xE8;
         constexpr std::size_t CALL_REL32_LENGTH = 5;
-        // the jump a call lands on in the trampoline: jmp qword ptr [rip+0] and the address
-        constexpr std::size_t TRAMPOLINE_JUMP_SIZE = 14;
+
+        /**
+         * Points the call at `target`, which must be within 2 GB of it. The offset is one 4-byte store, so a thread
+         * running the call takes it to the old target or the new one, unless the offset lies across a cache line.
+         */
+        bool redirectCall(const std::uintptr_t callsite, const std::uintptr_t target)
+        {
+            auto* const at = reinterpret_cast<void*>(callsite + 1);
+            const auto offset = static_cast<std::int32_t>(static_cast<std::intptr_t>(target - (callsite + CALL_REL32_LENGTH)));
+            DWORD protection = 0;
+            if (!VirtualProtect(at, sizeof(offset), PAGE_EXECUTE_READWRITE, &protection)) {
+                return false;
+            }
+            std::atomic_thread_fence(std::memory_order_release);
+            *static_cast<volatile std::int32_t*>(at) = offset;
+            VirtualProtect(at, sizeof(offset), protection, &protection);
+            FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(callsite), CALL_REL32_LENGTH);
+            return true;
+        }
+
+        /**
+         * Whether a call at the site reaches the target with its 4-byte offset.
+         */
+        bool isInReach(const std::uintptr_t callsite, const std::uintptr_t target)
+        {
+            const auto distance = static_cast<std::intptr_t>(target - (callsite + CALL_REL32_LENGTH));
+            return distance >= (std::numeric_limits<std::int32_t>::min)() && distance <= (std::numeric_limits<std::int32_t>::max)();
+        }
     }
 
     namespace detail
@@ -43,6 +74,16 @@ namespace f4cf::common
             const auto regionEnd = reinterpret_cast<std::uintptr_t>(info.BaseAddress) + info.RegionSize;
             return info.State == MEM_COMMIT && (info.Protect & EXECUTABLE) != 0 && address + length <= regionEnd;
         }
+    }
+
+    /**
+     * Puts bytes in the mod's trampoline, which has the room, and returns where.
+     */
+    std::uintptr_t detail::putInTrampoline(const std::span<const std::uint8_t> bytes)
+    {
+        auto* at = F4SE::GetTrampoline().allocate(bytes.size());
+        std::memcpy(at, bytes.data(), bytes.size());
+        return reinterpret_cast<std::uintptr_t>(at);
     }
 
     using detail::isExecutableMemory;
@@ -105,46 +146,49 @@ namespace f4cf::common
 
     /**
      * Redirect a 5-byte call to the hook through the mod's trampoline, chained onto another plugin's hook of the same
-     * call, and return what the hook calls on to: the function, or that other hook, which calls on to it in turn. Returns
-     * 0 and writes nothing when the function doesn't start with functionPrologue (empty skips the check), the call is
-     * neither the function's nor another plugin's hook (inspectCallSite), or the trampoline has no room: F4SE's write to a
-     * full trampoline is fatal. Each outcome is logged under hookName, a chained hook with the module it chains onto.
+     * call. What the hook calls on to, the function or that other hook, is stored in `original` before any thread can
+     * reach the hook. Returns false and writes nothing when the function doesn't start with functionPrologue (empty skips
+     * the check), the call is neither the function's nor another plugin's hook (inspectCallSite), or the trampoline has no
+     * room: F4SE's write to a full trampoline is fatal. Each outcome is logged under hookName, a chained hook with the
+     * module it chains onto.
      */
-    std::uintptr_t writeCallHook(const std::uintptr_t callsite, const std::uintptr_t function, const std::uintptr_t hook, const std::string_view hookName,
+    bool writeCallHook(const std::uintptr_t callsite, const std::uintptr_t function, const std::uintptr_t hook, std::uintptr_t& original, const std::string_view hookName,
         const std::span<const std::uint8_t> functionPrologue)
     {
         if (!callsite || !function) {
             logger::warn("{} not installed: the game has no such call in this runtime", hookName);
-            return 0;
+            return false;
         }
         if (!functionPrologue.empty() && std::memcmp(reinterpret_cast<const void*>(function), functionPrologue.data(), functionPrologue.size()) != 0) {
             logger::warn("{} not installed: the called function does not start with the expected instructions", hookName);
-            return 0;
+            return false;
         }
         const auto callSite = inspectCallSite(callsite, function, hookName);
         if (callSite.state == CallSiteState::Invalid) {
-            return 0;
+            return false;
         }
-        auto& trampoline = F4SE::GetTrampoline();
-        if (trampoline.free_size() < TRAMPOLINE_JUMP_SIZE) {
-            logger::error("{} not installed: {} bytes of trampoline are free, it needs {}; allocate more in ModBase::Settings",
-                hookName,
-                trampoline.free_size(),
-                TRAMPOLINE_JUMP_SIZE);
-            return 0;
+        if (const auto free = F4SE::GetTrampoline().free_size(); free < ABSOLUTE_JUMP_SIZE) {
+            logger::error("{} not installed: {} bytes of trampoline are free, it needs {}; allocate more in ModBase::Settings", hookName, free, ABSOLUTE_JUMP_SIZE);
+            return false;
         }
 
-        // write_call hands back where the call pointed: the function, or the hook already there
-        const auto original = trampoline.write_call<CALL_REL32_LENGTH>(callsite, hook);
-        if (!original) {
-            logger::warn("{} not installed: the trampoline write returned no original", hookName);
-            return 0;
+        // not the trampoline's write_call, which gives the original only once the call is redirected
+        const auto jump = detail::putInTrampoline(absoluteJump(hook));
+        if (!isInReach(callsite, jump)) {
+            logger::error("{} not installed: the trampoline is out of the call's reach", hookName);
+            return false;
+        }
+        const auto before = std::exchange(original, callSite.target);
+        if (!redirectCall(callsite, jump)) {
+            original = before;
+            logger::error("{} not installed: the call could not be made writable", hookName);
+            return false;
         }
         if (callSite.state == CallSiteState::AlreadyHooked) {
             logger::info("{} installed, chained onto an existing hook of the same call in {}", hookName, describeHookOwner(callSite.target));
         } else {
             logger::info("{} installed", hookName);
         }
-        return original;
+        return true;
     }
 }

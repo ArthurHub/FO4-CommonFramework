@@ -35,13 +35,11 @@ namespace f4cf::main_hook
     inline bool hook()
     {
         const auto call = GameRuntime::get().frameCall();
-        const auto original = common::writeCallHook(call.site, call.callee, reinterpret_cast<std::uintptr_t>(&internal::onGameFrameUpdateHook), "Main loop hook");
-        if (!original) {
+        if (!common::writeCallHook(call.site, call.callee, &internal::onGameFrameUpdateHook, internal::_hookFuncOriginal, "Main loop hook")) {
             logger::error("Main loop hook: not installed, so the mod gets no frame update");
             return false;
         }
         internal::_hookFuncCallSite = call.site;
-        internal::_hookFuncOriginal = reinterpret_cast<internal::HookFunc>(original); // NOLINT(performance-no-int-to-ptr)
         return true;
     }
 

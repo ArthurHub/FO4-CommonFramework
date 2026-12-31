@@ -8,7 +8,7 @@ background reads. These helpers do not depend on the rest of the framework.
 | Compare floats, build a transform or blend rotations | [Math and utility examples](#quick-reference) |
 | Update a TOML file while preserving comments | [TOML editing](#editing-a-toml-file) |
 | Load translations or format a message | [Localized strings](#a-mods-texts) |
-| Hook a call or function | [Call hooks](#hooking-a-game-call) and [function-start hooks](#hooking-a-functions-start) |
+| Hook a call or function | [Call hooks](#hooking-a-game-call), [virtual function hooks](#hooking-a-virtual-function) and [function-start hooks](#hooking-a-functions-start) |
 | Move reads off the frame loop | [Background reads](#reading-in-the-background) |
 | Find a header | [Files](#files) |
 
@@ -187,9 +187,8 @@ lookup reads its files, so this doesn't affect it.
 
 ## Hooking a game call
 
-`writeCallHook` redirects one 5-byte `call` in the game to your hook, through the mod's trampoline. It returns the
-address your hook calls on to, or 0 when it wrote nothing. The framework's own call hooks use it: the main loop, the
-overlays' player-space pass, the scene depth capture and the console capture.
+`writeCallHook` redirects one 5-byte `call` in the game to your hook, through the mod's trampoline. It stores what your
+hook calls on to in `original` first, so the hook can go in while the game runs. It returns whether the hook is written.
 
 ```cpp
 #include "core/common/CallSiteHook.h"
@@ -207,9 +206,7 @@ void hookedUpdate(void* self)
 
 // in onModLoaded; the site's function and call from FO4-CommonLib's VRHookSites or FlatHookSites
 const auto& site = RE::VRHookSites::MainUpdateSwap;
-s_original = reinterpret_cast<UpdateFn>(common::writeCallHook(site.address(), site.callee(),
-    reinterpret_cast<std::uintptr_t>(&hookedUpdate), "Swap hook", UPDATE_PROLOGUE));
-if (!s_original) {
+if (!common::writeCallHook(site.address(), site.callee(), &hookedUpdate, s_original, "Swap hook", UPDATE_PROLOGUE)) {
     // not installed, and logged why: the feature stays off, the game runs on
 }
 ```
@@ -221,6 +218,39 @@ if (!s_original) {
   hook, which calls the function in turn. The log names that plugin's DLL.
 - **Room:** each hook takes 14 bytes of the trampoline, set by the mod's `trampolineAllocationSize`. With too little
   room the hook is not written, because F4SE's write to a full trampoline is fatal.
+- **While the game runs:** another thread running the call reaches the old target or your hook. The one exception is a
+  call whose 4-byte offset lies across a cache line, which the processor may read half written: hook that one at game
+  load. Don't use F4SE's `write_call` while the game runs: you get the original only once the hook is live, and a
+  thread that reaches the hook before that calls a null one.
+
+## Hooking a virtual function
+
+`writeVtableHook` puts your hook in one slot of a class's vtable, so it runs for every object of that class.
+
+```cpp
+#include "core/common/VtableHook.h"
+
+using HandleFn = void (*)(RE::Actor*, RE::Actor*, float);
+HandleFn s_original = nullptr;
+
+void hookedHandle(RE::Actor* self, RE::Actor* attacker, float change)
+{
+    // ... the mod's work, which never throws into the game
+    s_original(self, attacker, change);
+}
+
+const REL::Relocation<std::uintptr_t> vtable{ RE::Actor::VTABLE[0] };
+if (!common::writeVtableHook(vtable.address(), RE::Actor::HandleHealthDamageSlot(), &hookedHandle, s_original, "Health hook")) {
+    // not installed, and logged why: the feature stays off
+}
+```
+
+- **An object's vtable:** `vtableOf(object)` gives it, for a class whose vtable has no ID. Where the class has several
+  bases, cast to the base whose function you hook first.
+- **Any time:** `original` is set before the slot is written, and the slot is one store.
+- **Chained:** the hook calls on to whatever the slot held. The log names the other plugin's DLL.
+- **Derived classes** have vtables of their own: hook each one you need.
+- **Again:** a second call with the same hook and `original` writes nothing and returns true.
 
 ## Hooking a function's start
 
@@ -374,6 +404,7 @@ const auto& index = g_items.wait();   // a press that needs it now
 | [`Translations.h`](Translations.h) | `Translations`: a language's texts by their `$` tokens, as in the game's translation files. |
 | [`LineBreaks.h`](LineBreaks.h) | `nextLineBreak(text, start)`: where a line of UTF-8 text may break. `isCjk`: whether a character is Chinese, Japanese or Korean. |
 | [`CallSiteHook.h`](CallSiteHook.h) | `writeCallHook`: redirects a game call to a hook. `inspectCallSite` and `describeHookOwner` are its checks. |
+| [`VtableHook.h`](VtableHook.h) | `writeVtableHook`: puts a hook in one slot of a vtable. `vtableOf` gives an object's. |
 | [`FunctionStartHook.h`](FunctionStartHook.h) | `writeFunctionStartHook`: detours a function at its start. `inspectFunctionStart` says beforehand what it would do. |
 | [`HookBytes.h`](HookBytes.h) | The bytes a function-start hook reads and writes. |
 | [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>`: a value read once on a worker thread. |

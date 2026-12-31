@@ -162,10 +162,12 @@ f4cf_discover_tests_by_folder(${PROJECT_NAME}_tests ${discover_prefix})
 add_executable(${PROJECT_NAME}_linked_tests
   linked/core/actions/ActionTableTests.cpp
   linked/core/actions/GameActionsTests.cpp
+  linked/core/common/CallSiteHookTests.cpp
   linked/core/common/CommonUtilsTests.cpp
   linked/core/common/MatrixUtilsTests.cpp
   linked/core/common/QuaternionTests.cpp
   linked/core/common/TextsTests.cpp
+  linked/core/common/VtableHookTests.cpp
   linked/core/LoggerTests.cpp
   linked/core/config/ConfigBaseTests.cpp
   linked/core/config/ConfigReadersTests.cpp

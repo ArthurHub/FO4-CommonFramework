@@ -765,9 +765,7 @@ namespace f4cf::render::sceneDepth
          */
         __declspec(noinline) void hookedCommitGraphicsState(const std::uint8_t firstMode, const std::uint8_t secondMode)
         {
-            if (s_original) {
-                s_original(firstMode, secondMode);
-            }
+            s_original(firstMode, secondMode);
             onGraphicsStateCommitted();
         }
     }
@@ -795,12 +793,7 @@ namespace f4cf::render::sceneDepth
         }
 
         // the capture's original: CommitGraphicsState, or the hook another plugin put on this call before, which calls on to it
-        s_original = reinterpret_cast<CommitGraphicsStateFn>(common::writeCallHook(CAPTURE_SITE.address(),
-            CAPTURE_SITE.callee(),
-            reinterpret_cast<std::uintptr_t>(&hookedCommitGraphicsState),
-            "Scene depth capture hook",
-            COMMIT_PROLOGUE));
-        if (!s_original) {
+        if (!common::writeCallHook(CAPTURE_SITE.address(), CAPTURE_SITE.callee(), &hookedCommitGraphicsState, s_original, "Scene depth capture hook", COMMIT_PROLOGUE)) {
             return false;
         }
 

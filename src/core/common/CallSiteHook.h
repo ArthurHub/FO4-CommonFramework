@@ -4,6 +4,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace f4cf::common
 {
@@ -31,12 +32,23 @@ namespace f4cf::common
 
     std::string describeHookOwner(std::uintptr_t target);
 
-    std::uintptr_t writeCallHook(std::uintptr_t callsite, std::uintptr_t function, std::uintptr_t hook, std::string_view hookName,
+    bool writeCallHook(std::uintptr_t callsite, std::uintptr_t function, std::uintptr_t hook, std::uintptr_t& original, std::string_view hookName,
         std::span<const std::uint8_t> functionPrologue = {});
 
-    // Internal: the checks the call and function-start hooks share
+    /**
+     * The same with the hook and `original` as the function pointers they are, which must be of one type.
+     */
+    template <class R, class... Args>
+    bool writeCallHook(const std::uintptr_t callsite, const std::uintptr_t function, R (*hook)(Args...), std::type_identity_t<R (*)(Args...)>& original,
+        const std::string_view hookName, const std::span<const std::uint8_t> functionPrologue = {})
+    {
+        return writeCallHook(callsite, function, reinterpret_cast<std::uintptr_t>(hook), reinterpret_cast<std::uintptr_t&>(original), hookName, functionPrologue);
+    }
+
+    // Internal: what the call and function-start hooks share
     namespace detail
     {
+        std::uintptr_t putInTrampoline(std::span<const std::uint8_t> bytes);
         bool isInsideGameImage(std::uintptr_t address);
         bool isExecutableMemory(std::uintptr_t address, std::size_t length);
     }

@@ -154,16 +154,6 @@ namespace f4cf::common
         }
 
         /**
-         * Puts bytes in the trampoline and returns where.
-         */
-        std::uintptr_t allocate(const std::span<const std::uint8_t> bytes)
-        {
-            auto* at = F4SE::GetTrampoline().allocate(bytes.size());
-            std::memcpy(at, bytes.data(), bytes.size());
-            return reinterpret_cast<std::uintptr_t>(at);
-        }
-
-        /**
          * Stores 2 or 4 aligned bytes as one locked store, the page made writable around it: a thread running them sees
          * them all old or all new.
          */
@@ -253,13 +243,13 @@ namespace f4cf::common
         std::uintptr_t jumpTo = 0;
         std::uintptr_t next = plan.target;
         if (plan.state == FunctionStartState::Untouched) {
-            next = allocate(thunk(prologue, function + prologue.size()));
-            jumpTo = allocate(absoluteJump(hook));
+            next = detail::putInTrampoline(thunk(prologue, function + prologue.size()));
+            jumpTo = detail::putInTrampoline(absoluteJump(hook));
         } else if (plan.form == FunctionStartForm::IndirectJump) {
             const auto address = static_cast<std::uint64_t>(hook);
-            jumpTo = allocate(std::span(reinterpret_cast<const std::uint8_t*>(&address), sizeof(address)));
+            jumpTo = detail::putInTrampoline(std::span(reinterpret_cast<const std::uint8_t*>(&address), sizeof(address)));
         } else {
-            jumpTo = allocate(absoluteJump(hook));
+            jumpTo = detail::putInTrampoline(absoluteJump(hook));
         }
         const auto writes = functionStartWrites(plan, jumpTo);
         if (!writes) {

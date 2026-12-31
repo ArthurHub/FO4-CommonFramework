@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "core/common/CallSiteHook.h"
+#include "core/common/VtableHook.h"
 
 namespace f4cf::actions
 {
@@ -81,10 +82,8 @@ namespace f4cf::actions
             if (original) {
                 return {};
             }
-            // the menus' thread may come through as soon as the call is written
-            original = reinterpret_cast<T>(site.callee());
-            original = reinterpret_cast<T>(common::writeCallHook(site.address(), site.callee(), reinterpret_cast<std::uintptr_t>(hook), std::format("{}: {}", HOOK_NAME, name)));
-            return original ? std::string{} : std::format("the call for {} isn't the game's: see the log", name);
+            const bool written = common::writeCallHook(site.address(), site.callee(), hook, original, std::format("{}: {}", HOOK_NAME, name));
+            return written ? std::string{} : std::format("the call for {} can't be hooked: see the log", name);
         }
 
         /**
@@ -323,13 +322,9 @@ namespace f4cf::actions
         if (!object) {
             return "the game has no such handler, or hasn't made it yet";
         }
-        const auto slot = *reinterpret_cast<std::uintptr_t*>(object) + SHOULD_HANDLE_SLOT * sizeof(void*);
-        const auto before = *reinterpret_cast<const std::uintptr_t*>(slot);
-        // first the original: the menus' thread may come through the slot at once
-        _originals[index] = reinterpret_cast<ShouldHandle_t>(before);
-        REL::safe_write(slot, reinterpret_cast<std::uintptr_t>(THUNKS[index]));
-        logger::info("{}: handler {} hooked at {:#x}, before it {}", HOOK_NAME, index, slot, common::describeHookOwner(before));
-        return {};
+        const bool written =
+            common::writeVtableHook(common::vtableOf(object), SHOULD_HANDLE_SLOT, THUNKS[index], _originals[index], std::format("{}: handler {}", HOOK_NAME, index));
+        return written ? std::string{} : "the game's handler can't be hooked: see the log";
     }
 
     /**

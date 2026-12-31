@@ -113,7 +113,7 @@ namespace f4cf::game
         bool stop(const RE::InputEvent& event, bool stopping);
 
         // the receivers' processing before ours: the game's, or another framework mod's that was put there first
-        static inline std::atomic<PerformInputProcessing_t> s_originals[RECEIVERS]{};
+        static inline PerformInputProcessing_t s_originals[RECEIVERS]{};
 
         bool _installed = false;
         std::atomic<bool> _stopping{ false };

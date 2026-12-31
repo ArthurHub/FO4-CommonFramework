@@ -1,9 +1,12 @@
 #include "GameInput.h"
 
 #include <algorithm>
+#include <format>
 #include <optional>
 
 #include <windows.h>
+
+#include "core/common/VtableHook.h"
 
 namespace f4cf::game
 {
@@ -178,8 +181,7 @@ namespace f4cf::game
     }
 
     /**
-     * Swap a receiver's processing in its vtable for the given hook, which calls the one it replaced. A receiver whose
-     * slot is ours already, or empty, is left alone.
+     * Puts the given hook in the place of a receiver's processing in its vtable.
      */
     bool GameInput::hookReceiver(const char* name, RE::BSInputEventReceiver* receiver, const std::size_t index, const PerformInputProcessing_t hook)
     {
@@ -187,21 +189,7 @@ namespace f4cf::game
             logger::warn("{} is not there; the game's input queue is not read", name);
             return false;
         }
-        auto** slots = *reinterpret_cast<void***>(receiver);
-        auto* const current = slots[PERFORM_INPUT_PROCESSING_SLOT];
-        if (!current || current == reinterpret_cast<void*>(hook)) {
-            logger::warn("{}'s input processing is not hooked: its vtable slot is {}", name, current ? "ours already" : "empty");
-            return false;
-        }
-        DWORD oldProtect = 0;
-        if (!VirtualProtect(&slots[PERFORM_INPUT_PROCESSING_SLOT], sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-            logger::warn("{}'s input processing is not hooked: VirtualProtect failed", name);
-            return false;
-        }
-        s_originals[index].store(reinterpret_cast<PerformInputProcessing_t>(current), std::memory_order_release);
-        slots[PERFORM_INPUT_PROCESSING_SLOT] = reinterpret_cast<void*>(hook);
-        VirtualProtect(&slots[PERFORM_INPUT_PROCESSING_SLOT], sizeof(void*), oldProtect, &oldProtect);
-        return true;
+        return common::writeVtableHook(common::vtableOf(receiver), PERFORM_INPUT_PROCESSING_SLOT, hook, s_originals[index], std::format("{}'s input processing", name));
     }
 
     /**
@@ -211,9 +199,7 @@ namespace f4cf::game
     void GameInput::performInputProcessing(RE::BSInputEventReceiver* receiver, const RE::InputEvent* queueHead)
     {
         get().read(queueHead);
-        if (const auto original = s_originals[Index].load(std::memory_order_acquire)) {
-            original(receiver, queueHead);
-        }
+        s_originals[Index](receiver, queueHead);
     }
 
     /**

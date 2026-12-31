@@ -60,6 +60,12 @@ documentation update is optional.
     at game load.
   - It chains onto another plugin's jump there, so a later hook can chain too. `place()` tells whether its jump is still
     there.
+- **Hooks that go in while the game runs**: `writeCallHook` takes the hook and `original` as function pointers and sets
+  `original` before the hook is live. The new `writeVtableHook` in `core/common/VtableHook.h` does the same for a slot of
+  a vtable ([common README](../src/core/common/README.md#hooking-a-virtual-function)).
+  - **Upgrading:** the form that returned the original is gone, since the hook was live before the mod had it.
+    `s_original = reinterpret_cast<Fn>(writeCallHook(call, function, reinterpret_cast<std::uintptr_t>(&hook), name))`
+    becomes `writeCallHook(call, function, &hook, s_original, name)`, which returns whether the hook is written.
 - **Perk entry points**: `core/game/PerkEntryPoints.h` calls a mod's handler for a perk entry point, with the call and
   the result the perks gave, which the handler may change. One hook on `BGSEntryPoint::HandleEntryPoint` serves the DLL.
   The engine's entry point table is there too. The framework's trampoline grows by 64 bytes
@@ -251,6 +257,8 @@ documentation update is optional.
   attach node ([vrui README](../src/vr/vrui/README.md)).
 - **Flat: a save while a panel takes the input**: a panel's own Save, or the console's `save` over it, is written now.
   The input menu has `kAllowSaving`, without which the game drops the save.
+- **Hooks written while the game runs**: another thread that ran a call as the framework hooked it could crash the game,
+  as with the VR console capture, which goes in when it is first used.
 - **Text rows of one label**: `controls::labelledText` uses the row's `Labelled::key`, so two rows with the same label
   and a key each are edited apart. Before, the text typed in one was written to the other.
 - **The 0.8 upgrade script**: `tools/upgrade_to_0_8.py` points an include of `CallSiteHook.h` to `core/common/`, where

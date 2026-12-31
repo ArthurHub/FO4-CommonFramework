@@ -7,6 +7,7 @@
 #include <optional>
 #include <utility>
 
+#include "core/common/VtableHook.h"
 #include "core/input/InputBindingParser.h"
 #include "core/perf/Perf.h"
 
@@ -54,32 +55,6 @@ namespace f4cf::input
 
         // Bit mask of all analog axes (bits 0..k_unControllerStateAxisCount-1).
         constexpr uint8_t ALL_AXES_MASK = (1u << vr::k_unControllerStateAxisCount) - 1u;
-
-        /**
-         * Overwrites one pointer-sized vtable slot, saving the previous entry into `original` first: the game polls on
-         * other threads, and a poll that reaches the hook the moment it is written calls on through `original`.
-         * Idempotent: if the slot already holds the hook, it leaves it and reports success.
-         */
-        template <class Fn>
-        bool patchVtableSlot(void** slot, void* hook, Fn& original)
-        {
-            if (!slot) {
-                return false;
-            }
-            if (*slot == hook) {
-                return original != nullptr; // already installed
-            }
-            DWORD oldProtect = 0;
-            if (!VirtualProtect(slot, sizeof(void*), PAGE_EXECUTE_READWRITE, &oldProtect)) {
-                return false;
-            }
-            original = reinterpret_cast<Fn>(*slot);
-            std::atomic_thread_fence(std::memory_order_release);
-            *slot = hook;
-            FlushInstructionCache(GetCurrentProcess(), slot, sizeof(void*));
-            VirtualProtect(slot, sizeof(void*), oldProtect, &oldProtect);
-            return true;
-        }
     }
 
     /**
@@ -101,13 +76,15 @@ namespace f4cf::input
         // the hook's first poll resolves its hand from this, before update() refreshes it each frame
         refreshLeftIndex(system);
 
-        // The vtable pointer sits at offset 0 of the COM-style interface object.
-        void** vtable = *reinterpret_cast<void***>(system);
+        const auto vtable = common::vtableOf(system);
 
         // a slot patched by an earlier try stays patched, with its original, and is not written again
-        const bool ok1 = patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE], reinterpret_cast<void*>(&hookedGetControllerState), _origGetControllerState);
-        const bool ok2 =
-            patchVtableSlot(&vtable[VTABLE_INDEX_GET_CONTROLLER_STATE_WITH_POSE], reinterpret_cast<void*>(&hookedGetControllerStateWithPose), _origGetControllerStateWithPose);
+        const bool ok1 = common::writeVtableHook(vtable, VTABLE_INDEX_GET_CONTROLLER_STATE, &hookedGetControllerState, _origGetControllerState, "GetControllerState suppression");
+        const bool ok2 = common::writeVtableHook(vtable,
+            VTABLE_INDEX_GET_CONTROLLER_STATE_WITH_POSE,
+            &hookedGetControllerStateWithPose,
+            _origGetControllerStateWithPose,
+            "GetControllerStateWithPose suppression");
 
         if (!ok1 || !ok2) {
             if (!_loggedInstallFailed) {

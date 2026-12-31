@@ -1,11 +1,12 @@
 #include "Hits.h"
 
 #include <atomic>
+#include <format>
 #include <utility>
 
 #include "PendingHits.h"
 #include "core/ModBase.h"
-#include "core/common/CallSiteHook.h"
+#include "core/common/VtableHook.h"
 
 namespace f4cf::game
 {
@@ -187,22 +188,10 @@ namespace f4cf::game
                 s_original(self, attacker, change);
             }
 
-            /**
-             * Puts the hook in the class's vtable, chained onto what the slot holds. Workers may call through the slot as it
-             * is written, so what the hook calls on to is set first.
-             */
             static void install(const std::string_view className)
             {
-                REL::Relocation<std::uintptr_t> vtable{ T::VTABLE[0] };
-                const auto slot = RE::Actor::HandleHealthDamageSlot();
-                const auto held = reinterpret_cast<const std::uintptr_t*>(vtable.address())[slot];
-                s_original = reinterpret_cast<decltype(&hook)>(held);
-                vtable.write_vfunc(slot, &hook);
-                if (common::detail::isInsideGameImage(held)) {
-                    logger::info("Health loss: hooked {}::HandleHealthDamage", className);
-                } else {
-                    logger::info("Health loss: hooked {}::HandleHealthDamage, chained onto {}", className, common::describeHookOwner(held));
-                }
+                const REL::Relocation<std::uintptr_t> vtable{ T::VTABLE[0] };
+                common::writeVtableHook(vtable.address(), RE::Actor::HandleHealthDamageSlot(), &hook, s_original, std::format("Health loss: {}::HandleHealthDamage", className));
             }
 
             static inline decltype(&hook) s_original = nullptr;

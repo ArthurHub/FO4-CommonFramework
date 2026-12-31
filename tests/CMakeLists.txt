@@ -22,6 +22,7 @@ add_executable(${PROJECT_NAME}_tests
   core/actions/BlockListTests.cpp
   core/actions/HeldPressTests.cpp
   core/actions/PressGateTests.cpp
+  core/common/AsciiTextTests.cpp
   core/common/BackgroundReadTests.cpp
   core/common/HookBytesTests.cpp
   core/common/LineBreaksTests.cpp

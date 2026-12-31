@@ -1,6 +1,7 @@
 #include "GameTranslations.h"
 
 #include "GameUtils.h"
+#include "core/common/AsciiText.h"
 
 namespace
 {
@@ -62,10 +63,7 @@ namespace f4cf::game
         if (!setting || setting->GetType() != RE::Setting::SETTING_TYPE::kString) {
             return "en";
         }
-        std::string language;
-        for (const auto c : setting->GetString()) {
-            language += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        }
+        const auto language = common::lowered(setting->GetString());
         return language.empty() ? "en" : language;
     }
 }

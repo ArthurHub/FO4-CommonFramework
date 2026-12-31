@@ -5,6 +5,8 @@
 #include <format>
 #include <ranges>
 
+#include "core/common/AsciiText.h"
+
 namespace
 {
     /**
@@ -134,12 +136,9 @@ namespace f4cf::config
         if (!hasPrefix(name)) {
             return std::nullopt;
         }
-        const auto sameLetter = [](const char a, const char b) {
-            return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
-        };
         std::optional<std::string> found;
         for (const auto& [key, node] : table) {
-            if (hasPrefix(key.str()) && std::ranges::equal(key.str().substr(1), name.substr(1), sameLetter)) {
+            if (hasPrefix(key.str()) && common::equalIgnoringCase(key.str().substr(1), name.substr(1))) {
                 if (found) {
                     return std::nullopt;
                 }

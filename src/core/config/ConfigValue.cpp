@@ -1,36 +1,21 @@
 #include "ConfigValue.h"
 
-#include <algorithm>
-#include <cctype>
 #include <charconv>
 #include <format>
 
+#include "core/common/AsciiText.h"
 #include "core/input/InputBindingParser.h"
 
 namespace
 {
-    /**
-     * The text with the spaces and tabs around it dropped.
-     */
-    std::string_view trimmed(std::string_view text)
-    {
-        const auto first = text.find_first_not_of(" \t");
-        if (first == std::string_view::npos) {
-            return {};
-        }
-        text.remove_prefix(first);
-        return text.substr(0, text.find_last_not_of(" \t") + 1);
-    }
+    using f4cf::common::trimmed;
 
     /**
      * A bool from its text as a person writes it, in any case: true/false, yes/no, on/off, 1/0.
      */
     std::optional<bool> parseBool(const std::string_view text)
     {
-        std::string lower(trimmed(text));
-        std::ranges::transform(lower, lower.begin(), [](const unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
+        const auto lower = f4cf::common::lowered(trimmed(text));
         if (lower == "true" || lower == "yes" || lower == "on" || lower == "1") {
             return true;
         }

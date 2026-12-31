@@ -1,7 +1,5 @@
 #include "ConfigMigration.h"
 
-#include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <format>
 #include <limits>
@@ -14,6 +12,7 @@
 #include "ConfigValue.h"
 #include "Overrides.h"
 #include "ValueParsers.h"
+#include "core/common/AsciiText.h"
 #include "core/input/InputBindingParser.h"
 
 // last: on Windows it includes windows.h, whose min and max macros break headers that come after it
@@ -86,11 +85,8 @@ namespace
         if (const auto* node = table->get(key)) {
             return { key, node };
         }
-        const auto sameLetter = [](const char a, const char b) {
-            return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
-        };
         for (const auto& [name, node] : *table) {
-            if (std::ranges::equal(name.str(), key, sameLetter)) {
+            if (f4cf::common::equalIgnoringCase(name.str(), key)) {
                 return { name.str(), &node };
             }
         }

@@ -1,8 +1,8 @@
 #include "PowerArmorSlots.h"
 
-#include <algorithm>
 #include <array>
-#include <cctype>
+
+#include "core/common/AsciiText.h"
 
 namespace
 {
@@ -13,16 +13,6 @@ namespace
 
     // the slots' tokens in their keywords, in the slots' order
     constexpr std::array<std::string_view, POWER_ARMOR_SLOTS> SLOT_TOKENS{ "Helmet", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" };
-
-    /**
-     * Whether two texts are the same, ignoring ASCII case, as the game compares editor IDs.
-     */
-    bool sameIgnoringCase(const std::string_view a, const std::string_view b)
-    {
-        return std::ranges::equal(a, b, [](const char x, const char y) {
-            return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
-        });
-    }
 }
 
 namespace f4cf::game
@@ -33,7 +23,7 @@ namespace f4cf::game
      */
     std::string_view powerArmorKeywordToken(const std::string_view keyword)
     {
-        if (!sameIgnoringCase(keyword.substr(0, KEYWORD_PREFIX.size()), KEYWORD_PREFIX)) {
+        if (!common::equalIgnoringCase(keyword.substr(0, KEYWORD_PREFIX.size()), KEYWORD_PREFIX)) {
             return {};
         }
         return keyword.substr(KEYWORD_PREFIX.size());
@@ -46,7 +36,7 @@ namespace f4cf::game
     {
         const auto token = powerArmorKeywordToken(keyword);
         for (std::size_t slot = 0; slot < POWER_ARMOR_SLOTS; ++slot) {
-            if (sameIgnoringCase(token, SLOT_TOKENS[slot])) {
+            if (common::equalIgnoringCase(token, SLOT_TOKENS[slot])) {
                 return static_cast<PowerArmorSlot>(slot);
             }
         }

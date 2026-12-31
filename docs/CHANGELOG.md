@@ -199,6 +199,9 @@ documentation update is optional.
 - **A method of a script attached to a form**: `game::callPapyrusScriptMethod(form, scriptName, function, args...)`,
   such as `workshopObjectActorScript.HandleRepair` on a workshop actor. `callPapyrusMethod` binds the form's own type,
   where the VM doesn't find an attached script's function ([game README](../src/core/game/README.md#papyrus)).
+- **Text helpers for plain-std code**: `core/common/AsciiText.h` has `equalIgnoringCase`, `lowered`, `toLower` and
+  `trimmed`, on `std::string_view` and without `Windows.h`. A mod's own copies can go
+  ([common README](../src/core/common/README.md#files)).
 - **A read on a worker**: `common::BackgroundRead<T>` reads a value once on a thread of its own, such as an index of the
   load order too slow for a frame ([common README](../src/core/common/README.md#reading-in-the-background)).
   - Its start copies, on the game thread, what only that thread may read.

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <vector>
 
+#include "core/common/AsciiText.h"
 #include "core/common/CommonUtils.h"
 #include "core/common/MatrixUtils.h"
 #include "core/game/GameUtils.h"
@@ -44,26 +45,6 @@ namespace f4cf::debug
         RE::NiTransform s_fieldTransform{};
         std::array<float, 22> s_fieldPose{};
         float s_fieldFloat = 0.0f;
-
-        /**
-         * Lowercase a single ASCII letter (used to make the field key-prefix match case-insensitive).
-         */
-        char toLowerAscii(const char c)
-        {
-            return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-        }
-
-        /**
-         * Trim leading/trailing spaces and tabs.
-         */
-        std::string trim(const std::string& s)
-        {
-            const auto begin = s.find_first_not_of(" \t");
-            if (begin == std::string::npos) {
-                return "";
-            }
-            return s.substr(begin, s.find_last_not_of(" \t") - begin + 1);
-        }
 
         /**
          * Format a float with SAVE_PRECISION decimals for writing to the config file.
@@ -390,14 +371,14 @@ namespace f4cf::debug
         s_fieldType = 0;
 
         const auto sep = s_fieldRaw.find("::");
-        const std::string section = sep == std::string::npos ? "" : trim(s_fieldRaw.substr(0, sep));
-        const std::string key = sep == std::string::npos ? "" : trim(s_fieldRaw.substr(sep + 2));
+        const std::string section = sep == std::string::npos ? "" : common::trim(s_fieldRaw.substr(0, sep));
+        const std::string key = sep == std::string::npos ? "" : common::trim(s_fieldRaw.substr(sep + 2));
         if (section.empty() || key.empty()) {
             logger::warn("DebugAdjuster: field target '{}' must be 'Section::Key'", s_fieldRaw);
             return false;
         }
 
-        const char type = toLowerAscii(key[0]);
+        const char type = common::toLower(key[0]);
         switch (type) {
         case 't':
             s_fieldTransform = config.readTransformValue(section.c_str(), key.c_str(), common::MatrixUtils::getTransform(0, 0, 0, 0, 0, 0));

@@ -398,6 +398,7 @@ const auto& index = g_items.wait();   // a press that needs it now
 | [`Quaternion.h`](Quaternion.h) | `Quaternion`: normalize, conjugate, slerp, angle-axis, vector-to-vector, matrix conversion and operators. Header-only. |
 | [`MatrixUtils.h`](MatrixUtils.h) | `MatrixUtils`: vector math (`vec3Norm`/`vec3Dot`/`vec3Cross`), Euler↔matrix conversion, `NiTransform` builders, relocation/delta/target transforms. |
 | [`CommonUtils.h`](CommonUtils.h) | Free functions: float compare, string trim/lower, the game's ANSI text to UTF-8 and back, embedded resources, files, time (`nowMillis`/`nowNanosec`) and `Documents\My Games` paths. |
+| [`AsciiText.h`](AsciiText.h) | `equalIgnoringCase`, `lowered`, `toLower` and `trimmed`, on `std::string_view`. Header-only. Case is ASCII letters alone, so UTF-8 text stays whole. |
 | [`TomlEditor.h`](TomlEditor.h) | `TomlEditor`: sets and removes values in a TOML file's text and keeps every other byte. |
 | [`Texts.h`](Texts.h) | `Texts`: the mod's and the framework's texts in the loaded language, one set for the DLL. `common::text(key)`, `common::formatText(key, args...)`. |
 | [`Strings.h`](Strings.h) | `Strings`: what `Texts` looks keys up in, a layer for each translation file. `format(key, args...)`, and `decodeTextFile` for a text file's bytes as UTF-8. |
@@ -409,8 +410,8 @@ const auto& index = g_items.wait();   // a press that needs it now
 | [`HookBytes.h`](HookBytes.h) | The bytes a function-start hook reads and writes. |
 | [`BackgroundRead.h`](BackgroundRead.h) | `BackgroundRead<T>`: a value read once on a worker thread. |
 
-`TomlEditor` (with toml++), `Translations`, `Strings`, `LineBreaks`, `HookBytes` and `BackgroundRead` are plain std and
-unit tested.
+`AsciiText`, `TomlEditor` (with toml++), `Translations`, `Strings`, `LineBreaks`, `HookBytes` and `BackgroundRead` are
+plain std and unit tested.
 
 - **`Translations`:** `translate(text, fallback)` gives a token's text, or the fallback when the language has none. A
   text that is not a token comes back as it is. `game::loadGameTranslations()` gives the game's own table.

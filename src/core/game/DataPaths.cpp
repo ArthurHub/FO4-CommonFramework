@@ -1,19 +1,8 @@
 #include "DataPaths.h"
 
 #include <algorithm>
-#include <cctype>
 
-namespace
-{
-    std::string lowered(const std::string_view text)
-    {
-        std::string lower(text);
-        std::ranges::transform(lower, lower.begin(), [](const unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
-        return lower;
-    }
-}
+#include "core/common/AsciiText.h"
 
 namespace f4cf::game
 {
@@ -27,13 +16,13 @@ namespace f4cf::game
         std::ranges::replace(file, '/', '\\');
         file.erase(0, (std::min)(file.find_first_not_of('\\'), file.size()));
         constexpr std::string_view DATA = "data\\";
-        const auto lower = lowered(file);
+        const auto lower = common::lowered(file);
         if (const auto inside = lower.rfind("\\data\\"); inside != std::string::npos) {
             file.erase(0, inside + 1 + DATA.size());
         } else if (lower.starts_with(DATA)) {
             file.erase(0, DATA.size());
         }
-        if (file.empty() || lowered(file).starts_with(lowered(folder) + "\\")) {
+        if (file.empty() || common::lowered(file).starts_with(common::lowered(folder) + "\\")) {
             return file;
         }
         return std::string(folder) + "\\" + file;

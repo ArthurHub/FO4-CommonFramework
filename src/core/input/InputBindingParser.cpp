@@ -1,11 +1,12 @@
 #include "InputBindingParser.h"
 
 #include <algorithm>
-#include <cctype>
 #include <charconv>
 #include <cmath>
 #include <format>
 #include <vector>
+
+#include "core/common/AsciiText.h"
 
 namespace f4cf::input
 {
@@ -14,19 +15,7 @@ namespace f4cf::input
         // Lowercased, whitespace-trimmed copy for case-insensitive matching.
         std::string normalize(const std::string_view text)
         {
-            size_t begin = 0;
-            size_t end = text.size();
-            while (begin < end && std::isspace(static_cast<unsigned char>(text[begin]))) {
-                ++begin;
-            }
-            while (end > begin && std::isspace(static_cast<unsigned char>(text[end - 1]))) {
-                --end;
-            }
-            std::string out(text.substr(begin, end - begin));
-            for (auto& c : out) {
-                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-            }
-            return out;
+            return common::lowered(common::trimmed(text));
         }
 
         // Split into lowercased tokens on space, tab, comma, and colon.

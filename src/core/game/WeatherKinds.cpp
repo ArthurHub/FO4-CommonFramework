@@ -1,8 +1,6 @@
 #include "WeatherKinds.h"
 
-#include <algorithm>
-#include <cctype>
-#include <string>
+#include "core/common/AsciiText.h"
 
 namespace f4cf::game
 {
@@ -13,11 +11,7 @@ namespace f4cf::game
      */
     WeatherKind getWeatherKind(const std::string_view editorId, const std::uint8_t classification, const float dayFogFar)
     {
-        std::string lowered(editorId);
-        std::ranges::transform(lowered, lowered.begin(), [](const unsigned char c) {
-            return static_cast<char>(std::tolower(c));
-        });
-        if (lowered.contains("storm")) {
+        if (common::lowered(editorId).contains("storm")) {
             return WeatherKind::Storm;
         }
         if (dayFogFar > 0.0f && dayFogFar <= WEATHER_FOG_FAR_MAX) {

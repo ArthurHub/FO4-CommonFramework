@@ -2,12 +2,13 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
 #include <charconv>
 #include <format>
 #include <optional>
 #include <ranges>
 #include <utility>
+
+#include "core/common/AsciiText.h"
 
 namespace
 {
@@ -126,28 +127,12 @@ namespace
     }
 
     /**
-     * A text without the spaces around it.
-     */
-    std::string_view trimmed(std::string_view text)
-    {
-        while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front()))) {
-            text.remove_prefix(1);
-        }
-        while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back()))) {
-            text.remove_suffix(1);
-        }
-        return text;
-    }
-
-    /**
      * The bit of a modifier's word, in any letter case; none for any other text.
      */
     std::optional<std::uint32_t> modifierOf(const std::string_view word)
     {
         for (const auto& [bit, name] : MODIFIER_WORDS) {
-            if (std::ranges::equal(word, name, [](const char a, const char b) {
-                    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
-                })) {
+            if (f4cf::common::equalIgnoringCase(word, name)) {
                 return bit;
             }
         }
@@ -175,13 +160,13 @@ namespace f4cf::input
     std::expected<KeyCombo, std::string> parseKeyCombo(const std::string_view text)
     {
         KeyCombo combo;
-        const auto whole = trimmed(text);
+        const auto whole = common::trimmed(text);
         if (whole.empty()) {
             return combo;
         }
         std::vector<std::string_view> parts;
         for (const auto part : std::views::split(whole, '+')) {
-            parts.push_back(trimmed(std::string_view(part.begin(), part.end())));
+            parts.push_back(common::trimmed(std::string_view(part.begin(), part.end())));
         }
         for (std::size_t i = 0; i < parts.size(); ++i) {
             const bool last = i + 1 == parts.size();

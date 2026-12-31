@@ -2,7 +2,8 @@
 
 #include <algorithm>
 #include <array>
-#include <cctype>
+
+#include "core/common/AsciiText.h"
 
 namespace f4cf::actions
 {
@@ -74,13 +75,6 @@ namespace f4cf::actions
             { GameAction::QuickLoad, "QuickLoad", true, Start::Once, ANY, 0, 0, "" },
             { GameAction::Screenshot, "Screenshot", true, Start::Once, ANY, 0, 0, "" },
         } };
-
-        bool equalIgnoringCase(const std::string_view a, const std::string_view b)
-        {
-            return std::ranges::equal(a, b, [](const char x, const char y) {
-                return std::tolower(static_cast<unsigned char>(x)) == std::tolower(static_cast<unsigned char>(y));
-            });
-        }
     }
 
     const ActionInfo& infoOf(const GameAction action)
@@ -94,7 +88,7 @@ namespace f4cf::actions
     std::optional<GameAction> actionNamed(const std::string_view name)
     {
         const auto found = std::ranges::find_if(ROWS, [&](const ActionInfo& row) {
-            return equalIgnoringCase(row.name, name);
+            return common::equalIgnoringCase(row.name, name);
         });
         return found == ROWS.end() ? std::nullopt : std::optional(found->action);
     }

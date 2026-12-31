@@ -5,6 +5,8 @@
 #include <fstream>
 #include <shlobj_core.h>
 
+#include "AsciiText.h"
+
 namespace
 {
     bool isPathForbiddenAscii(const unsigned char c)
@@ -83,10 +85,7 @@ namespace f4cf::common
 
     std::string str_tolower(std::string s)
     {
-        std::ranges::transform(s, s.begin(), [](const unsigned char c) {
-            return std::tolower(c);
-        });
-        return s;
+        return lowered(s);
     }
 
     /**
@@ -117,7 +116,7 @@ namespace f4cf::common
             if (c == ' ' || c == '\t' || c == '_' || c == '-') {
                 continue;
             }
-            key.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
+            key.push_back(toLower(c));
         }
         return key;
     }
@@ -144,7 +143,7 @@ namespace f4cf::common
 
     std::string trim(const std::string& s)
     {
-        return ltrim(rtrim(s));
+        return std::string(trimmed(s));
     }
 
     bool hasNonWhitespaceText(const std::string_view s)
